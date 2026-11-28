@@ -248,7 +248,7 @@ http.createServer(async (req, res) => {
       }
       if (what === 'assembly') {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad assembly' });
-        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20)).catch((e) => ({ error: e.message })));
+        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null).catch((e) => ({ error: e.message })));
       }
       if (what === 'locate') {
         if (!str(j.image, 3_500_000) || !Array.isArray(j.parts)) return json(400, { error: 'bad locate' });

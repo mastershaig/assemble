@@ -78,7 +78,7 @@ async function build({ plan, groups, step, photo, art, sub }) {
   geometry(groups);
   const s = step('Gemini plans the assembly order, inventory and hardware');
   let a;
-  try { a = await api('/api/patent/assembly', { object: plan.object, parts: groups.map((g) => g.name) }); s.done(`${a.steps?.length || 0} steps`); }
+  try { a = await api('/api/patent/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category }); s.done(`${a.steps?.length || 0} steps${a.category ? ` · matched “${a.category}”` : ''}`); }
   catch { a = {}; s.fail(); }
   // Map the plan onto our parts; anything left out goes into the last step, so every part is assembled.
   const idx = (name) => { const n = String(name).toLowerCase(); let i = groups.findIndex((g) => g.name.toLowerCase() === n); if (i < 0) i = groups.findIndex((g) => g.name.toLowerCase().includes(n) || n.includes(g.name.toLowerCase())); return i; };
@@ -88,13 +88,16 @@ async function build({ plan, groups, step, photo, art, sub }) {
   if (!steps.length) steps = groups.map((g, i) => i).sort((x, y) => groups[y].area - groups[x].area).map((i) => ({ add: [i], hardware: [], tool: 'none' }));
   else if (left.length) steps[steps.length - 1].add.push(...left);
   const count = (i) => { const v = (a.inventory || []).find((x) => idx(x.part) === i); if (v && +v.count === 0) return 0; return Math.max(1, Math.min(24, +v?.count || 1)); };
-  M = { plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts: groups.map((g, i) => count(i)), hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, notes: (a.notes || []).map(String).slice(0, 4) };
+  // Identical pieces are drawn separately (four legs) but listed once in the inventory with their count.
+  const counts = groups.map((g, i) => count(i)), firstOf = new Map();
+  groups.forEach((g, i) => { const k = g.name.toLowerCase(); if (firstOf.has(k)) { counts[firstOf.get(k)] = Math.max(counts[firstOf.get(k)], counts[i] > 1 ? counts[i] : 0) || counts[firstOf.get(k)]; counts[i] = 0; } else firstOf.set(k, i); });
+  M = { plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
   let tx = 0, ty = 0, tw = 0; for (const g of groups) { tx += g.cx * g.area; ty += g.cy * g.area; tw += g.area; }
   M.center = { x: tx / tw, y: ty / tw };
   pages();
   $('steps').classList.add('hidden'); $('result').classList.remove('hidden');
   $('rtitle').textContent = M.title;
-  $('rsub').textContent = `${plan.object} · ${groups.length} parts · ${steps.length} steps · ${sub}`;
+  $('rsub').textContent = `${plan.object} · ${groups.length} parts · ${steps.length} steps${M.category ? ` · knowledge base: ${M.category}, like ${M.like}` : ''} · ${sub}`;
   $('source').classList.toggle('hidden', !photo);
   if (photo) for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'Manual-style line art made from the photo']]) { $(id).querySelector('img')?.remove(); $(id).prepend(el('img', { src, alt })); }
   window.scrollTo(0, 0);

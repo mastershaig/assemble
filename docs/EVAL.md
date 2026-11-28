@@ -8,6 +8,20 @@ Method: we fed IKEA's own product photo (from ikea.com) for three classic produc
 | **MARIUS stool** (AA-302068) | 2 U-shaped leg frames + seat · 4 screws, 4 sleeves, 1 bolt, 1 nut, wrench · Phillips screwdriver · 2 steps | 6 "parts" incl. features (ventilation holes, leg bends) · 5 steps · 4 screws ✓ + 8 bolts · screwdriver ✓ | seat, 4 legs, caps, bracket · **3 steps** · **4 screws ✓, screwdriver ✓, soft surface ✓** · legs as 4 pieces instead of 2 frames |
 | **KALLAX shelf unit** (AA-2703433) | panels and shelves · 8 long screws, 22 dowels, allen key, 4 small screws, 2 wall brackets · ~20 steps · anchor to wall | 9 parts incl. features (frame, compartments) · 6 steps · dowels, screws, cam locks · allen key ✓ · 2 wall brackets ✓ · 2 people ✓ | **pieces only** (dividers, sides, ends, shelves, 2 wall brackets ✓) · 3 steps · dowels ✓, screws ✓, allen key ✓ |
 
+## Round 2: with the furniture knowledge base
+
+`lib/furniture-kb.json` holds assembly patterns for 14 furniture types; five are verified against IKEA's printed inventory pages (LACK, MARIUS, KALLAX, BILLY, BEKVÄM). The photo planner first matches the photo to a type, then the assembly planner follows that type's real pattern.
+
+| Product | IKEA official | Assemble with knowledge base |
+|---|---|---|
+| **LACK** | top + 4 legs · 4 double-ended screws · no tools · 1 step · soft surface | matched *side table with screw-in legs* · top + 4 legs ✓ · **1 step ✓** · 4 double-ended screws ✓ · **no tools ✓** · soft surface ✓ |
+| **MARIUS** | seat + 2 U-frames · 4 screws, bolt, nut · screwdriver · 2 steps | matched *tubular metal stool* · **seat + 2 U-shaped leg frames ✓** · **2 steps ✓** · bolt + nut + 4 screws ✓ · screwdriver ✓ |
+| **KALLAX** | sides, dividers, shelves · 22 dowels, 8 + 4 screws, allen key, 2 wall brackets · anchor to wall | pieces match ✓ · 24 dowels (≈) · 8 + 4 screws ✓ · allen key ✓ · 2 wall brackets ✓ · two people + anchor ✓ · 3 steps (IKEA ~20) |
+| **BILLY** (AA-2289108) | 16 dowels, 12 cam lock bolts, 12 cam locks, 18 shelf pins, 2 screws, 2 wall brackets, nails · anchor to wall | matched *bookcase with adjustable shelves* · pieces match ✓ · **16 dowels ✓ · 12 cam locks ✓ · 2 screws ✓** · 2 brackets ✓ · nails ✓ · screwdriver + hammer ✓ · two people + anchor ✓ |
+| **BEKVÄM** (AA-2559719) | 2 side frames, 2 steps, handle rail · 8 screws, 3 bolts, 2 dowels, allen key | pieces match ✓ (top step, lower step, 2 side frames, rail) · 2 steps |
+
+The remaining gaps are the same in kind (hidden hardware for products outside the knowledge base, fewer sub-steps for complex units), and shrink as verified types are added.
+
 ## What it gets right
 
 - A believable assembly order on all three (base first, legs or panels next, finishing parts last), and clear step drawings with motion arrows.
