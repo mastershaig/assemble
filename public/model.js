@@ -46,10 +46,11 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
   const depth = size.y * thickness;
 
   const object = new THREE.Group();           // origin at the model's feet, facing +x
+  const body = new THREE.Group();             // whole-body gait (bob, pitch, stretch) lives here
   const inner = new THREE.Group();
   inner.scale.set(s, -s, s);
   inner.position.set(-center.x * s, all.max.y * s, -depth * s / 2);
-  object.add(inner);
+  object.add(body); body.add(inner);
 
   // Group paths by part name, decide which parts move.
   const groups = new Map();
@@ -76,7 +77,8 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
     let motion = named ? MOTIONS.find(([, re]) => re.test(g.name))?.[0] : null;
     const bs = g.box.getSize(new THREE.Vector2()), bc = g.box.getCenter(new THREE.Vector2());
     const share = (bs.x * bs.y) / (size.x * size.y);
-    if (motion && motion !== 'spin' && (share > 0.2 || STILL.test(g.name))) motion = null;
+    if (motion && motion !== 'spin' && motion !== 'nod' && (share > 0.2 || STILL.test(g.name))) motion = null;
+    if (motion === 'nod' && share > 0.45) motion = null;
     if (motion === 'spin' && (bs.x / bs.y > 1.5 || bs.y / bs.x > 1.5)) motion = null;
     // Pivot: legs from the top, wheels at center, wings/tails at the edge nearest the body.
     const near = new THREE.Vector2(THREE.MathUtils.clamp(center.x, g.box.min.x, g.box.max.x), THREE.MathUtils.clamp(center.y, g.box.min.y, g.box.max.y));
@@ -93,7 +95,7 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
         if (shapes.length) {
           const geo = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.5, bevelEnabled: true, bevelThickness: depth * 0.08, bevelSize: depth * 0.05, bevelSegments: 2, curveSegments: 8 });
           // Cap UVs are the raw SVG coordinates (set before the pivot move), so the photo lines up exactly.
-          geo.translate(-pivot.x, -pivot.y, z * 0.5);
+          geo.translate(-pivot.x, -pivot.y, z * 0.12); // parts stacked tightly: no visible seams between layers
           const colorMat = mat(path.color, st.fillOpacity ?? 1);
           if (skin) { const hsl = {}; colorMat.color.getHSL(hsl); colorMat.color.setHSL(hsl.h, hsl.s * 0.25, Math.min(0.28, hsl.l * 0.5)); } // side walls: a dark, neutral edge so the photo reads as the surface
           const m = new THREE.Mesh(geo, skin ? [skin, colorMat] : colorMat);
@@ -105,7 +107,7 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
         for (const sp of path.subPaths) {
           const geo = SVGLoader.pointsToStroke(sp.getPoints(), st);
           if (!geo) continue;
-          geo.translate(-pivot.x, -pivot.y, z * 0.5 + depth * 0.62);
+          geo.translate(-pivot.x, -pivot.y, z * 0.12 + depth * 0.62);
           holder.add(new THREE.Mesh(geo, mat(new THREE.Color().setStyle(st.stroke), st.strokeOpacity ?? 1)));
         }
       }
@@ -120,26 +122,87 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
   const legs = [];
   object.traverse((o) => o.userData.motion === 'walk' && legs.push(o));
   legs.sort((a, b) => a.userData.rootX - b.userData.rootX).forEach((o, i) => (o.userData.sign = i % 2 ? -1 : 1));
-  return { object, parts, width: size.x * s, height, depth: depth * s };
+  return { object, parts, width: size.x * s, height, depth: depth * s, hasWalk: parts.some((p) => p.motion === 'walk'), hasFlap: parts.some((p) => p.motion === 'flap') };
 }
 
+// Procedural gait in the vertex shader: works even when F13 draws legs as part of the body.
+// Vertices below the hip swing in a stride (front and back half in opposite phase, feet lift on the
+// forward swing); "swim" sends a wave along the body instead.
+function gaitMaterial(material, U, meshToRoot) {
+  const m = material.clone();
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, { uRoot: { value: meshToRoot }, uRootInv: { value: meshToRoot.clone().invert() } });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uPhase, uAmp, uHip, uLift, uWave, uLen; uniform mat4 uRoot, uRootInv;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        vec4 r = uRoot * vec4(transformed, 1.0);
+        float leg = clamp((uHip - r.y) / uHip, 0.0, 1.0);
+        float side = r.x > 0.0 ? 0.0 : 3.14159;
+        float sw = sin(uPhase + side);
+        r.x += sw * uAmp * leg * leg;
+        r.y += max(0.0, sw) * uLift * leg * leg;
+        r.y += sin(r.x / uLen * 6.2831 - uPhase) * uWave * abs(r.x) / uLen;
+        transformed = (uRootInv * r).xyz;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'spawn-gait';
+  return m;
+}
+
+
 /** A live copy of a template with its own animated parts. */
-export function instance(template) {
+/** A live copy of a template with its own animated parts. gait: 'run' | 'swim' | null */
+export function instance(template, gait = null) {
   const object = template.object.clone(true);
   const movers = [];
   object.traverse((o) => { if (o.userData.motion) movers.push(o); });
-  return { object, movers, phase: Math.random() * 10 };
+  const inst = { object, body: object.children[0], movers, phase: Math.random() * 10, gait, h: template.height, U: null };
+  if (gait) {
+    const h = template.height;
+    inst.U = { uPhase: { value: 0 }, uAmp: { value: gait === 'run' && !template.hasWalk ? h * 0.13 : 0 }, uHip: { value: h * 0.42 }, uLift: { value: h * 0.06 }, uWave: { value: gait === 'swim' ? h * 0.07 : 0 }, uLen: { value: Math.max(0.5, template.width) } };
+    object.updateMatrixWorld(true);
+    const toRoot = object.matrixWorld.clone().invert();
+    object.traverse((o) => {
+      if (!o.isMesh) return;
+      const m2r = toRoot.clone().multiply(o.matrixWorld);
+      o.material = Array.isArray(o.material) ? o.material.map((mm) => gaitMaterial(mm, inst.U, m2r)) : gaitMaterial(o.material, inst.U, m2r);
+    });
+  }
+  return inst;
 }
 
-export function animate(inst, t, rate = 1) {
-  const p = t * 9 * rate + inst.phase;
+/**
+ * Animate one frame. stride: gait phase in radians (advance it with speed), air: hero is mid-jump.
+ * Named parts get follow-through: tails lag the stride, wings beat with a fast down-stroke, heads nod.
+ */
+export function animate(inst, stride, { air = false } = {}) {
+  const p = stride + inst.phase;
+  const h = inst.h;
   for (const o of inst.movers) {
     const m = o.userData.motion, s = o.userData.sign || 1;
-    if (m === 'walk') o.rotation.z = 0.32 * Math.sin(p) * s;
-    else if (m === 'flap') o.rotation.z = 0.35 * Math.sin(p * 1.2);
-    else if (m === 'wag') o.rotation.z = 0.2 * Math.sin(p * 1.6);
-    else if (m === 'spin') o.rotation.z = -p * 1.4;
-    else if (m === 'flicker') o.scale.setScalar(1 + 0.18 * Math.sin(p * 3));
+    if (m === 'walk') o.rotation.z = air ? 0.5 * s : 0.5 * Math.sin(p) * s;
+    else if (m === 'flap') { const w = Math.sin(p * 1.4); o.rotation.z = 0.6 * Math.sign(w) * Math.pow(Math.abs(w), 0.6); }
+    else if (m === 'wag') o.rotation.z = 0.28 * Math.sin(p * 1.0 - 1.1) + 0.12 * Math.sin(p * 2.0 - 0.6);
+    else if (m === 'spin') o.rotation.z = -p * 1.6;
+    else if (m === 'flicker') o.scale.setScalar(1 + 0.2 * Math.sin(p * 3.3));
+    else if (m === 'nod') o.rotation.z = 0.06 * Math.sin(p * 2 + 0.6);
+  }
+  const b = inst.body;
+  if (inst.gait === 'run') {
+    // Two bounces per stride, a slight rocking pitch, and squash on each footfall.
+    const bounce = Math.abs(Math.sin(p));
+    b.position.y = air ? 0 : bounce * h * 0.06;
+    b.rotation.z = air ? 0 : Math.sin(p) * 0.06;
+    const sq = air ? 0 : Math.cos(p * 2) * 0.035;
+    b.scale.set(1 + sq, 1 - sq, 1);
+    if (inst.U) { inst.U.uPhase.value = p; inst.U.uAmp.value = inst.U.uAmp.value && (air ? h * 0.04 : h * 0.13); }
+  } else if (inst.gait === 'swim') {
+    b.position.y = Math.sin(p * 0.5) * h * 0.05;
+    b.rotation.z = Math.sin(p * 0.5 + 0.8) * 0.06;
+    if (inst.U) inst.U.uPhase.value = p * 0.7;
+  } else {
+    b.position.y = Math.sin(p * 0.6) * h * 0.02;
   }
 }
 

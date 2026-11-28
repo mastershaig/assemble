@@ -253,10 +253,12 @@ function newGame() {
   const wcol = { stars: '#ffffff', snow: '#ffffff', leaves: '#ffa94d', bubbles: '#a5d8ff', embers: '#ff922b', rain: '#a5d8ff' }[weather] || '#ffffff';
   scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: wcol, size: weather === 'stars' ? 0.12 : 0.18, transparent: true, opacity: weather === 'none' ? 0 : 0.85, depthWrite: false, blending: ['embers', 'stars'].includes(weather) ? THREE.AdditiveBlending : THREE.NormalBlending })));
 
-  const S = { score: 0, lives: 3, over: false, t: 0, speed: 8 + spec.speed * 2, hurtT: 0, shotT: 0, spawnE: 2.2, spawnP: 0.8, paused: false, shake: 0, jumps: 0 };
+  const S = { stride: 0, score: 0, lives: 3, over: false, t: 0, speed: 8 + spec.speed * 2, hurtT: 0, shotT: 0, spawnE: 2.2, spawnP: 0.8, paused: false, shake: 0, jumps: 0 };
   const ents = [];
+  // Ground runners get a procedural stride; flyers without wings get a body wave; scenery stays still.
+  const gaitFor = (role) => (role === 'prop' || role === 'pickup' ? null : W.fly ? (tpl[role].hasFlap ? 'fly' : 'swim') : 'run');
   const add = (role, x, y, z = 0) => {
-    const inst = instance(tpl[role]);
+    const inst = instance(tpl[role], gaitFor(role));
     inst.object.position.set(x, y, z);
     inst.object.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(inst.object);
@@ -351,7 +353,8 @@ function newGame() {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.033, clock.getDelta());
     if (!S.paused && !S.over) step(dt);
-    for (const e of ents) if (e.alive && e.role !== 'prop') animate(e.inst, S.t);
+    if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed);
+    for (const e of ents) if (e.alive && e.role !== 'prop') animate(e.inst, e === hero ? S.stride : S.stride * 1.1 + e.seed, { air: e === hero && !W.fly && hero.y > 0.05 });
     const sh = S.shake > 0 ? (S.shake -= dt) * 0.6 : 0;
     const fy = (hero.y - (W.fly ? 4 : 0)) * 0.25;
     camera.position.set(1.5 + (Math.random() - 0.5) * sh, 3.8 + fy + (Math.random() - 0.5) * sh, 15);
@@ -506,7 +509,7 @@ function newGame() {
       for (const e of ents) {
         if (!e.alive || e.role !== role) continue;
         const old = e.inst.object;
-        e.inst = instance(tpl[role]);
+        e.inst = instance(tpl[role], gaitFor(role));
         const o = e.inst.object;
         o.position.copy(old.position); o.rotation.copy(old.rotation);
         o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
