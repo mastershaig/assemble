@@ -524,7 +524,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(out));
     }
-    const ROUTES = { '/': '/assemble.html', '/assemble': '/assemble.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
+    const ROUTES = { '/bench': '/bench.html', '/': '/assemble.html', '/assemble': '/assemble.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
     // Static files: only GET/HEAD, only known file types, never outside public/, never dotfiles or _private folders (public/_eval).
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Method not allowed' });
     let urlPath;

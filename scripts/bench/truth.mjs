@@ -1,0 +1,86 @@
+// Benchmark step 2: ground truth from each official IKEA manual. The parts-inventory page (the page with the most
+// "Nx" counts in the PDF text) and the first pages (tools, warnings) are rendered and read by Gemini vision; the number
+// of assembly steps comes from the step numbers in the PDF text.
+// Run: node --env-file=.env --import ./lib/doh.mjs scripts/bench/truth.mjs [dir] [--only=slug1,slug2]
+import { execFileSync } from 'node:child_process';
+import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const DIR = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : join(import.meta.dirname, '..', '..', 'public', '_eval', 'bench');
+const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+export const TYPES = ['screw', 'dowel', 'cam lock', 'cam lock bolt', 'bolt', 'nut', 'washer', 'nail', 'wall bracket', 'bracket', 'clip', 'shelf pin', 'foot', 'glide', 'hinge', 'caster', 'drawer runner', 'handle', 'knob', 'allen key', 'wrench', 'plug', 'other'];
+
+const text = (pdf, p) => execFileSync('pdftotext', ['-f', String(p), '-l', String(p), '-layout', pdf, '-'], { encoding: 'utf8' });
+const pages = (pdf) => +execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/Pages:\s+(\d+)/)[1];
+
+// Steps: on each page after the inventory, the step numbers are the small integers standing alone (not the page number).
+function countSteps(pdf, n, inv) {
+  const found = new Set();
+  for (let p = Math.max(1, inv + 1); p <= n; p++) {
+    const ints = text(pdf, p).split('\n').map((l) => l.trim()).filter((l) => /^\d{1,2}$/.test(l)).map(Number).filter((k) => k !== p && k > 0 && k < 80);
+    for (const k of ints) found.add(k);
+  }
+  let k = 0; while (found.has(k + 1)) k++;
+  return k;
+}
+
+const PROMPT = `These images are pages of an IKEA assembly manual: the first pages (tools needed, warnings) and the parts inventory page.
+Read them like an assembly expert and reply with JSON only:
+{"hardware": [{"type": one of ${JSON.stringify(TYPES)}, "count": integer}],
+ "tools": subset of ["screwdriver", "hammer", "drill", "allen key", "wrench", "none"] (tools the buyer must use; include "allen key" if one is supplied in the inventory),
+ "wall_anchor": true if any picture shows fixing the furniture to the wall or warns about tipping over,
+ "two_people": true if a picture shows two people assembling,
+ "boards": number of large boards/panels/frames drawn in the inventory (0 if none are drawn)}
+Use the counts printed under each item (e.g. "16x"). Combine identical types (two screw sizes → two entries of type "screw" are fine).`;
+
+async function gemini(images, prompt = PROMPT) {
+  const parts = [{ text: prompt }, ...images.map((b) => ({ inline_data: { mime_type: 'image/png', data: b.toString('base64') } }))];
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_VISION_MODEL || 'gemini-3.5-flash'}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }), signal: AbortSignal.timeout(90000),
+      });
+      const d = await r.json();
+      return JSON.parse(d.candidates[0].content.parts.map((p) => p.text).join(''));
+    } catch (e) { if (i === 2) throw e; await new Promise((r) => setTimeout(r, 2000)); }
+  }
+}
+
+export async function truthFor(pdf) {
+  const n = pages(pdf);
+  let inv = 0, best = 0;
+  for (let p = 1; p <= Math.min(n, 20); p++) { const c = (text(pdf, p).match(/(^|\s)\d+x(\s|$)/gm) || []).length; if (c > best) { best = c; inv = p; } }
+  const tmp = await mkdtemp(join(tmpdir(), 'bench-'));
+  const want = [...new Set([1, 2, 3, inv].filter((p) => p >= 1 && p <= n))];
+  const imgs = [];
+  for (const p of want) { execFileSync('pdftoppm', ['-r', '60', '-f', String(p), '-l', String(p), '-png', '-singlefile', pdf, join(tmp, `p${p}`)]); imgs.push(await readFile(join(tmp, `p${p}.png`))); }
+  const g = await gemini(imgs);
+  // Step numbers are drawn as graphics, so count them on small thumbnails of the pages after the inventory.
+  const thumbs = [];
+  for (let p = inv + 1; p <= Math.min(n, inv + 32); p++) { execFileSync('pdftoppm', ['-r', '28', '-f', String(p), '-l', String(p), '-png', '-singlefile', pdf, join(tmp, `t${p}`)]); thumbs.push(await readFile(join(tmp, `t${p}.png`))); }
+  let steps = countSteps(pdf, n, inv);
+  if (thumbs.length) { try { const s2 = await gemini(thumbs, 'These are consecutive pages of an IKEA assembly manual, after the parts list. Each assembly step starts with a big bold step number (1, 2, 3...) in a page corner or panel. What is the highest step number shown? Reply with JSON only: {"steps": integer}'); if (+s2.steps > 0 && +s2.steps < 100) steps = +s2.steps; } catch {} }
+  return { pages: n, inventoryPage: inv, steps, hardware: g.hardware || [], tools: g.tools || [], wall_anchor: !!g.wall_anchor, two_people: !!g.two_people, boards: +g.boards || 0 };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  let list;
+  try { list = JSON.parse(await readFile(join(DIR, 'products.json'), 'utf8')); } catch { list = []; }
+  if (only.length) list = only.map((slug) => ({ slug }));
+  const out = {};
+  try { Object.assign(out, JSON.parse(await readFile(join(DIR, 'truth.json'), 'utf8'))); } catch {}
+  const todo = list.filter((p) => !out[p.slug] || only.length);
+  let k = 0;
+  const worker = async () => {
+    while (todo.length) {
+      const p = todo.shift();
+      try { out[p.slug] = await truthFor(join(DIR, `${p.slug}.pdf`)); console.log(++k, p.slug, JSON.stringify({ steps: out[p.slug].steps, hw: out[p.slug].hardware.map((h) => `${h.count}x ${h.type}`).join(', '), tools: out[p.slug].tools, anchor: out[p.slug].wall_anchor, two: out[p.slug].two_people })); }
+      catch (e) { console.log('fail', p.slug, e.message); }
+      await writeFile(join(DIR, 'truth.json'), JSON.stringify(out, null, 1));
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  console.log('truth for', Object.keys(out).length);
+}
