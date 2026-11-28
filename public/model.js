@@ -26,8 +26,12 @@ function nameUp(node, root) {
   return null;
 }
 
-/** Build a reusable template. height: world units. Returns { object, parts, size }. */
-export function buildModel(svgText, height, { thickness = 0.09 } = {}) {
+/**
+ * Build a reusable template. height: world units.
+ * photo: optional THREE.Texture of Espresso's photo, which sits exactly in the drawing's viewBox frame:
+ * it is projected onto the front of every part, so the shape stays vector (and animated) while the skin is real.
+ */
+export function buildModel(svgText, height, { thickness = 0.14, photo = null } = {}) {
   const data = new SVGLoader().parse(svgText);
   const root = data.xml;
   const all = new THREE.Box2();
@@ -58,6 +62,15 @@ export function buildModel(svgText, height, { thickness = 0.09 } = {}) {
   const total = data.paths.length;
   const parts = [];
   const mat = (color, opacity) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
+  let skin = null;
+  if (photo) {
+    const [vx, vy, vw, vh] = (root.getAttribute('viewBox') || `0 0 ${photo.image.width} ${photo.image.height}`).split(/[\s,]+/).map(Number);
+    const t = photo.clone();
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    t.repeat.set(1 / vw, 1 / vh); t.offset.set(-vx / vw, -vy / vh);
+    t.needsUpdate = true;
+    skin = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.02, side: THREE.DoubleSide, alphaTest: 0.05, transparent: false });
+  }
   for (const g of groups.values()) {
     const named = !g.name.startsWith('_');
     let motion = named ? MOTIONS.find(([, re]) => re.test(g.name))?.[0] : null;
@@ -79,13 +92,16 @@ export function buildModel(svgText, height, { thickness = 0.09 } = {}) {
         const shapes = SVGLoader.createShapes(path);
         if (shapes.length) {
           const geo = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.5, bevelEnabled: true, bevelThickness: depth * 0.08, bevelSize: depth * 0.05, bevelSegments: 2, curveSegments: 8 });
+          // Cap UVs are the raw SVG coordinates (set before the pivot move), so the photo lines up exactly.
           geo.translate(-pivot.x, -pivot.y, z * 0.5);
-          const m = new THREE.Mesh(geo, mat(path.color, st.fillOpacity ?? 1));
+          const colorMat = mat(path.color, st.fillOpacity ?? 1);
+          if (skin) { const hsl = {}; colorMat.color.getHSL(hsl); colorMat.color.setHSL(hsl.h, hsl.s * 0.25, Math.min(0.28, hsl.l * 0.5)); } // side walls: a dark, neutral edge so the photo reads as the surface
+          const m = new THREE.Mesh(geo, skin ? [skin, colorMat] : colorMat);
           m.castShadow = true;
           holder.add(m);
         }
       }
-      if (st.stroke && st.stroke !== 'none') {
+      if (!skin && st.stroke && st.stroke !== 'none') {
         for (const sp of path.subPaths) {
           const geo = SVGLoader.pointsToStroke(sp.getPoints(), st);
           if (!geo) continue;

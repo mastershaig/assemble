@@ -56,6 +56,9 @@
   .hud .score small { font-size:18px; color:var(--muted); }
   .hud .lives { font-size:28px; }
   .hint { position:fixed; top:84px; left:50%; transform:translateX(-50%); color:#fff; font-weight:700; background:rgba(0,0,0,.45); padding:6px 14px; border-radius:999px; font-size:15px; pointer-events:none; transition:opacity .6s; }
+  .bossbar { position:fixed; top:64px; left:50%; transform:translateX(-50%); width:min(520px,70vw); text-align:center; font-weight:800; font-size:18px; color:#fff; text-shadow:0 2px 8px #000; pointer-events:none; }
+  .bossbar .track { margin-top:6px; height:14px; border-radius:99px; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.6); overflow:hidden; }
+  .bossbar #bossHp { height:100%; width:100%; background:linear-gradient(90deg,#ff5d8f,#ffcf3f); transition:width .2s; }
   .morph { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); display:flex; gap:8px; width:min(640px, calc(100% - 32px)); }
   .morph input { flex:1; min-width:0; font-size:16px; padding:12px 14px; border-radius:14px; border:2px solid var(--line); background:rgba(23,21,42,.9); color:var(--ink); outline:none; backdrop-filter:blur(8px); }
   .morph input:focus { border-color:var(--hot); }
@@ -112,6 +115,7 @@
     <div class="lives" id="hLives"></div>
   </div>
   <div class="hint" id="hint"></div>
+  <div class="bossbar hidden" id="boss"><div id="bossName"></div><div class="track"><div id="bossHp"></div></div></div>
   <form class="morph" id="morphForm">
     <input id="morphIn" placeholder="✨ Change anything… “make the enemies dragons”" autocomplete="off" maxlength="200">
     <button class="btn ghost" type="button" id="mic2" title="Hold to talk">🎙</button>

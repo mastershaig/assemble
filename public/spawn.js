@@ -35,7 +35,7 @@ async function api(path, body) {
   if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
   return d;
 }
-const draw = (prompt) => api('/api/generate', { prompt, subject: prompt });
+const draw = (prompt, photo = true) => api('/api/generate', { prompt, subject: prompt, photo });
 
 // ---------- Voice (Gradium) ----------
 const voices = new Map();
@@ -121,22 +121,32 @@ async function assemble() {
 }
 
 // Draw one role with F13 and turn it into a 3D template (or a backdrop texture).
+// Fast first (vectors only), then the photoreal version replaces it live when Espresso's photo is ready.
 async function paint(role, prompt, card) {
   if (!prompt) throw new Error('nothing to draw');
-  const d = await draw(prompt);
+  const real = draw(prompt, true);
+  const fast = await Promise.race([real, draw(prompt, false)]);
+  await apply(role, fast, card);
+  if (!fast.photo) real.then((d) => { if (spec?.[role]?.prompt === prompt) apply(role, d, card); }).catch(() => {});
+}
+
+async function apply(role, d, card) {
   $('badge').textContent = `art by F13 Espresso${d.cached ? ' (cached)' : ''} · extruded to 3D`;
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.svg);
+  // Espresso's photo lies exactly over its drawing: it becomes the realistic skin of the 3D model.
+  const photo = d.photo ? await new THREE.TextureLoader().loadAsync(d.photo).catch(() => null) : null;
+  if (photo) photo.colorSpace = THREE.SRGBColorSpace;
   if (role === 'scene') {
-    const tex = await new THREE.TextureLoader().loadAsync(url);
+    const tex = photo || await new THREE.TextureLoader().loadAsync(url);
     tex.colorSpace = THREE.SRGBColorSpace;
     tpl.scene = tex;
     game?.setBackdrop(tex);
   } else {
-    tpl[role] = buildModel(d.svg, HEIGHT[role]);
+    tpl[role] = buildModel(d.svg, HEIGHT[role], { photo });
     game?.swap(role);
   }
   if (card) {
-    card.querySelector('.art').replaceChildren(h('img', { src: url, alt: '', style: 'max-width:100%;max-height:150px' }));
+    card.querySelector('.art').replaceChildren(h('img', { src: d.photo || url, alt: '', style: 'max-width:100%;max-height:150px' }));
     const uniq = [...new Map((tpl[role]?.parts || []).map((p) => [p.name + p.motion, p])).values()].slice(0, 5);
     card.querySelector('.rigs').replaceChildren(...(role === 'scene' ? [h('span', { textContent: 'backdrop' })] : uniq.length ? uniq.map((p) => h('span', { textContent: `${p.name} → ${p.motion}` })) : [h('span', { textContent: '3D extruded' })]));
   }
@@ -175,15 +185,21 @@ function skyTexture(top, bottom) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// Natural ground: layered soft noise (dunes, snow drifts, grass patches) tinted with the level's color.
 function groundTexture(color) {
-  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+  const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
   const g = c.getContext('2d');
-  g.fillStyle = color; g.fillRect(0, 0, 256, 256);
-  g.fillStyle = 'rgba(255,255,255,.08)';
-  for (let i = 0; i < 4; i++) g.fillRect(i * 64, 0, 32, 256);
-  g.fillStyle = 'rgba(0,0,0,.08)';
-  for (let i = 0; i < 40; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
+  g.fillStyle = color; g.fillRect(0, 0, 512, 512);
+  for (const [n, r, a] of [[60, 60, 0.05], [260, 18, 0.06], [2600, 2.2, 0.12]]) {
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512, light = Math.random() < 0.5;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, light ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 4); t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
 
@@ -201,7 +217,8 @@ function newGame() {
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 14, bottom: -8, near: 1, far: 50 });
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
   scene.add(sun, sun.target);
-  const rim = new THREE.DirectionalLight(W.accent, 1.0); rim.position.set(8, 4, -6); scene.add(rim);
+  const rim = new THREE.DirectionalLight('#ffffff', dark ? 2.2 : 1.6); rim.position.set(6, 6, -12); scene.add(rim);
+  const accentRim = new THREE.DirectionalLight(W.accent, 0.8); accentRim.position.set(-10, 3, -8); scene.add(accentRim);
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -282,12 +299,45 @@ function newGame() {
     $('hLives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(Math.max(0, 3 - S.lives));
   };
   hud();
+  $('boss').classList.add('hidden');
   $('hTitle').textContent = spec.title;
   hint(W.fly ? 'Hold Space / press to rise — you fire automatically' : 'Space / tap to jump — tap again in the air to double jump');
 
   const overlap = (a, b, k) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 * k && Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) < (a.h + b.h) * 0.5 * k;
   const kill = (e) => { e.alive = false; scene.remove(e.inst.object); };
-  const gain = (x, y) => { S.score++; hud(); sfx('coin'); burst(x, y, W.accent, 14, 6); if (S.score >= spec.goal) end(true); };
+  const gain = (x, y) => {
+    S.score++; hud(); sfx('coin'); burst(x, y, W.accent, 14, 6);
+    if (S.boss) { if (!W.fly) homing(x, y); }
+    else if (S.score >= spec.goal) bossFight();
+  };
+  // Boss: a giant version of the enemy. Flyer: shoot it. Runner: every pickup launches a homing star at it.
+  const bossName = `${spec.enemy.name} King`;
+  function bossFight() {
+    const b = add('enemy', 14, W.fly ? 3 : 0);
+    b.boss = true; b.hp = b.maxHp = W.fly ? 18 : 6; b.big = 2.6;
+    b.inst.object.scale.setScalar(b.big); b.w *= b.big; b.h *= b.big;
+    S.boss = b; S.bossT = 0;
+    $('boss').classList.remove('hidden');
+    $('bossName').textContent = `⚠ ${bossName}`;
+    $('bossHp').style.width = '100%';
+    toast(`⚠ BOSS: ${bossName}!`, 2500); sfx('boom'); S.shake = 0.8;
+    say(`Uh oh. The ${bossName} has arrived!`);
+  }
+  function hitBoss(n = 1) {
+    const b = S.boss; if (!b || !b.alive) return;
+    b.hp -= n; sfx('boom'); S.shake = 0.2;
+    burst(b.x, b.y + b.h * 0.6, W.accent, 20, 10);
+    $('bossHp').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
+    b.inst.object.scale.setScalar(b.big * 1.12);
+    setTimeout(() => b.alive && b.inst.object.scale.setScalar(b.big), 90);
+    if (b.hp <= 0) {
+      kill(b); S.boss = null;
+      for (let i = 0; i < 5; i++) setTimeout(() => burst(b.x + (Math.random() - 0.5) * 4, b.y + Math.random() * b.h, i % 2 ? W.accent : '#ffffff', 30, 12), i * 120);
+      S.shake = 1.2; $('boss').classList.add('hidden');
+      setTimeout(() => end(true), 900);
+    }
+  }
+  const homing = (x, y) => { const s = new THREE.Mesh(shotGeo, shotMat); s.position.set(x, y, 0); s.scale.setScalar(1.8); s.userData.homing = true; scene.add(s); shots.push(s); };
   const hurt = () => {
     if (S.over || S.hurtT > S.t) return;
     S.lives--; S.hurtT = S.t + 1.3; S.shake = 0.5; hud(); sfx('hit');
@@ -339,8 +389,20 @@ function newGame() {
     hero.inst.object.position.set(hero.x, hero.y, 0);
     hero.inst.object.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
 
+    if (S.boss) {
+      const b = S.boss; S.bossT += dt;
+      // Flyer: hovers and weaves. Runner: stomps in place, then charges every few seconds (jump over it!).
+      const ph = S.bossT % 5.5, charging = !W.fly && ph > 3.8 && ph < 5.2;
+      const home = 6.5 + Math.sin(S.bossT * 0.8) * 1.2;
+      b.x += ((charging ? -9 : home) - b.x) * Math.min(1, dt * (charging ? 2.6 : 3));
+      b.y = W.fly ? 1.5 + (Math.sin(S.bossT * 1.3) + 1) * 2 : charging ? 0 : Math.max(0, Math.sin(S.bossT * 4) * 1.2);
+      if (charging && ph < 3.9) { toast('⚠ CHARGE! Jump!', 900); S.shake = 0.3; }
+      b.inst.object.position.set(b.x, b.y, 0);
+      b.inst.object.rotation.y = Math.sin(S.bossT * 2) * 0.15;
+      if (overlap(hero, b, 0.45)) hurt();
+    }
     if ((S.spawnE -= dt) <= 0) {
-      S.spawnE = THREE.MathUtils.randFloat(1.2, 2.2) * (11 / v);
+      S.spawnE = THREE.MathUtils.randFloat(1.2, 2.2) * (11 / v) * (S.boss ? 1.6 : 1);
       const e = add('enemy', 24, W.fly ? THREE.MathUtils.randFloat(0.6, 7.5) : 0);
       e.base = e.y;
     }
@@ -349,7 +411,7 @@ function newGame() {
       add('pickup', 24, W.fly ? THREE.MathUtils.randFloat(1, 8) : THREE.MathUtils.randFloat(2.2, 5.2));
     }
     for (const e of ents) {
-      if (!e.alive || e === hero) continue;
+      if (!e.alive || e === hero || e.boss) continue;
       if (e.role === 'prop') {
         e.x -= v * dt * (e.z > 0 ? 1.25 : 1);
         if (e.x < -30) e.x += 75;
@@ -366,10 +428,14 @@ function newGame() {
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
-      s.position.x += 30 * dt;
+      if (s.userData.homing && S.boss) {
+        const d = new THREE.Vector3(S.boss.x, S.boss.y + S.boss.h * 0.5, 0).sub(s.position);
+        s.position.addScaledVector(d.normalize(), 22 * dt);
+      } else s.position.x += 30 * dt;
       const hit = ents.find((e) => e.alive && e.role === 'enemy' && Math.abs(e.x - s.position.x) < e.w * 0.4 && Math.abs(e.y + e.h / 2 - s.position.y) < e.h * 0.45);
-      if (hit || s.position.x > 26) { scene.remove(s); shots.splice(i, 1); }
-      if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
+      if (hit || s.position.x > 26 || (s.userData.homing && !S.boss)) { scene.remove(s); shots.splice(i, 1); }
+      if (hit?.boss) hitBoss(s.userData.homing ? 1 : 1);
+      else if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
     }
     for (let i = bits.length - 1; i >= 0; i--) {
       const b = bits[i], u = b.userData;
@@ -392,6 +458,7 @@ function newGame() {
   async function end(won) {
     if (S.over) return;
     S.over = true;
+    $('boss').classList.add('hidden');
     sfx(won ? 'win' : 'hit');
     say(won ? spec.win : spec.lose);
     $('oTitle').textContent = won ? `🏆 ${spec.win}` : spec.lose;
@@ -411,7 +478,7 @@ function newGame() {
 
   loop();
   const ctl = {
-    S,
+    S, boss: () => bossFight(), win: () => end(true),
     pause(on) { S.paused = on; },
     stop() { cancelAnimationFrame(raf); },
     setBackdrop(tex) {
@@ -462,6 +529,7 @@ function startGame() {
   frozen = 0;
   $('play').classList.remove('frozen');
   game = newGame();
+  window.__spawn = game; // handy for demos and debugging in the console
   $('game').focus();
   say(spec.intro);
 }
