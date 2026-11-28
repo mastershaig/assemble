@@ -55,7 +55,9 @@ Studio chat ──► Gemini edit plan ──► redraw roles with F13 / set rul
 
 **Real volume, not cardboard.** Each filled vector shape is inflated into a rounded surface (in the spirit of Teddy and Monster Mash): height grows with distance from the outline, parts stack on a shared height field, and the front and back are mirrored, so characters read as sculpted 3D bodies.
 
-Animation is procedural on top of the vectors. A vertex shader bends the lower body into a stride (so animals run even when F13 draws legs as part of the body), the body bounces, rocks and squashes per footfall, named parts swing with follow-through, effort follows each character's real speed, and there are hit flashes, pop-in spawns and tumble-and-sink deaths.
+**Auto-rigged, exportable characters.** Every F13 drawing is rigged automatically: a root bone in the body plus one bone per named moving part (legs, wings, tails, wheels) at its joint, with every mesh skinned and weights blended near each joint so limbs bend there. Each character card has **⬇ GLB**, which exports a rigged, animated glTF binary (skeleton, Run and Idle clips, photo texture) that Blender, Unity or three.js can load.
+
+Animation on top of the rig is procedural. A vertex shader bends the lower body into a stride (so animals run even when F13 draws legs as part of the body), the body bounces, rocks and squashes per footfall, named parts swing with follow-through, effort follows each character's real speed, and there are hit flashes, pop-in spawns and tumble-and-sink deaths.
 
 ## Run it
 

@@ -2,6 +2,7 @@
 // Each returns { step(dt), camera(dt), click?(ndc), onGoal?(), hint, stride? }.
 import * as THREE from 'three';
 import { buildTrack, KITS } from './tracks.js';
+import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
 const ray = new THREE.Raycaster();
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -145,7 +146,7 @@ export function gallery(G) {
   const incoming = [];
   // The player's weapon (the hero), held in first person.
   scene.add(camera);
-  const gun = G.tpl.hero ? (() => { const g = new THREE.Group(); const m = G.hero.inst.object.clone(true); m.visible = true; m.position.y = -G.tpl.hero.height / 2; g.add(m); g.position.set(2.0, -1.35, -4.2); g.rotation.y = -0.45; g.scale.setScalar(Math.min(0.75, 2.6 / Math.max(0.1, G.tpl.hero.width))); camera.add(g); return g; })() : null;
+  const gun = G.tpl.hero ? (() => { const g = new THREE.Group(); const m = skeletonClone(G.hero.inst.object); m.visible = true; m.position.y = -G.tpl.hero.height / 2; g.add(m); g.position.set(2.0, -1.35, -4.2); g.rotation.y = -0.45; g.scale.setScalar(Math.min(0.75, 2.6 / Math.max(0.1, G.tpl.hero.width))); camera.add(g); return g; })() : null;
   S.lives = Math.max(S.lives, 5); G.hudUpdate();
   const pop = () => {
     const free = slots.filter((s) => !s.busy);
@@ -309,6 +310,9 @@ export function lanes(G) {
   let streak = 0, streakT = 0;
   let lane = 0, lx = 0, vy = 0, y = 0, jumps = 0, spawnT = 1.2, coinT = 0.6, dist = 0, shotT = 0;
   const shotsL = [], foesL = [];
+  // Espresso often draws animals in profile even when asked for a rear view: turn profiles into the screen.
+  const sideView = (role) => G.tpl[role] && G.tpl[role].width / G.tpl[role].height > 1.2;
+  const heroYaw = sideView('hero') ? Math.PI * 0.32 : 0;
   hero.x = 0; hero.z = 0;
   // Road stripes between lanes.
   const stripeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
@@ -347,7 +351,7 @@ export function lanes(G) {
       hero.x = lx; hero.y = y;
       const o = hero.inst.object;
       o.position.set(lx, y, 0);
-      o.rotation.z = (lane * LANE - lx) * -0.12;
+      o.rotation.set(0, heroYaw, (lane * LANE - lx) * -0.12);
       o.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
       track.update(dt, v, S.t);
       if ((streakT -= dt) <= 0) streak = 0;
@@ -361,6 +365,7 @@ export function lanes(G) {
         spawnT = Math.max(0.5, 1.25 - S.t * 0.01) * (S.boss ? 1.6 : 1);
         const l = Math.floor(Math.random() * 3) - 1;
         const e = G.add('enemy', l * LANE, 0, -70); e.lane = l; e.hp = 1;
+        if (sideView("enemy")) e.inst.object.rotation.y = Math.PI * 0.32; // drawn facing left: turn toward the camera
         if (Math.random() < 0.3) { const l2 = ((l + 2) % 3) - 1; const e2 = G.add('enemy', l2 * LANE, 0, -70); e2.lane = l2; e2.hp = 1; }
       }
       if ((coinT -= dt) <= 0) {
@@ -433,7 +438,7 @@ export function slicer(G) {
     const n = new THREE.Vector3(-dir.y, dir.x, 0).normalize();
     for (const side of [1, -1]) {
       const plane = new THREE.Plane();
-      const o = e.inst.object.clone(true);
+      const o = skeletonClone(e.inst.object);
       o.traverse((m) => { if (m.isMesh) m.material = [].concat(m.material).map((mm) => { const c = mm.clone(); c.clippingPlanes = [plane]; c.clipShadows = true; return c; }); });
       scene.add(o);
       halves.push({ o, plane, r0: o.rotation.z, n: n.clone().multiplyScalar(side), center: new THREE.Vector3(e.x, e.y + e.h / 2, 0), vx: e.vx + n.x * side * 4, vy: e.vy * 0.3 + n.y * side * 4, spin: side * 3, life: 1.6, ox: o.position.clone() });
@@ -743,6 +748,6 @@ export function range(G) {
     },
   };
 }
-function instanceOf(G) { const m = G.hero.inst.object.clone(true); m.visible = true; m.traverse((o) => (o.visible = true)); return m; }
+function instanceOf(G) { const m = skeletonClone(G.hero.inst.object); m.visible = true; m.traverse((o) => (o.visible = true)); return m; }
 
 GENRES.gallery = range; GENRES.range = range;

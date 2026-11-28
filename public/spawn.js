@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildModel, instance, animate, dispose } from './model.js';
+import { buildModel, instance, animate, dispose, exportGLB } from './model.js';
 import { GENRES } from './genres.js';
 
 const $ = (id) => document.getElementById(id);
@@ -216,7 +216,9 @@ async function apply(role, d, card) {
   if (card) {
     card.querySelector('.art').replaceChildren(h('img', { src: d.photo || url, alt: '', style: 'max-width:100%;max-height:150px' }));
     const uniq = [...new Map((tpl[role]?.parts || []).map((p) => [p.name + p.motion, p])).values()].slice(0, 5);
-    card.querySelector('.rigs').replaceChildren(...(role === 'scene' ? [h('span', { textContent: 'backdrop' })] : uniq.length ? uniq.map((p) => h('span', { textContent: `${p.name} → ${p.motion}` })) : [h('span', { textContent: '3D extruded' })]));
+    const bonesTxt = uniq.length ? uniq.map((p) => h('span', { textContent: `🦴 ${p.name} → ${p.motion}` })) : [h('span', { textContent: '3D volume' })];
+    const glb = role !== 'scene' ? h('button', { type: 'button', className: 'glb', textContent: '⬇ GLB', title: 'Download as a rigged, animated GLB', onclick: () => exportGLB(tpl[role], spec[role]?.name || role).catch((e) => toast('⚠ ' + e.message)) }) : null;
+    card.querySelector('.rigs').replaceChildren(...(role === 'scene' ? [h('span', { textContent: 'backdrop' })] : bonesTxt), glb);
   }
 }
 
