@@ -159,7 +159,10 @@ async function assemble(st) {
   const tick = setInterval(() => { $('bStatus').textContent = `F13 is drawing your world… ${((performance.now() - t0) / 1000).toFixed(1)}s`; }, 100);
   morphs = 0;
   const label = { hero: 'hero', enemy: 'enemy', shot: 'hero attack', foe: 'enemy attack', pickup: 'pickup', prop: 'scenery', scene: 'world' };
+  // Templates without attacks (hopper, slicer, stacker) don't need attack drawings.
+  const usesAttacks = !['hopper', 'slicer', 'stacker'].includes(spec.genre);
   const jobs = ROLES.map((role) => {
+    if (!usesAttacks && (role === 'shot' || role === 'foe')) return Promise.resolve();
     const card = h('div', { className: 'card' },
       h('div', { className: 'role', textContent: label[role] }),
       h('div', { className: 'name', textContent: role === 'scene' ? 'Backdrop' : spec[role]?.name || role }),
@@ -325,6 +328,7 @@ function newGame() {
   const wcol = { stars: '#ffffff', snow: '#ffffff', leaves: '#ffa94d', bubbles: '#a5d8ff', embers: '#ff922b', rain: '#a5d8ff' }[weather] || '#ffffff';
   scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: wcol, size: weather === 'stars' ? 0.12 : 0.18, transparent: true, opacity: weather === 'none' ? 0 : 0.85, depthWrite: false, blending: ['embers', 'stars'].includes(weather) ? THREE.AdditiveBlending : THREE.NormalBlending })));
 
+  let mod = null; // game-type module (arena, lanes, slicer…); null for the built-in runner/flyer
   const S = { stride: 0, score: 0, lives: Math.min(5, Math.max(1, +spec.lives || 3)), over: false, t: 0, speed: 8 + spec.speed * 2, hurtT: 0, shotT: 0, spawnE: 2.2, spawnP: 0.8, paused: false, shake: 0, jumps: 0 };
   const ents = [];
   // Ground runners get a procedural stride; flyers without wings get a body wave; scenery stays still.
@@ -349,6 +353,7 @@ function newGame() {
     if (W.fly) p.spinZ = THREE.MathUtils.randFloat(-0.4, 0.4);
     p.inst.object.scale.setScalar(THREE.MathUtils.randFloat(0.7, 1.4) * (z > 0 ? 0.55 : 1));
     p.inst.object.rotation.y = THREE.MathUtils.randFloat(-0.35, 0.35);
+    mod?.placeProp?.(p);
   } };
   if (tpl.prop) spawnProps();
 
@@ -492,7 +497,7 @@ function newGame() {
         const moved = o.position.distanceTo(e.last) / dt;
         e.last.copy(o.position);
         const scroll = !mod && !W.fly ? S.speed : 0;
-        const sp = e === hero ? (mod ? moved : scroll) : (mod ? moved : scroll + moved * 0.2);
+        const sp = e === hero ? (mod ? (mod.heroSpeed ?? moved) : scroll) : (mod ? moved : scroll + moved * 0.2);
         effort = W.fly ? 1 : Math.min(1, sp / 7);
         e.ph += dt * (W.fly ? 7 : 1.6 + sp * 1.05);
         // Lean into motion (side views only lean forward/back).
@@ -673,16 +678,15 @@ function newGame() {
   }
 
   // Other game types plug into the same world.
-  let mod = null;
   if (GENRES[spec.genre]) {
-    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
+    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, renderer, groundTex, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
     hint(mod.hint);
   }
 
   loop();
   const ctl = {
     click: (ndc) => mod?.click?.(ndc),
-    aims: spec.genre !== 'stacker',
+    get aims() { return mod ? mod.aims ?? true : true; },
     S, boss: () => bossFight(), win: () => end(true),
     pause(on) { S.paused = on; },
     stop() { cancelAnimationFrame(raf); mod?.dispose?.(); },
@@ -717,6 +721,7 @@ function newGame() {
         o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
         const sc = old.scale.x;
         scene.remove(old); scene.add(o);
+        o.visible = !e.ghost;
         e.w = tpl[role].width; e.h = tpl[role].height;
         const t0 = performance.now();
         const pop = () => { const k = Math.min(1, (performance.now() - t0) / 400); o.scale.setScalar(sc * (1 + 0.7 * Math.sin(k * Math.PI) * (1 - k))); if (k < 1) requestAnimationFrame(pop); };
@@ -763,7 +768,7 @@ function howTo() {
       h('span', { textContent: `👾 ${spec.enemy.name}` }), h('span', { textContent: `→ ${spec.foe?.name || 'attack'}` }),
       h('span', { textContent: `✨ ${spec.pickup.name}` }), h('span', { textContent: `→ ${fxText}` })),
     ...lines.map((l) => h('div', { className: 'how-line', textContent: l })),
-    h('div', { className: 'how-line', style: 'color:#fff;font-weight:700', textContent: '🎮 ' + ({ runner: 'Space jump (double jump) · click to throw where you aim', flyer: 'Space/W rise · hold mouse to fire where you aim', arena: 'WASD move · hold mouse to aim and fire', gallery: 'Click targets before they fire back', stacker: 'Space / click to drop · line them up' }[spec.genre] || '') }));
+    h('div', { className: 'how-line', style: 'color:#fff;font-weight:700', textContent: '🎮 ' + ({ runner: 'Space jump (double jump) · click to throw where you aim', flyer: 'Space/W rise · hold mouse to fire where you aim', arena: 'WASD move · hold mouse to aim and fire', gallery: 'Click targets before they fire back', stacker: 'Space / click to drop · line them up', lanes: '← → or swipe to switch lanes · Space to jump · click to throw', slicer: 'Hold and swipe to slice · avoid the bombs', hopper: '↑ / click to hop · ← → sidestep · keep moving' }[spec.genre] || '') }));
   $('how').append(h('div', { className: 'how-go', textContent: '▶ Click or press any key to start' }));
   $('how').classList.remove('hidden', 'fade');
 }

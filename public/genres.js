@@ -231,6 +231,8 @@ export function stacker(G) {
   const base = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 4), new THREE.MeshStandardMaterial({ color: new THREE.Color(G.W.ground).offsetHSL(0, 0, -0.08), roughness: 0.7 }));
   base.position.y = 0.4; base.receiveShadow = true; base.castShadow = true;
   scene.add(base);
+  const placeProp = (p) => { p.x = THREE.MathUtils.randFloat(-20, 20); p.z = THREE.MathUtils.randFloat(-24, -10); p.inst.object.position.set(p.x, 0, p.z); p.fixed = true; };
+  G.ents.filter((e) => e.alive && e.role === 'prop').forEach(placeProp);
   const pieceH = () => G.tpl.hero.height * 0.82;
   let topY = 0.8, topX = 0, lean = 0, cur = null, falling = [], perfect = 0;
   const next = () => {
@@ -241,6 +243,7 @@ export function stacker(G) {
   next();
   return {
     hint: 'Tap / Space to drop — line them up for PERFECT!',
+    placeProp,
     stride: () => 0,
     onGoal() { G.end(true); },
     step(dt) {
@@ -289,3 +292,279 @@ export function stacker(G) {
 }
 
 export const GENRES = { arena, gallery, stacker };
+
+// ---------- Lane runner (Subway Surfers / Temple Run): run INTO the screen, switch 3 lanes, jump. ----------
+export function lanes(G) {
+  const { S, hero, scene, camera, ground } = G;
+  const LANE = 2.8;
+  ground.rotation.z = 0; ground.position.set(0, 0, -60);
+  G.groundScroll = 'z';
+  let lane = 0, lx = 0, vy = 0, y = 0, jumps = 0, spawnT = 1.2, coinT = 0.6, dist = 0, shotT = 0;
+  const shotsL = [], foesL = [];
+  hero.x = 0; hero.z = 0;
+  // Road stripes between lanes.
+  const stripeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
+  for (const x of [-LANE / 2, LANE / 2]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 200), stripeMat); st.rotation.x = -Math.PI / 2; st.position.set(x, 0.02, -80); scene.add(st); }
+  // Scenery lines both sides of the track.
+  const props = G.ents.filter((e) => e.alive && e.role === 'prop');
+  let pi = 0;
+  const placeProp = (p) => { p.x = (pi % 2 ? 1 : -1) * THREE.MathUtils.randFloat(6, 12); p.z = -(pi++ % 14) * 9; p.inst.object.position.set(p.x, 0, p.z); };
+  props.forEach(placeProp);
+  const swipe = { x: 0, active: false };
+  addEventListener('pointerdown', (e) => { swipe.x = e.clientX; swipe.active = true; });
+  addEventListener('pointerup', (e) => { if (!swipe.active) return; swipe.active = false; const dx = e.clientX - swipe.x; if (Math.abs(dx) > 40) lane = Math.max(-1, Math.min(1, lane + Math.sign(dx))); });
+  let lastKeys = new Set();
+  const pressed = (c) => G.keys.has(c) && !lastKeys.has(c);
+  return {
+    hint: '← → (or swipe) to switch lanes · Space / ↑ to jump · click to throw',
+    placeProp,
+    stride: () => 1.3,
+    aims: false,
+    heroSpeed: 8,
+    onGoal() {
+      const b = G.add('enemy', 0, 0, -26); b.boss = true; b.big = 2.4; b.hp = b.maxHp = 10; b.lane = 0; b.t = 0;
+      b.inst.object.scale.setScalar(b.big); b.w *= b.big; b.h *= b.big;
+      G.bossUI(b);
+    },
+    step(dt) {
+      const v = S.speed * 1.6;
+      dist += v * dt;
+      if (pressed('ArrowLeft') || pressed('KeyA')) lane = Math.max(-1, lane - 1);
+      if (pressed('ArrowRight') || pressed('KeyD')) lane = Math.min(1, lane + 1);
+      if ((pressed('Space') || pressed('ArrowUp') || pressed('KeyW')) && jumps < 2) { vy = jumps ? 11 : 13; jumps++; G.sfx('jump'); }
+      lastKeys = new Set(G.keys);
+      lx += (lane * LANE - lx) * Math.min(1, dt * 14);
+      vy -= 38 * dt; y += vy * dt; if (y <= 0) { y = 0; vy = 0; jumps = 0; }
+      hero.x = lx; hero.y = y;
+      const o = hero.inst.object;
+      o.position.set(lx, y, 0);
+      o.rotation.z = (lane * LANE - lx) * -0.12;
+      o.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
+      G.groundTex.offset.y += (v * dt) / 6;
+      // Throw forward down your lane.
+      if ((shotT -= dt) <= 0 && G.pointer.down && !swipe.active) {
+        shotT = S.power > S.t ? 0.3 : 0.7;
+        const s = G.makeShot('shot', lx, y + hero.h * 0.6, -0.5); s.rotation.y = Math.PI / 2; s.userData = { lane: lx, life: 1.4 }; shotsL.push(s); G.sfx('shoot');
+      }
+      if ((spawnT -= dt) <= 0) {
+        spawnT = Math.max(0.5, 1.25 - S.t * 0.01) * (S.boss ? 1.6 : 1);
+        const l = Math.floor(Math.random() * 3) - 1;
+        const e = G.add('enemy', l * LANE, 0, -70); e.lane = l; e.hp = 1;
+        if (Math.random() < 0.3) { const l2 = ((l + 2) % 3) - 1; const e2 = G.add('enemy', l2 * LANE, 0, -70); e2.lane = l2; e2.hp = 1; }
+      }
+      if ((coinT -= dt) <= 0) {
+        coinT = 1.1;
+        const l = Math.floor(Math.random() * 3) - 1, high = Math.random() < 0.3;
+        for (let k = 0; k < 5; k++) { const c = G.add('pickup', l * LANE, high ? 3 : 0.9, -70 - k * 2.2); c.lane = l; }
+      }
+      for (const e of G.ents) {
+        if (!e.alive || e === hero) continue;
+        if (e.role === 'prop') { e.z += v * dt; if (e.z > 12) e.z -= 130; e.inst.object.position.z = e.z; continue; }
+        if (e.boss) {
+          e.t += dt;
+          if (Math.floor(e.t / 1.6) !== Math.floor((e.t - dt) / 1.6)) { e.lane = Math.floor(Math.random() * 3) - 1; const f = G.makeShot('foe', e.lane * LANE, 1.2, e.z + 1); f.userData = { lane: e.lane * LANE, life: 4 }; foesL.push(f); }
+          e.x += (e.lane * LANE - e.x) * Math.min(1, dt * 4);
+          e.inst.object.position.set(e.x, 0, e.z);
+          continue;
+        }
+        e.z += v * dt * (e.role === 'enemy' ? 1.15 : 1);
+        if (e.role === 'pickup') e.inst.object.rotation.y += dt * 4;
+        e.inst.object.position.set(e.x, e.y, e.z);
+        if (e.z > 8) { G.kill(e); continue; }
+        if (Math.abs(e.z) < 0.9 && Math.abs(e.x - lx) < 1.2) {
+          if (e.role === 'pickup' && Math.abs(e.y - y - 0.9) < 1.6) G.collect(e);
+          else if (e.role === 'enemy' && y < e.h * 0.55) { G.kill(e); G.hurt(); }
+        }
+      }
+      for (let i = shotsL.length - 1; i >= 0; i--) {
+        const s = shotsL[i]; s.position.z -= 30 * dt; s.userData.life -= dt;
+        const hit = G.ents.find((e) => e.alive && e.role === 'enemy' && Math.abs(e.x - s.position.x) < Math.max(1.2, e.w * 0.3) && Math.abs(e.z - s.position.z) < 1.2);
+        if (hit || s.userData.life <= 0) { scene.remove(s); shotsL.splice(i, 1); }
+        if (hit?.boss) G.bossHit(hit);
+        else if (hit) { G.flash(hit); G.kill(hit); G.sfx('boom'); G.burst(hit.x, 1, G.W.accent, 18, 7, hit.z); G.gain(hit.x, 1.5, hit.z); }
+      }
+      for (let i = foesL.length - 1; i >= 0; i--) {
+        const f = foesL[i]; f.position.z += 16 * dt; f.userData.life -= dt; f.rotation.x += dt * 6;
+        const hit = Math.abs(f.position.z) < 0.8 && Math.abs(f.userData.lane - lx) < 1.2 && y < 1.5;
+        if (hit) G.hurt();
+        if (hit || f.position.z > 8) { scene.remove(f); foesL.splice(i, 1); }
+      }
+    },
+    camera() {
+      camera.position.lerp(new THREE.Vector3(lx * 0.5, 4.2 + y * 0.3 + S.shakeY, 8.5), 0.15);
+      camera.lookAt(lx * 0.4, 1.6, -10);
+    },
+  };
+}
+
+// ---------- Slicer (Fruit Ninja): swipe to slice tossed objects in half; don't slice the bombs. ----------
+export function slicer(G) {
+  const { S, hero, scene, camera, renderer } = G;
+  hero.inst.object.visible = false; hero.ghost = true;
+  renderer.localClippingEnabled = true;
+  let tossT = 1, strikes = 0;
+  const flying = [], halves = [];
+  // Blade trail.
+  const trailPts = [];
+  const trailGeo = new THREE.BufferGeometry();
+  const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(G.W.accent).multiplyScalar(2), transparent: true }));
+  scene.add(trail);
+  const placeProp = (p) => { p.x = THREE.MathUtils.randFloat(-22, 22); p.z = THREE.MathUtils.randFloat(-26, -14); p.inst.object.position.set(p.x, -3, p.z); p.inst.object.scale.setScalar(0.9); p.fixed = true; };
+  G.ents.filter((e) => e.alive && e.role === 'prop').forEach(placeProp);
+  const toss = (role) => {
+    const x = THREE.MathUtils.randFloat(-7, 7);
+    const e = G.add(role, x, -6, 0);
+    e.vx = THREE.MathUtils.randFloat(-2.5, 2.5) - x * 0.25; e.vy = THREE.MathUtils.randFloat(15, 19); e.spin = THREE.MathUtils.randFloat(-3, 3);
+    flying.push(e);
+  };
+  // Real slicing: two copies of the F13 model, each clipped by the blade's plane, flying apart.
+  const slice = (e, dir) => {
+    const n = new THREE.Vector3(-dir.y, dir.x, 0).normalize();
+    for (const side of [1, -1]) {
+      const plane = new THREE.Plane();
+      const o = e.inst.object.clone(true);
+      o.traverse((m) => { if (m.isMesh) m.material = [].concat(m.material).map((mm) => { const c = mm.clone(); c.clippingPlanes = [plane]; c.clipShadows = true; return c; }); });
+      scene.add(o);
+      halves.push({ o, plane, r0: o.rotation.z, n: n.clone().multiplyScalar(side), center: new THREE.Vector3(e.x, e.y + e.h / 2, 0), vx: e.vx + n.x * side * 4, vy: e.vy * 0.3 + n.y * side * 4, spin: side * 3, life: 1.6, ox: o.position.clone() });
+    }
+    G.kill(e); scene.remove(e.inst.object);
+  };
+  let combo = 0, comboT = 0;
+  return {
+    hint: 'Swipe to slice! Don\'t slice the bombs, don\'t let the good ones fall.',
+    placeProp,
+    stride: () => 0,
+    aims: true,
+    onGoal() { G.end(true); },
+    step(dt) {
+      if ((tossT -= dt) <= 0) {
+        tossT = Math.max(0.45, 1.3 - S.t * 0.012);
+        const n = 1 + (Math.random() < 0.4 ? 1 : 0) + (S.t > 25 && Math.random() < 0.3 ? 1 : 0);
+        for (let k = 0; k < n; k++) toss(Math.random() < 0.22 + Math.min(0.15, S.t * 0.003) ? 'enemy' : 'pickup');
+      }
+      // Blade: sample the pointer while held.
+      const ray = new THREE.Raycaster(); ray.setFromCamera(G.pointer.ndc, camera);
+      const p = new THREE.Vector3(); ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), p);
+      if (G.pointer.down) trailPts.push({ p: p.clone(), t: S.t }); 
+      while (trailPts.length && (S.t - trailPts[0].t > 0.18 || !G.pointer.down)) trailPts.shift();
+      trailGeo.setFromPoints(trailPts.map((q) => q.p));
+      if ((comboT -= dt) <= 0) { if (combo >= 3) { G.toast(`🔥 ${combo}× combo!`, 900); G.gain(0, 4, 0); } combo = 0; }
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const e = flying[i];
+        if (!e.alive) { flying.splice(i, 1); continue; }
+        e.vy -= 18 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+        e.inst.object.position.set(e.x, e.y, 0); e.inst.object.rotation.z += e.spin * dt;
+        // Swept blade segment vs object circle.
+        if (trailPts.length >= 2) {
+          const a = trailPts[trailPts.length - 2].p, b = trailPts[trailPts.length - 1].p;
+          const c = new THREE.Vector3(e.x, e.y + e.h / 2, 0), ab = b.clone().sub(a), t = THREE.MathUtils.clamp(c.clone().sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1);
+          if (ab.length() > 0.15 && a.clone().addScaledVector(ab, t).distanceTo(c) < Math.max(e.w, e.h) * 0.45) {
+            flying.splice(i, 1);
+            if (e.role === 'enemy') { G.burst(e.x, e.y + e.h / 2, '#ff6b6b', 30, 10); G.sfx('boom'); G.kill(e); G.hurt(); S.shake = 0.6; continue; }
+            G.burst(e.x, e.y + e.h / 2, G.W.accent, 16, 7); G.sfx('coin');
+            slice(e, ab.normalize()); combo++; comboT = 0.35;
+            G.gain(e.x, e.y + e.h / 2, 0);
+            continue;
+          }
+        }
+        if (e.y < -8 && e.vy < 0) {
+          flying.splice(i, 1); G.kill(e);
+          if (e.role === 'pickup') { strikes++; G.toast(`❌ Missed! (${strikes}/3)`, 900); if (strikes % 3 === 0) G.hurt(); }
+        }
+      }
+      for (let i = halves.length - 1; i >= 0; i--) {
+        const hh = halves[i];
+        hh.vy -= 18 * dt; hh.life -= dt;
+        hh.o.position.x += hh.vx * dt; hh.o.position.y += hh.vy * dt; hh.o.rotation.z += hh.spin * dt;
+        hh.center.x += hh.vx * dt; hh.center.y += hh.vy * dt;
+        hh.plane.setFromNormalAndCoplanarPoint(hh.n.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), hh.o.rotation.z - hh.r0), hh.center);
+        if (hh.life <= 0) { scene.remove(hh.o); halves.splice(i, 1); }
+      }
+    },
+    camera() { camera.position.set(0, 2 + S.shakeY, 18); camera.lookAt(0, 2, 0); },
+    dispose() { scene.remove(trail); },
+  };
+}
+
+// ---------- Hopper (Crossy Road): hop forward across lanes of traffic. ----------
+export function hopper(G) {
+  const { S, hero, scene, camera, ground } = G;
+  ground.position.set(0, 0, -60);
+  const ROW = 2.4;
+  let row = 0, col = 0, best = 0, hopT = 1, from = new THREE.Vector3(), to = new THREE.Vector3(), idle = 0;
+  const rows = new Map();
+  const road = new THREE.MeshStandardMaterial({ color: '#3b3b46', roughness: 0.9 });
+  const makeRow = (r) => {
+    if (rows.has(r)) return;
+    const busy = r > 1 && Math.random() < 0.62;
+    const info = { busy, dir: Math.random() < 0.5 ? 1 : -1, speed: THREE.MathUtils.randFloat(2.5, 5.5) + r * 0.04, t: Math.random() * 2, strip: null };
+    if (busy) { const m = new THREE.Mesh(new THREE.PlaneGeometry(60, ROW * 0.96), road); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.03, -r * ROW); m.receiveShadow = true; scene.add(m); info.strip = m; }
+    else if (r > 1 && Math.random() < 0.5) { const c = G.add('pickup', THREE.MathUtils.randInt(-4, 4) * ROW, 0.6, -r * ROW); c.row = r; }
+    rows.set(r, info);
+  };
+  for (let r = -2; r < 14; r++) makeRow(r);
+  const props = G.ents.filter((e) => e.alive && e.role === 'prop');
+  let hi = 0;
+  const placeProp = (p) => { p.x = (hi % 2 ? 1 : -1) * THREE.MathUtils.randFloat(12, 18); p.z = -(hi++ % 14) * 4; p.inst.object.position.set(p.x, 0, p.z); p.inst.object.scale.setScalar(0.6); };
+  props.forEach(placeProp);
+  let last = new Set();
+  const pressed = (c) => G.keys.has(c) && !last.has(c);
+  const hop = (dr, dc) => {
+    if (hopT < 1) return;
+    row = Math.max(best - 3, row + dr); col = Math.max(-5, Math.min(5, col + dc));
+    from.copy(hero.inst.object.position); to.set(col * ROW, 0, -row * ROW); hopT = 0; idle = 0; G.sfx('jump');
+    if (dc) hero.inst.object.rotation.y = dc > 0 ? 0 : Math.PI;
+    if (row > best) { best = row; G.gain(to.x, 2, to.z); for (let r = row; r < row + 14; r++) makeRow(r); }
+  };
+  return {
+    hint: '↑ / W / click to hop forward · ← → to sidestep · ↓ to step back',
+    placeProp,
+    stride: () => 0,
+    aims: false,
+    click() { hop(1, 0); },
+    onGoal() { G.end(true); },
+    step(dt) {
+      if (pressed('ArrowUp') || pressed('KeyW') || pressed('Space')) hop(1, 0);
+      if (pressed('ArrowDown') || pressed('KeyS')) hop(-1, 0);
+      if (pressed('ArrowLeft') || pressed('KeyA')) hop(0, -1);
+      if (pressed('ArrowRight') || pressed('KeyD')) hop(0, 1);
+      last = new Set(G.keys);
+      const o = hero.inst.object;
+      if (hopT < 1) {
+        hopT = Math.min(1, hopT + dt * 7);
+        o.position.lerpVectors(from, to, hopT); o.position.y = Math.sin(hopT * Math.PI) * 1.1;
+        o.scale.set(1, 1 + Math.sin(hopT * Math.PI) * 0.15, 1);
+      } else { o.scale.set(1, 1, 1); idle += dt; }
+      hero.x = o.position.x; hero.z = o.position.z; hero.y = o.position.y;
+      o.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
+      if (idle > 7) { idle = 0; G.toast('🦅 Too slow!', 1000); G.hurt(); }
+      // Traffic.
+      for (const [r, info] of rows) {
+        if (!info.busy || r < row - 3 || r > row + 12) continue;
+        if ((info.t -= dt) <= 0) {
+          info.t = THREE.MathUtils.randFloat(1.4, 3.2) / (1 + S.t * 0.01);
+          const e = G.add('enemy', -info.dir * 22, 0, -r * ROW); e.row = r; e.dir = info.dir; e.sp = info.speed;
+          e.inst.object.rotation.y = info.dir > 0 ? Math.PI : 0; // enemies are drawn facing left
+        }
+      }
+      for (const e of G.ents) {
+        if (!e.alive || e === hero || e.role === 'prop') continue;
+        if (e.role === 'enemy') {
+          e.x += e.dir * e.sp * dt; e.inst.object.position.set(e.x, 0, e.z);
+          if (Math.abs(e.x) > 24) { G.kill(e); continue; }
+          if (e.row === row && hopT > 0.6 && Math.abs(e.x - hero.x) < (e.w * 0.4 + 0.5)) { G.hurt(); hop(-1, 0); }
+        } else if (e.role === 'pickup') {
+          e.inst.object.rotation.y += dt * 3;
+          if (e.row === row && Math.abs(e.x - hero.x) < 1) G.collect(e);
+        }
+      }
+    },
+    camera() {
+      const o = hero.inst.object.position;
+      camera.position.lerp(new THREE.Vector3(o.x * 0.6 + 3, 11 + S.shakeY, o.z + 9), 0.1);
+      camera.lookAt(o.x * 0.6, 0, o.z - 3);
+    },
+  };
+}
+
+GENRES.lanes = lanes; GENRES.slicer = slicer; GENRES.hopper = hopper;
