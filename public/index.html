@@ -80,6 +80,13 @@
   .bossbar #bossHp { height:100%; width:100%; background:linear-gradient(90deg,#ff5d8f,#ffcf3f); transition:width .2s; }
   .toolbar { position:absolute; bottom:12px; right:12px; display:flex; gap:6px; }
   .toolbar button { font-size:13px; font-weight:700; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); background:rgba(10,9,20,.7); color:var(--ink); cursor:pointer; backdrop-filter:blur(6px); }
+  .how { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px,86%); background:rgba(12,11,26,.86); border:1px solid var(--line); border-radius:18px; padding:16px 18px; display:flex; flex-direction:column; gap:8px; pointer-events:none; backdrop-filter:blur(8px); transition:opacity .6s; }
+  .how.fade { opacity:0; }
+  .how-title { font-weight:800; font-size:24px; text-align:center; }
+  .how-cast { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-weight:700; font-size:15px; }
+  .how-cast span:nth-child(even) { color:var(--accent); }
+  .how-line { color:var(--muted); font-size:14px; }
+  .how-go { margin-top:6px; text-align:center; font-weight:800; color:var(--accent); animation:pulse 1.2s infinite; }
   .toast { position:absolute; top:100px; left:50%; transform:translate(-50%,-10px); background:var(--accent); color:#1a1600; font-weight:800; font-size:19px; padding:9px 18px; border-radius:14px; opacity:0; transition:all .35s; pointer-events:none; text-align:center; max-width:90%; }
   .toast.on { opacity:1; transform:translate(-50%,0); }
 
@@ -87,7 +94,7 @@
   #build { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; background:radial-gradient(ellipse at center, #17153a, #07060f 70%); overflow:auto; }
   #build h2 { margin:0; font-size:clamp(34px,5vw,64px); letter-spacing:-2px; text-align:center; line-height:1; }
   #build .tag { color:var(--muted); font-size:18px; margin:0; text-align:center; }
-  .cards { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; width:min(1100px,100%); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:10px; width:min(1150px,100%); }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:6px; min-height:220px; }
   .card .role { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
   .card .name { font-weight:800; font-size:16px; }
@@ -155,6 +162,7 @@
     <div class="bossbar hidden" id="boss"><div id="bossName"></div><div class="track"><div id="bossHp"></div></div></div>
     <div class="toolbar"><button type="button" id="restart">↻ Restart</button><button type="button" id="share">🔗 Share</button><button type="button" id="mute">🔊</button></div>
     <div class="toast" id="toast"></div>
+    <div class="how hidden" id="how"></div>
     <div id="badge"></div>
 
     <div id="build" class="hidden">

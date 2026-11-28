@@ -10,8 +10,8 @@ import { GENRES } from './genres.js';
 
 const $ = (id) => document.getElementById(id);
 const IDEAS = ['Zombie survival in a graveyard', 'Duck hunt at a carnival', 'Stack pancakes as high as you can', 'A fox racing through a snowy forest', 'Space shooter with alien swarms', 'Wizard fighting slime monsters'];
-const ROLES = ['hero', 'enemy', 'pickup', 'prop', 'scene'];
-const HEIGHT = { hero: 2.4, enemy: 2.1, pickup: 1.1, prop: 4.2 };
+const ROLES = ['hero', 'enemy', 'shot', 'foe', 'pickup', 'prop', 'scene'];
+const HEIGHT = { hero: 2.4, enemy: 2.1, pickup: 1.1, prop: 4.2, shot: 0.9, foe: 0.8 };
 
 let spec = null;
 let world = {};           // Gemini-painted ground + sky and Lyria soundtrack (promises of URLs)
@@ -158,7 +158,7 @@ async function assemble(st) {
   const t0 = performance.now();
   const tick = setInterval(() => { $('bStatus').textContent = `F13 is drawing your world… ${((performance.now() - t0) / 1000).toFixed(1)}s`; }, 100);
   morphs = 0;
-  const label = { hero: 'hero', enemy: 'enemy', pickup: 'pickup', prop: 'scenery', scene: 'world' };
+  const label = { hero: 'hero', enemy: 'enemy', shot: 'hero attack', foe: 'enemy attack', pickup: 'pickup', prop: 'scenery', scene: 'world' };
   const jobs = ROLES.map((role) => {
     const card = h('div', { className: 'card' },
       h('div', { className: 'role', textContent: label[role] }),
@@ -174,8 +174,8 @@ async function assemble(st) {
     });
   });
   try {
-    await Promise.all(jobs.slice(0, 3));
-    await Promise.race([Promise.all(jobs.slice(3)), new Promise((r) => setTimeout(r, 8000))]);
+    await Promise.all([jobs[0], jobs[1], jobs[4]]);
+    await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 8000))]);
   } finally { clearInterval(tick); }
   $('bStatus').textContent = `Drawn, extruded to 3D and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
   chatMsg('ai', `Your game is live! Photoreal skins pop in as F13 finishes them. Ask me to change anything.`);
@@ -236,15 +236,15 @@ new ResizeObserver(resize).observe($('stage'));
 let game = null;
 const input = { held: false, pressed: false };
 const press = () => { input.held = true; input.pressed = true; };
-addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code) && !e.target.closest('input')) { e.preventDefault(); if (!e.repeat) press(); } });
+addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code) && !e.target.closest?.('input')) { e.preventDefault(); if (!e.repeat) press(); } });
 addEventListener('keyup', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) input.held = false; });
 const keys = new Set();
-addEventListener('keydown', (e) => { if (!e.target.closest('input')) keys.add(e.code); });
+addEventListener('keydown', (e) => { if (!e.target.closest?.('input')) keys.add(e.code); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 const pointer = { ndc: new THREE.Vector2(), down: false };
 const toNdc = (e) => { const r = $('game').getBoundingClientRect(); pointer.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
 $('game').addEventListener('pointermove', toNdc);
-$('game').addEventListener('pointerdown', (e) => { toNdc(e); pointer.down = true; press(); game?.click?.(pointer.ndc); });
+$('game').addEventListener('pointerdown', (e) => { toNdc(e); pointer.down = true; if (!game?.aims) press(); game?.click?.(pointer.ndc); });
 addEventListener('pointerup', () => (pointer.down = false));
 addEventListener('pointerup', () => (input.held = false));
 
@@ -375,7 +375,7 @@ function newGame() {
   hud();
   $('boss').classList.add('hidden');
   $('hTitle').textContent = spec.title;
-  hint(W.fly ? 'Hold Space / press to rise — you fire automatically' : 'Space / tap to jump — tap again in the air to double jump');
+  hint(W.fly ? 'Space / W to rise · hold the mouse to fire where you aim' : 'Space to jump (twice for double jump) · click to throw where you aim');
 
   const overlap = (a, b, k) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 * k && Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) < (a.h + b.h) * 0.5 * k;
   const kill = (e) => { e.alive = false; scene.remove(e.inst.object); };
@@ -416,9 +416,50 @@ function newGame() {
       setTimeout(() => end(true), 900);
     }
   }
-  const homing = (x, y) => { const s = new THREE.Mesh(shotGeo, shotMat); s.position.set(x, y, 0); s.scale.setScalar(1.8); s.userData.homing = true; scene.add(s); shots.push(s); };
+  // Attacks are F13-drawn too (fireball, cannonball, snowball…), with a glow at the core so bloom sells the hit.
+  const foeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff4d4d').multiplyScalar(2.2) });
+  const makeShot = (role, x, y, z = 0, vel = null) => {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    if (tpl[role]) { const m = instance(tpl[role]).object; m.position.y = -tpl[role].height / 2; g.add(m); }
+    const glow = new THREE.Mesh(shotGeo, role === 'foe' ? foeMat : shotMat); glow.scale.setScalar(tpl[role] ? 0.55 : 1); g.add(glow);
+    if (vel) { g.userData.vel = vel; if (vel.x < 0 && role === 'shot') g.rotation.y = Math.PI; if (vel.x > 0 && role === 'foe') g.rotation.y = Math.PI; }
+    scene.add(g);
+    return g;
+  };
+  // Player aim: where the pointer meets the play plane (z = 0).
+  const aimRay = new THREE.Raycaster(), aimPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), aimPt = new THREE.Vector3();
+  const aimFrom = (from, speed) => {
+    aimRay.setFromCamera(pointer.ndc, camera);
+    if (!aimRay.ray.intersectPlane(aimPlane, aimPt)) aimPt.set(from.x + 10, from.y, 0);
+    const d = aimPt.clone().sub(from); d.z = 0;
+    if (d.x < 0.5) d.x = 0.5; // keep throwing forward
+    return d.normalize().multiplyScalar(speed);
+  };
+  const homing = (x, y) => { const s = makeShot('shot', x, y); s.scale.setScalar(1.5); s.userData.homing = true; shots.push(s); };
+  const foes = [];
+  const enemyFire = (from, n = 1) => {
+    for (let k = 0; k < n; k++) {
+      const tx = hero.x, ty = hero.y + hero.h * 0.5 + (k - (n - 1) / 2) * 1.4;
+      const d = new THREE.Vector3(tx - from.x, ty - (from.y + from.h * 0.55), 0).normalize().multiplyScalar(W.fly ? 11 : 10);
+      foes.push(makeShot('foe', from.x - from.w * 0.3, from.y + from.h * 0.55, 0, d));
+    }
+    sfx('shoot');
+  };
+  // Pickups do what the design says: heal, power up, shield, or extra score.
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(W.accent).multiplyScalar(1.5), transparent: true, opacity: 0.22, depthWrite: false }));
+  shield.visible = false; scene.add(shield);
+  const collect = (e) => {
+    kill(e);
+    const fx = spec.pickup.effect, nm = spec.pickup.name;
+    if (fx === 'heal') { S.lives = Math.min(5, S.lives + 1); hud(); toast(`❤️ ${nm}: +1 life`, 1200); }
+    else if (fx === 'power') { S.power = S.t + 6; toast(`⚡ ${nm}: power up!`, 1200); }
+    else if (fx === 'shield') { S.shield = S.t + 5; toast(`🛡 ${nm}: shield!`, 1200); }
+    gain(e.x, e.y + e.h / 2, (e.z || 0) + 0.4);
+    if (fx === 'score') gain(e.x, e.y + e.h, (e.z || 0) + 0.4);
+  };
   const hurt = () => {
     if (S.over || S.hurtT > S.t) return;
+    if (S.shield > S.t) { burst(hero.x, hero.y + 1, W.accent, 10, 5, (hero.z || 0) + 0.4); return; }
     S.lives--; S.hurtT = S.t + 1.3; S.shake = 0.5; hud(); sfx('hit');
     burst(hero.x, hero.y + 1, '#ff6b6b', 20, 8);
     if (S.lives <= 0) end(false);
@@ -448,16 +489,19 @@ function newGame() {
     const v = S.speed;
     groundTex.offset.x += (v * dt) * groundTex.repeat.x / 600;
     if (W.fly) {
-      hero.vy = THREE.MathUtils.clamp(hero.vy + (input.held ? 34 : -22) * dt, -10, 10);
+      const rise = keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp');
+      hero.vy = THREE.MathUtils.clamp(hero.vy + (rise ? 34 : -22) * dt, -10, 10);
       hero.y += hero.vy * dt;
       if (hero.y < 0.4) { hero.y = 0.4; hero.vy = 0; }
       if (hero.y > 8.5) { hero.y = 8.5; hero.vy = 0; }
       hero.inst.object.rotation.z = hero.vy * 0.04;
-      if ((S.shotT -= dt) <= 0) {
-        S.shotT = 0.22;
-        const s = new THREE.Mesh(shotGeo, shotMat);
-        s.position.set(hero.x + hero.w * 0.45, hero.y + hero.h * 0.5, 0);
-        scene.add(s); shots.push(s); sfx('shoot');
+      if ((S.shotT -= dt) <= 0 && pointer.down) {
+        const pw = S.power > S.t;
+        S.shotT = pw ? 0.14 : 0.28;
+        const from = new THREE.Vector3(hero.x + hero.w * 0.45, hero.y + hero.h * 0.5, 0);
+        const base = aimFrom(from, 26);
+        for (const a of pw ? [-0.18, 0, 0.18] : [0]) shots.push(makeShot('shot', from.x, from.y, 0, base.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), a)));
+        sfx('shoot');
       }
     } else {
       if (input.pressed && S.jumps < 2) { hero.vy = S.jumps ? 15 : 18; S.jumps++; hero.squash = 0.7; sfx('jump'); burst(hero.x, hero.y + 0.2, '#ffffff', 6, 3); }
@@ -465,6 +509,12 @@ function newGame() {
       hero.y += hero.vy * dt;
       if (hero.y <= 0) { if (hero.vy < -8) { hero.squash = 1.3; burst(hero.x, 0.1, '#ffffff', 8, 3); } hero.y = 0; hero.vy = 0; S.jumps = 0; }
       hero.inst.object.rotation.z = hero.y > 0 ? THREE.MathUtils.clamp(hero.vy * 0.025, -0.35, 0.35) : 0;
+      // Click to throw the hero's attack where you aim (cooldown; faster with a power-up).
+      if ((S.shotT -= dt) <= 0 && pointer.down) {
+        S.shotT = S.power > S.t ? 0.25 : 0.55;
+        const from = new THREE.Vector3(hero.x + hero.w * 0.4, hero.y + hero.h * 0.6, 0);
+        shots.push(makeShot('shot', from.x, from.y, 0, aimFrom(from, 24))); sfx('shoot');
+      }
     }
     input.pressed = false;
     hero.squash += (1 - hero.squash) * Math.min(1, dt * 10);
@@ -480,6 +530,7 @@ function newGame() {
       b.x += ((charging ? -9 : home) - b.x) * Math.min(1, dt * (charging ? 2.6 : 3));
       b.y = W.fly ? 1.5 + (Math.sin(S.bossT * 1.3) + 1) * 2 : charging ? 0 : Math.max(0, Math.sin(S.bossT * 4) * 1.2);
       if (charging && ph < 3.9) { toast('⚠ CHARGE! Jump!', 900); S.shake = 0.3; }
+      if (!charging && Math.floor(S.bossT / 2.4) !== Math.floor((S.bossT - dt) / 2.4)) enemyFire(b, 3);
       b.inst.object.position.set(b.x, b.y, 0);
       b.inst.object.rotation.y = Math.sin(S.bossT * 2) * 0.15;
       if (overlap(hero, b, 0.45)) hurt();
@@ -487,8 +538,23 @@ function newGame() {
     if ((S.spawnE -= dt) <= 0) {
       S.spawnE = THREE.MathUtils.randFloat(1.2, 2.2) * (11 / v) * (S.boss ? 1.6 : 1);
       const e = add('enemy', 24, W.fly ? THREE.MathUtils.randFloat(0.6, 7.5) : 0);
-      e.base = e.y;
+      e.base = e.y; e.hp = 1 + Math.floor(S.t / 25);
     }
+    if ((S.foeT = (S.foeT ?? 2.5) - dt) <= 0) {
+      S.foeT = THREE.MathUtils.randFloat(1.6, 2.8);
+      const shooter = ents.filter((e) => e.alive && e.role === 'enemy' && !e.boss && e.x > hero.x + 5 && e.x < 15)[0];
+      if (shooter) enemyFire(shooter);
+    }
+    for (let i = foes.length - 1; i >= 0; i--) {
+      const f = foes[i];
+      f.position.addScaledVector(f.userData.vel, dt);
+      f.rotation.z += dt * 4;
+      const hit = Math.abs(f.position.x - hero.x) < hero.w * 0.35 && Math.abs(f.position.y - (hero.y + hero.h * 0.5)) < hero.h * 0.4;
+      if (hit) hurt();
+      if (hit || f.position.x < -26 || f.position.y < -3 || f.position.y > 14) { scene.remove(f); foes.splice(i, 1); }
+    }
+    shield.visible = S.shield > S.t;
+    if (shield.visible) { shield.position.set(hero.x, hero.y + hero.h * 0.5, 0); shield.scale.setScalar(hero.h * 0.75 * (1 + Math.sin(S.t * 8) * 0.04)); }
     if ((S.spawnP -= dt) <= 0) {
       S.spawnP = THREE.MathUtils.randFloat(0.6, 1.3);
       add('pickup', 24, W.fly ? THREE.MathUtils.randFloat(1, 8) : THREE.MathUtils.randFloat(2.2, 5.2));
@@ -507,17 +573,22 @@ function newGame() {
       if (e.role === 'pickup') { e.inst.object.rotation.y += dt * 3.5; e.y += Math.sin(S.t * 4 + e.seed) * dt * 0.6; }
       e.inst.object.position.set(e.x, e.y, 0);
       if (e.x < -26) { kill(e); continue; }
-      if (overlap(hero, e, e.role === 'pickup' ? 0.8 : 0.55)) { kill(e); if (e.role === 'pickup') gain(e.x, e.y + e.h / 2); else hurt(); }
+      if (overlap(hero, e, e.role === 'pickup' ? 0.8 : 0.55)) { if (e.role === 'pickup') collect(e); else { kill(e); hurt(); } }
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
       if (s.userData.homing && S.boss) {
         const d = new THREE.Vector3(S.boss.x, S.boss.y + S.boss.h * 0.5, 0).sub(s.position);
         s.position.addScaledVector(d.normalize(), 22 * dt);
-      } else s.position.x += 30 * dt;
+      } else if (s.userData.vel) s.position.addScaledVector(s.userData.vel, dt);
+      else s.position.x += 30 * dt;
+      s.children[0] && (s.children[0].rotation.z -= dt * 6);
+      const fi = foes.findIndex((f) => f.position.distanceTo(s.position) < 0.7);
+      if (fi >= 0) { burst(s.position.x, s.position.y, '#ffffff', 8, 4); scene.remove(foes[fi]); foes.splice(fi, 1); }
       const hit = ents.find((e) => e.alive && e.role === 'enemy' && Math.abs(e.x - s.position.x) < e.w * 0.4 && Math.abs(e.y + e.h / 2 - s.position.y) < e.h * 0.45);
-      if (hit || s.position.x > 26 || (s.userData.homing && !S.boss)) { scene.remove(s); shots.splice(i, 1); }
+      if (hit || s.position.x > 26 || s.position.y > 15 || s.position.y < -3 || (s.userData.homing && !S.boss)) { scene.remove(s); shots.splice(i, 1); }
       if (hit?.boss) hitBoss(s.userData.homing ? 1 : 1);
+      else if (hit && --hit.hp > 0) { burst(hit.x, hit.y + hit.h / 2, '#ffffff', 10, 5); sfx('hit'); }
       else if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
     }
     fx(dt, v);
@@ -568,13 +639,14 @@ function newGame() {
   // Other game types plug into the same world.
   let mod = null;
   if (GENRES[spec.genre]) {
-    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
+    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
     hint(mod.hint);
   }
 
   loop();
   const ctl = {
     click: (ndc) => mod?.click?.(ndc),
+    aims: spec.genre !== 'stacker',
     S, boss: () => bossFight(), win: () => end(true),
     pause(on) { S.paused = on; },
     stop() { cancelAnimationFrame(raf); mod?.dispose?.(); },
@@ -645,24 +717,49 @@ function playMusic() {
     music.play().catch(() => {});
   });
 }
+function howTo() {
+  const lines = (spec.how?.length ? spec.how : [`You are the ${spec.hero.name}.`, `Avoid the ${spec.enemy.name}.`, `Collect ${spec.pickup.name}.`]).slice(0, 3);
+  const fxText = { heal: '+1 life', power: 'power-up', shield: 'shield', score: 'bonus points' }[spec.pickup.effect] || 'bonus';
+  $('how').replaceChildren(
+    h('div', { className: 'how-title', textContent: spec.title }),
+    h('div', { className: 'how-cast' },
+      h('span', { textContent: `🦸 ${spec.hero.name}` }), h('span', { textContent: `→ ${spec.shot?.name || 'attack'}` }),
+      h('span', { textContent: `👾 ${spec.enemy.name}` }), h('span', { textContent: `→ ${spec.foe?.name || 'attack'}` }),
+      h('span', { textContent: `✨ ${spec.pickup.name}` }), h('span', { textContent: `→ ${fxText}` })),
+    ...lines.map((l) => h('div', { className: 'how-line', textContent: l })),
+    h('div', { className: 'how-line', style: 'color:#fff;font-weight:700', textContent: '🎮 ' + ({ runner: 'Space jump (double jump) · click to throw where you aim', flyer: 'Space/W rise · hold mouse to fire where you aim', arena: 'WASD move · hold mouse to aim and fire', gallery: 'Click targets before they fire back', stacker: 'Space / click to drop · line them up' }[spec.genre] || '') }));
+  $('how').append(h('div', { className: 'how-go', textContent: '▶ Click or press any key to start' }));
+  $('how').classList.remove('hidden', 'fade');
+}
+// The game waits on the how-to card until the player is ready.
+function ready() {
+  if (!game || !game.waiting) return;
+  game.waiting = false;
+  game.pause(frozen > 0);
+  $('how').classList.add('fade');
+  say(spec.intro);
+}
+addEventListener('keydown', (e) => { if (!e.target.closest?.('input, textarea')) ready(); });
+$('game').addEventListener('pointerdown', ready);
 function startGame() {
   show('play');
+  howTo();
   frozen = document.activeElement === $('chatIn') ? 1 : 0;
   $('stage').classList.toggle('frozen', frozen > 0);
   game = newGame();
-  if (frozen) game.pause(true);
+  game.waiting = true;
+  game.pause(true);
   window.__spawn = game; // handy for demos and debugging in the console
   if (music) music.volume = 0.32;
   playMusic();
   $('game').focus();
-  say(spec.intro);
 }
 
 // ---------- Change anything mid-game ----------
 let frozen = 0;
 function freeze(on) {
   frozen = Math.max(0, frozen + (on ? 1 : -1));
-  if (!game || game.S.over) return;
+  if (!game || game.S.over || game.waiting) return;
   game.pause(frozen > 0);
   $('stage').classList.toggle('frozen', frozen > 0);
 }

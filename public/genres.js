@@ -10,8 +10,8 @@ export function arena(G) {
   const { S, hero, scene, camera, ground } = G;
   ground.position.z = 0;
   hero.x = 0; hero.z = 0; hero.y = 0;
-  let face = 1, moving = false, fireT = 0, spawnT = 1.2, gemT = 2;
-  const shots = [];
+  let face = 1, moving = false, fireT = 0, foeT = 3, spawnT = 1.2, gemT = 2;
+  const shots = [], foes = [];
   // Scatter scenery around the arena like a diorama.
   const layout = () => {
     for (const e of G.ents) if (e.alive && e.role === 'prop' && !e.placed) {
@@ -31,7 +31,7 @@ export function arena(G) {
     return e;
   };
   return {
-    hint: 'Move with WASD / arrows or hold the mouse — you fire automatically',
+    hint: 'WASD / arrows to move · hold the mouse to aim and fire',
     stride: () => (moving ? 1 : 0.15),
     onGoal() {
       const b = spawn('enemy', 2.6); b.boss = true; b.maxHp = b.hp;
@@ -42,10 +42,8 @@ export function arena(G) {
       // Movement: keys, or steer toward the pointer while it's held.
       let mx = (G.keys.has('KeyD') || G.keys.has('ArrowRight') ? 1 : 0) - (G.keys.has('KeyA') || G.keys.has('ArrowLeft') ? 1 : 0);
       let mz = (G.keys.has('KeyS') || G.keys.has('ArrowDown') ? 1 : 0) - (G.keys.has('KeyW') || G.keys.has('ArrowUp') ? 1 : 0);
-      if (!mx && !mz && G.pointer.down) {
-        ray.setFromCamera(G.pointer.ndc, camera);
-        if (ray.ray.intersectPlane(floor, target)) { mx = target.x - hero.x; mz = target.z - hero.z; if (Math.hypot(mx, mz) < 0.6) mx = mz = 0; }
-      }
+      ray.setFromCamera(G.pointer.ndc, camera);
+      const aimed = ray.ray.intersectPlane(floor, target);
       const len = Math.hypot(mx, mz);
       moving = len > 0;
       if (moving) {
@@ -58,22 +56,41 @@ export function arena(G) {
       hero.inst.object.rotation.y = face > 0 ? 0 : Math.PI;
       hero.inst.object.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
 
-      if ((spawnT -= dt) <= 0) { spawnT = Math.max(0.35, 1.3 - S.t * 0.012) * (S.boss ? 1.8 : 1); const e = spawn('enemy'); }
+      if ((spawnT -= dt) <= 0) { spawnT = Math.max(0.35, 1.3 - S.t * 0.012) * (S.boss ? 1.8 : 1); const e = spawn('enemy'); e.hp = 1 + Math.floor(S.t / 30); }
       if ((gemT -= dt) <= 0) { gemT = 3; const a = Math.random() * 6.28; const g = G.add('pickup', hero.x + Math.cos(a) * 9, 0.8, hero.z + Math.sin(a) * 9); g.gem = true; }
 
-      // Auto-fire at the nearest enemy in range.
-      if ((fireT -= dt) <= 0) {
-        let best = null, bd = 15;
-        for (const e of G.ents) if (e.alive && e.role === 'enemy') { const d = Math.hypot(e.x - hero.x, e.z - hero.z); if (d < bd) { bd = d; best = e; } }
-        if (best) {
-          fireT = 0.38;
-          const s = new THREE.Mesh(G.shotGeo, G.shotMat);
-          s.position.set(hero.x, hero.h * 0.55, hero.z);
-          const d = new THREE.Vector3(best.x - hero.x, 0, best.z - hero.z).normalize();
-          s.userData = { vx: d.x * 20, vz: d.z * 20, life: 1.2 };
-          scene.add(s); shots.push(s); G.sfx('shoot');
+      // Hold the mouse to fire the hero's attack where you aim.
+      if ((fireT -= dt) <= 0 && G.pointer.down && aimed) {
+        fireT = S.power > S.t ? 0.15 : 0.32;
+        const d = new THREE.Vector3(target.x - hero.x, 0, target.z - hero.z).normalize();
+        const s = G.makeShot('shot', hero.x, hero.h * 0.55, hero.z);
+        s.rotation.y = -Math.atan2(d.z, d.x);
+        s.userData = { vx: d.x * 22, vz: d.z * 22, life: 1.1 };
+        shots.push(s); G.sfx('shoot');
+        if (Math.abs(d.x) > 0.1) face = Math.sign(d.x);
+      }
+      // Enemies near you throw their attack.
+      if ((foeT -= dt) <= 0) {
+        foeT = Math.max(0.8, 2.6 - S.t * 0.02);
+        const near = G.ents.filter((e) => e.alive && e.role === 'enemy' && Math.hypot(e.x - hero.x, e.z - hero.z) < 13);
+        const from = S.boss && S.boss.alive ? S.boss : near[Math.floor(Math.random() * near.length)];
+        if (from) for (let k = 0; k < (from.boss ? 5 : 1); k++) {
+          const a = Math.atan2(hero.z - from.z, hero.x - from.x) + (k - (from.boss ? 2 : 0)) * 0.25;
+          const f = G.makeShot('foe', from.x, 1.2, from.z);
+          f.rotation.y = -a + Math.PI;
+          f.userData = { vx: Math.cos(a) * 9, vz: Math.sin(a) * 9, life: 3 };
+          foes.push(f);
         }
       }
+      for (let i = foes.length - 1; i >= 0; i--) {
+        const f = foes[i], u = f.userData;
+        f.position.x += u.vx * dt; f.position.z += u.vz * dt; u.life -= dt;
+        const hit = Math.hypot(f.position.x - hero.x, f.position.z - hero.z) < 0.9;
+        if (hit) G.hurt();
+        if (hit || u.life <= 0) { scene.remove(f); foes.splice(i, 1); }
+      }
+      G.shield.visible = S.shield > S.t;
+      if (G.shield.visible) { G.shield.position.set(hero.x, hero.h * 0.5, hero.z); G.shield.scale.setScalar(hero.h * 0.75); }
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i], u = s.userData;
         s.position.x += u.vx * dt; s.position.z += u.vz * dt; u.life -= dt;
@@ -83,7 +100,7 @@ export function arena(G) {
           hit.hp--;
           G.burst(hit.x, hit.h * 0.5, G.W.accent, 14, 6, hit.z);
           if (hit.boss) G.bossHit(hit);
-          else if (hit.hp <= 0) { G.kill(hit); G.sfx('boom'); const g = G.add('pickup', hit.x, 0.8, hit.z); g.gem = true; }
+          else if (hit.hp <= 0) { G.kill(hit); G.sfx('boom'); const g = G.add('pickup', hit.x, 0.8, hit.z); g.gem = true; g.drop = true; }
         }
       }
       for (const e of G.ents) {
@@ -96,7 +113,7 @@ export function arena(G) {
           if (d < (hero.w + e.w) * 0.28) { G.hurt(); e.x -= (dx / d) * 2; e.z -= (dz / d) * 2; }
         } else if (e.gem) {
           e.inst.object.rotation.y += dt * 3;
-          if (Math.hypot(hero.x - e.x, hero.z - e.z) < 1.6) { G.kill(e); G.gain(e.x, 1, e.z); }
+          if (Math.hypot(hero.x - e.x, hero.z - e.z) < 1.6) { if (e.drop) { G.kill(e); G.gain(e.x, 1, e.z); } else G.collect(e); }
         }
         e.inst.object.position.set(e.x, e.y, e.z);
       }
@@ -124,6 +141,10 @@ export function gallery(G) {
   }
   for (const c of covers.slice(ci)) G.kill(c);
   let popT = 1.6, combo = 0, birdT = 4;
+  const incoming = [];
+  // The player's weapon (the hero), held in first person.
+  scene.add(camera);
+  const gun = G.tpl.hero ? (() => { const g = new THREE.Group(); const m = G.hero.inst.object.clone(true); m.visible = true; m.position.y = -G.tpl.hero.height / 2; g.add(m); g.position.set(2.1, -1.5, -4.2); g.rotation.y = -0.35; g.scale.setScalar(0.75); camera.add(g); return g; })() : null;
   S.lives = Math.max(S.lives, 5); G.hudUpdate();
   const pop = () => {
     const free = slots.filter((s) => !s.busy);
@@ -152,7 +173,9 @@ export function gallery(G) {
       if (!e) return;
       const p = hits[0].point;
       G.burst(p.x, p.y, G.W.accent, 16, 7, p.z);
-      if (e.role === 'pickup') { G.kill(e); S.lives = Math.min(3, S.lives + 1); G.hudUpdate(); G.toast('❤️ Bonus life!', 1200); G.gain(p.x, p.y, p.z); return; }
+      if (gun) { gun.position.z = -3.7; gun.rotation.z = 0.25; }
+      const shot = G.makeShot('shot', p.x, p.y, p.z); setTimeout(() => scene.remove(shot), 120);
+      if (e.role === 'pickup') { G.collect(e); return; }
       if (e.boss) { G.bossHit(e); return; }
       e.phase = 'down'; e.t = 0; combo++;
       G.sfx('boom');
@@ -161,6 +184,14 @@ export function gallery(G) {
       if (combo >= 5) G.gain(p.x, p.y, p.z);
     },
     step(dt) {
+      if (gun) { gun.position.z += (-4.2 - gun.position.z) * dt * 8; gun.rotation.z *= 1 - dt * 8; }
+      for (let i = incoming.length - 1; i >= 0; i--) {
+        const f = incoming[i], u = f.userData;
+        u.t += dt * 1.4;
+        f.position.lerpVectors(u.from, camera.position.clone().add(new THREE.Vector3(0, -0.6, -1.5)), Math.min(1, u.t));
+        f.scale.setScalar(1 + u.t * 2.5);
+        if (u.t >= 1) { G.hurt(); scene.remove(f); incoming.splice(i, 1); }
+      }
       if ((popT -= dt) <= 0) { popT = Math.max(0.45, 1.25 - S.t * 0.01) * (S.boss ? 1.7 : 1); pop(); }
       if ((birdT -= dt) <= 0) { birdT = 6; const b = G.add('pickup', -14, THREE.MathUtils.randFloat(5.5, 7), -3); b.fly = true; }
       for (const e of G.ents) {
@@ -172,14 +203,22 @@ export function gallery(G) {
         } else if (e.slot) {
           e.t += dt;
           if (e.phase === 'up') { e.y += (0.2 - e.y) * dt * 10; if (e.t > 0.25) { e.phase = 'hold'; e.t = 0; } }
-          else if (e.phase === 'hold') { e.inst.object.rotation.z = Math.sin(S.t * 10) * 0.05; if (e.t > e.hold) { G.hurt(); combo = 0; e.phase = 'down'; e.t = 0; G.burst(e.x, 2, '#ff6b6b', 10, 5, e.z); } }
+          else if (e.phase === 'hold') {
+            e.inst.object.rotation.z = Math.sin(S.t * 10) * 0.05;
+            if (e.t > e.hold) {
+              // It fires its attack straight at you.
+              const f = G.makeShot('foe', e.x, e.y + e.h * 0.55, e.z + 0.5);
+              f.userData = { t: 0, from: f.position.clone() };
+              incoming.push(f); combo = 0; e.phase = 'down'; e.t = 0; G.sfx('shoot');
+            }
+          }
           else if (e.phase === 'down') { e.y -= dt * 14; if (e.y < -4) { e.slot.busy = false; G.kill(e); } }
         }
         e.inst.object.position.set(e.x, e.y, e.z);
       }
     },
     camera() { camera.position.set(0, 3.4 + S.shakeY, 15); camera.lookAt(0, 2.2, -3); },
-    dispose() { document.body.classList.remove('aiming'); },
+    dispose() { document.body.classList.remove('aiming'); if (gun) camera.remove(gun); },
   };
 }
 
