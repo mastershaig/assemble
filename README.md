@@ -21,7 +21,7 @@ A PNG generator could not do any of this:
 | `arena` | Vampire Survivors: hordes from every side | WASD move, mouse aim and fire |
 | `flyer` | R-Type: side-scrolling shooter | Space rise, hold mouse to fire where you aim |
 | `runner` | Mario-style run and jump | Space (double) jump, click to throw |
-| `gallery` | Duck Hunt: targets pop up and fire back | click |
+| `gallery` | FPS shooting range (Polygon Range / Duck Hunt): mouse-look, ammo and reload, accuracy, targets at 10–40 m that fire back | click to lock aim, mouse look, click fire, R reload |
 | `stacker` | Stack / Tower Bloxx | Space or click to drop |
 
 Gemini picks the template whose fantasy fits the prompt. Every game has a hero with a fitting attack, enemies with their own attack, pickups with a real effect (heal, power, shield, score) and a how-to-play card. The action templates (runner, flyer, arena, gallery, lanes) end with a boss fight; slicer, hopper and stacker end at the goal.
@@ -52,6 +52,8 @@ three.js engine (spawn.js + genres.js): shared world (sky, fog, soft shadows, bl
 plus the template's rules, camera and controls.
 Studio chat ──► Gemini edit plan ──► redraw roles with F13 / set rules / repaint world / new music / switch template
 ```
+
+**Real volume, not cardboard.** Each filled vector shape is inflated into a rounded surface (in the spirit of Teddy and Monster Mash): height grows with distance from the outline, parts stack on a shared height field, and the front and back are mirrored, so characters read as sculpted 3D bodies.
 
 Animation is procedural on top of the vectors. A vertex shader bends the lower body into a stride (so animals run even when F13 draws legs as part of the body), the body bounces, rocks and squashes per footfall, named parts swing with follow-through, effort follows each character's real speed, and there are hit flashes, pop-in spawns and tumble-and-sink deaths.
 

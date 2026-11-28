@@ -69,17 +69,35 @@
   #game { position:absolute; inset:0; width:100%; height:100%; display:block; outline:none; }
   body.aiming #game { cursor:crosshair; }
   #stage.frozen #game { filter:saturate(.4) brightness(.8); transition:filter .3s; }
-  .hud { position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; text-shadow:0 2px 10px rgba(0,0,0,.6); }
-  .hud .title { font-weight:800; font-size:18px; }
-  .hud .score { font-weight:800; font-size:40px; line-height:1; }
-  .hud .score small { font-size:17px; color:var(--muted); }
-  .hud .lives { font-size:26px; }
+  /* Game HUD: dark glass panels with an accent edge, like a real shooter */
+  .hud { position:absolute; inset:0; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .panel { position:absolute; background:rgba(8,10,18,.72); border:1px solid rgba(255,255,255,.12); border-left:3px solid var(--accent); border-radius:6px; padding:8px 12px; min-width:170px; backdrop-filter:blur(6px); box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  .panel.tl { top:12px; left:12px; }
+  .panel.bl { bottom:12px; left:12px; min-width:230px; }
+  .panel.br { bottom:56px; right:12px; min-width:170px; text-align:right; border-left:1px solid rgba(255,255,255,.12); border-right:3px solid var(--accent); }
+  .panel .pt { font-weight:800; font-size:14px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+  .prow { display:flex; justify-content:space-between; gap:18px; font-size:12px; letter-spacing:1.5px; color:#b9b4d8; }
+  .prow b { color:#fff; font-size:15px; letter-spacing:0; }
+  .prow b small { color:#8f89b8; font-size:12px; }
+  .hpbar { margin-top:6px; height:8px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; }
+  .hpbar i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#2fe07a,#a6ff5c); transition:width .25s; }
+  .hpbar i.low { background:linear-gradient(90deg,#ff3b5c,#ff8a5c); }
+  .wn { font-weight:800; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:#fff; }
+  .ammo b { font-size:34px; font-weight:800; color:#fff; }
+  .ammo span { color:#8f89b8; font-size:15px; }
+  .wtip { font-size:11px; color:#8f89b8; letter-spacing:1px; }
+  .xhair { position:absolute; left:50%; top:50%; width:26px; height:26px; transform:translate(-50%,-50%); }
+  .xhair::before, .xhair::after { content:''; position:absolute; background:#5cffb0; box-shadow:0 0 6px #5cffb0; }
+  .xhair::before { left:12px; top:0; width:2px; height:26px; }
+  .xhair::after { top:12px; left:0; width:26px; height:2px; }
+  .banner { position:absolute; top:96px; left:50%; transform:translate(-50%,-8px); background:rgba(200,20,40,.88); color:#fff; font-weight:800; letter-spacing:2px; text-transform:uppercase; font-size:16px; padding:10px 22px; border-left:4px solid #fff; opacity:0; transition:all .3s; pointer-events:none; white-space:nowrap; }
+  .banner.on { opacity:1; transform:translate(-50%,0); }
   .hint { position:absolute; top:78px; left:50%; transform:translateX(-50%); color:#fff; font-weight:700; background:rgba(0,0,0,.45); padding:6px 14px; border-radius:999px; font-size:15px; pointer-events:none; transition:opacity .6s; white-space:nowrap; }
   #stage.frozen .hint { opacity:1 !important; }
-  .bossbar { position:absolute; top:58px; left:50%; transform:translateX(-50%); width:min(480px,70%); text-align:center; font-weight:800; font-size:17px; color:#fff; text-shadow:0 2px 8px #000; pointer-events:none; }
+  .bossbar { position:absolute; top:14px; left:50%; transform:translateX(-50%); width:min(480px,70%); text-align:center; font-weight:800; font-size:17px; color:#fff; text-shadow:0 2px 8px #000; pointer-events:none; }
   .bossbar .track { margin-top:6px; height:13px; border-radius:99px; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.6); overflow:hidden; }
   .bossbar #bossHp { height:100%; width:100%; background:linear-gradient(90deg,#ff5d8f,#ffcf3f); transition:width .2s; }
-  .toolbar { position:absolute; bottom:12px; right:12px; display:flex; gap:6px; }
+  .toolbar { position:absolute; top:12px; right:12px; display:flex; gap:6px; }
   .toolbar button { font-size:13px; font-weight:700; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); background:rgba(10,9,20,.7); color:var(--ink); cursor:pointer; backdrop-filter:blur(6px); }
   .how { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px,86%); background:rgba(12,11,26,.86); border:1px solid var(--line); border-radius:18px; padding:16px 18px; display:flex; flex-direction:column; gap:8px; pointer-events:none; backdrop-filter:blur(8px); transition:opacity .6s; }
   .how.fade { opacity:0; }
@@ -158,9 +176,12 @@
   <main id="stage">
     <canvas id="game" tabindex="0"></canvas>
     <div class="hud">
-      <div><div class="title" id="hTitle"></div><div class="score" id="hScore">0</div></div>
-      <div class="lives" id="hLives"></div>
+      <div class="panel tl"><div class="pt" id="hTitle"></div><div class="prow"><span>SCORE</span><b id="hScore">0</b></div><div class="prow" id="accRow" hidden><span>ACCURACY</span><b id="hAcc">0%</b></div></div>
+      <div class="panel bl"><div class="prow"><span>VITALITY</span><b id="hHp">100 HP</b></div><div class="hpbar"><i id="hpFill"></i></div><div id="hLives" hidden></div></div>
+      <div class="panel br" id="wpn" hidden><div class="wn" id="wName"></div><div class="ammo"><b id="wAmmo">12</b><span> / ∞</span></div><div class="wtip" id="wTip">R · reload</div></div>
+      <div class="xhair" id="xhair" hidden></div>
     </div>
+    <div class="banner" id="banner"></div>
     <div class="hint" id="hint"></div>
     <div class="bossbar hidden" id="boss"><div id="bossName"></div><div class="track"><div id="bossHp"></div></div></div>
     <div class="toolbar"><button type="button" id="restart">↻ Restart</button><button type="button" id="share">🔗 Share</button><button type="button" id="mute">🔊</button></div>

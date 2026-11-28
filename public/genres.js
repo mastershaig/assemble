@@ -569,3 +569,170 @@ export function hopper(G) {
 }
 
 GENRES.lanes = lanes; GENRES.slicer = slicer; GENRES.hopper = hopper;
+
+// ---------- FPS range (Polygon Range / Duck Hunt): mouse-look, crosshair, ammo, reload, accuracy. ----------
+export function range(G) {
+  const { S, hero, scene, camera, renderer } = G;
+  hero.inst.object.visible = false; hero.ghost = true;
+  G.ground.position.set(0, 0, -30);
+  // The range: side walls, back wall, overhead beams, lane lines and distance markers.
+  const concrete = new THREE.MeshStandardMaterial({ color: '#4a4f5c', roughness: 0.9 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#5b4128', roughness: 0.8 });
+  const env = new THREE.Group(); scene.add(env);
+  for (const x of [-11, 11]) { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 7, 70), concrete); w.position.set(x, 3.5, -28); w.receiveShadow = true; env.add(w); }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(23, 7, 1), concrete); back.position.set(0, 3.5, -62); env.add(back);
+  for (let z = 4; z > -60; z -= 9) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(23, 0.5, 0.6), wood); beam.position.set(0, 7, z); beam.castShadow = true; env.add(beam);
+    for (const x of [-10.2, 10.2]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7, 0.5), wood); post.position.set(x, 3.5, z); env.add(post); }
+  }
+  const line = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4 });
+  for (const z of [-10, -25, -40]) {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(20, 0.12), line); l.rotation.x = -Math.PI / 2; l.position.set(0, 0.02, z); env.add(l);
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 64 });
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(10,12,20,.8)'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ffcf3f'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText(`${-z} m`, 64, 44);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+    sign.position.set(9.9, 4.6, z); sign.rotation.y = -Math.PI / 2; env.add(sign);
+  }
+  // Scenery becomes cover along the lanes.
+  const covers = G.ents.filter((e) => e.alive && e.role === 'prop');
+  const slots = [];
+  covers.forEach((c, i) => {
+    if (i >= 8) { c.alive = false; scene.remove(c.inst.object); return; }
+    const z = [-10, -25, -40][i % 3] - 1, x = THREE.MathUtils.randFloat(-7.5, 7.5);
+    c.x = x; c.z = z; c.inst.object.position.set(x, 0, z); c.inst.object.scale.setScalar(0.65);
+    slots.push({ x, z: z - 1.2 });
+  });
+  const placeProp = (p) => { p.alive = false; scene.remove(p.inst.object); };
+
+  // Mouse-look (pointer lock); without lock the crosshair follows the cursor.
+  let yaw = 0, pitch = 0.05, ammo = 12, reloadT = 0, popT = 1.4, birdT = 5;
+  const canvas = renderer.domElement;
+  const look = (e) => { if (document.pointerLockElement !== canvas) return; yaw = THREE.MathUtils.clamp(yaw - e.movementX * 0.0022, -0.75, 0.75); pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -0.3, 0.45); };
+  addEventListener('mousemove', look);
+  const lock = () => { if (!S.over && document.pointerLockElement !== canvas) canvas.requestPointerLock?.(); };
+  canvas.addEventListener('click', lock);
+  const reload = () => { if (reloadT > 0 || ammo === 12) return; reloadT = 1.1; $w('wTip', 'Reloading…'); G.sfx('jump'); };
+  const keyR = (e) => { if (e.code === 'KeyR') reload(); };
+  addEventListener('keydown', keyR);
+  const $w = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  document.getElementById('wpn').hidden = false;
+  // Locked: a centered crosshair. Unlocked: the cursor itself is the crosshair.
+  const lockUI = () => { const on = document.pointerLockElement === canvas; document.getElementById('xhair').hidden = !on; document.body.classList.toggle('aiming', !on); };
+  document.addEventListener('pointerlockchange', lockUI); lockUI();
+  $w('wName', G.spec.hero.name); $w('wAmmo', ammo); $w('wTip', 'R · reload · click to lock aim');
+
+  // The weapon (the F13-drawn hero), held in first person with recoil and a muzzle flash.
+  scene.add(camera);
+  let gun = null, flashL = null;
+  if (G.tpl.hero) {
+    gun = new THREE.Group();
+    const m = instanceOf(G);
+    m.position.y = -G.tpl.hero.height / 2;
+    gun.add(m);
+    gun.position.set(0.5, -0.3, -1.1); gun.rotation.y = -0.25;
+    gun.scale.setScalar(Math.min(0.32, 0.9 / Math.max(0.1, G.tpl.hero.width)));
+    camera.add(gun);
+    flashL = new THREE.PointLight(G.W.accent, 0, 6); flashL.position.set(0.6, -0.3, -1.6); camera.add(flashL);
+  }
+  const incoming = [];
+  const ray = new THREE.Raycaster();
+  const aimNdc = () => (document.pointerLockElement === canvas ? new THREE.Vector2(0, 0) : G.pointer.ndc);
+  const pop = () => {
+    const free = slots.length ? slots : [{ x: THREE.MathUtils.randFloat(-7, 7), z: -THREE.MathUtils.randFloat(12, 40) }];
+    const sl = free[Math.floor(Math.random() * free.length)];
+    const e = G.add('enemy', sl.x + THREE.MathUtils.randFloat(-1.5, 1.5), -3, sl.z);
+    Object.assign(e, { phase: 'up', t: 0, hold: Math.max(1.4, 3.2 - S.t * 0.02), strafe: (Math.random() < 0.5 ? -1 : 1) * THREE.MathUtils.randFloat(0.8, 2.2), hp: 1 });
+  };
+  return {
+    hint: 'Click to lock aim · mouse to look · click to fire · R to reload',
+    stride: () => 0.6,
+    aims: true,
+    placeProp,
+    onGoal() {
+      const b = G.add('enemy', 0, 12, -28);
+      Object.assign(b, { boss: true, big: 2.6, hp: 18, maxHp: 18, phase: 'boss', t: 0 });
+      b.inst.object.scale.setScalar(b.big); b.w *= b.big; b.h *= b.big;
+      G.bossUI(b);
+    },
+    click() {
+      if (S.over) return;
+      if (reloadT > 0) return;
+      if (ammo <= 0) { reload(); return; }
+      ammo--; $w('wAmmo', ammo); S.shots++; G.sfx('shoot');
+      if (gun) { gun.position.z = -0.95; gun.rotation.x = 0.22; }
+      if (flashL) flashL.intensity = 6;
+      ray.setFromCamera(aimNdc(), camera);
+      const targets = G.ents.filter((e) => e.alive && (e.role === 'enemy' || e.role === 'pickup') && e.phase !== 'down');
+      const hits = ray.intersectObjects(targets.map((e) => e.inst.object), true);
+      if (ammo === 0) reload();
+      if (!hits.length) { G.hudUpdate(); return; }
+      const o = hits[0].object;
+      const e = targets.find((t) => { let n = o; while (n) { if (n === t.inst.object) return true; n = n.parent; } return false; });
+      if (!e) return;
+      S.hits++;
+      const p = hits[0].point;
+      G.burst(p.x, p.y, G.W.accent, 18, 7, p.z);
+      const shot = G.makeShot('shot', p.x, p.y, p.z); setTimeout(() => scene.remove(shot), 90);
+      if (e.role === 'pickup') { G.collect(e); return; }
+      G.flash(e);
+      if (e.boss) { G.bossHit(e); G.hudUpdate(); return; }
+      e.phase = 'down'; e.t = 0;
+      G.sfx('boom');
+      G.toast(`${Math.round(-e.z + 6)} m hit!`, 600);
+      G.gain(p.x, p.y, p.z);
+    },
+    step(dt) {
+      if (reloadT > 0 && (reloadT -= dt) <= 0) { ammo = 12; $w('wAmmo', ammo); $w('wTip', 'R · reload'); }
+      if (gun) { gun.position.z += (-1.1 - gun.position.z) * dt * 10; gun.rotation.x *= 1 - dt * 10; gun.position.y = -0.3 + (reloadT > 0 ? -0.35 * Math.sin((reloadT / 1.1) * Math.PI) : 0); }
+      if (flashL) flashL.intensity *= 1 - dt * 18;
+      for (let i = incoming.length - 1; i >= 0; i--) {
+        const f = incoming[i], u = f.userData;
+        u.t += dt * 1.1;
+        f.position.lerpVectors(u.from, camera.position.clone().add(new THREE.Vector3(0, -0.2, -0.6)), Math.min(1, u.t));
+        if (u.t >= 1) { G.hurt(); G.banner('You were hit!', 700); scene.remove(f); incoming.splice(i, 1); }
+      }
+      if ((popT -= dt) <= 0) { popT = Math.max(0.5, 1.3 - S.t * 0.01) * (S.boss ? 1.8 : 1); pop(); }
+      if ((birdT -= dt) <= 0) { birdT = 7; const b = G.add('pickup', -12, THREE.MathUtils.randFloat(4, 5.5), -18); b.fly = true; }
+      for (const e of G.ents) {
+        if (!e.alive || e === hero || e.role === 'prop') continue;
+        if (e.fly) { e.x += 4 * dt; e.inst.object.rotation.y += dt * 3; if (e.x > 12) G.kill(e); }
+        else if (e.phase === 'boss') {
+          e.t += dt; e.y += (1 - e.y) * dt * 1.5; e.x = Math.sin(e.t * 0.7) * 5;
+          if (Math.floor(e.t / 2.6) !== Math.floor((e.t - dt) / 2.6)) for (let k = 0; k < 3; k++) {
+            const f = G.makeShot('foe', e.x + (k - 1) * 1.5, e.y + e.h * 0.5, e.z + 1); f.userData = { t: -k * 0.15, from: f.position.clone() }; incoming.push(f);
+          }
+        } else if (e.phase) {
+          e.t += dt;
+          if (e.phase === 'up') { e.y += (0 - e.y) * dt * 10; if (e.t > 0.3) { e.phase = 'hold'; e.t = 0; } }
+          else if (e.phase === 'hold') {
+            e.x = THREE.MathUtils.clamp(e.x + e.strafe * dt, -8.5, 8.5);
+            if (Math.abs(e.x) >= 8.5) e.strafe *= -1;
+            if (e.t > e.hold) {
+              const f = G.makeShot('foe', e.x, e.y + e.h * 0.55, e.z + 0.5);
+              f.userData = { t: 0, from: f.position.clone() };
+              incoming.push(f); e.phase = 'down'; e.t = 0; G.sfx('shoot');
+            }
+          } else if (e.phase === 'down') { e.y -= dt * 12; if (e.y < -4) G.kill(e); }
+        }
+        e.inst.object.position.set(e.x, e.y, e.z);
+      }
+    },
+    camera() {
+      if (document.pointerLockElement !== canvas) { const n = G.pointer.ndc; yaw += (-n.x * 0.35 - yaw) * 0.08; pitch += (n.y * 0.2 + 0.05 - pitch) * 0.08; }
+      camera.position.set(0, 1.7 + S.shakeY, 6);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    },
+    dispose() {
+      removeEventListener('mousemove', look); removeEventListener('keydown', keyR);
+      canvas.removeEventListener('click', lock);
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (gun) camera.remove(gun); if (flashL) camera.remove(flashL);
+      scene.remove(env);
+      document.getElementById('wpn').hidden = true; document.getElementById('xhair').hidden = true;
+      document.removeEventListener('pointerlockchange', lockUI); document.body.classList.remove('aiming');
+    },
+  };
+}
+function instanceOf(G) { const m = G.hero.inst.object.clone(true); m.visible = true; m.traverse((o) => (o.visible = true)); return m; }
+
+GENRES.gallery = range; GENRES.range = range;

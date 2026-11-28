@@ -64,6 +64,8 @@ function suggestions(list = SUGGEST) {
 const ask = (kind, subject) => (subject ? api('/api/media', { kind, subject }).then((r) => r.url).catch(() => null) : Promise.resolve(null));
 let toastT = 0;
 function toast(t, ms = 2200) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
+let bannerT = 0;
+function banner(t, ms = 2600) { $('banner').textContent = t; $('banner').classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => $('banner').classList.remove('on'), ms); }
 function hint(t) { $('hint').textContent = t; $('hint').style.opacity = 1; setTimeout(() => ($('hint').style.opacity = 0), 4000); }
 
 async function api(path, body) {
@@ -382,10 +384,18 @@ function newGame() {
   const shotGeo = new THREE.SphereGeometry(0.2, 12, 12);
   const shotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(W.accent).multiplyScalar(2.4) });
 
+  const maxLives = () => Math.max(S.lives, Math.min(5, +spec.lives || 3), S.maxLives || 0);
   const hud = () => {
+    S.maxLives = maxLives();
     $('hScore').replaceChildren(String(S.score), h('small', { textContent: ` / ${spec.goal}` }));
-    $('hLives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(Math.max(0, (Math.min(5, +spec.lives || 3)) - S.lives));
+    const hp = Math.round((Math.max(0, S.lives) / S.maxLives) * 100);
+    $('hHp').textContent = `${hp} HP`;
+    $('hpFill').style.width = hp + '%';
+    $('hpFill').classList.toggle('low', hp <= 34);
+    $('accRow').hidden = !S.shots;
+    if (S.shots) $('hAcc').textContent = `${Math.round((100 * (S.hits || 0)) / S.shots)}%`;
   };
+  $('wpn').hidden = true; $('xhair').hidden = true; S.shots = 0; S.hits = 0;
   hud();
   $('boss').classList.add('hidden');
   $('hTitle').textContent = spec.title;
@@ -413,7 +423,8 @@ function newGame() {
   function bossUI(b) {
     S.boss = b; S.bossT = 0;
     $('boss').classList.remove('hidden');
-    $('bossName').textContent = `⚠ ${bossName}`;
+    $('bossName').textContent = `${bossName.toUpperCase()} // BOSS`;
+    banner(`Incoming threat: ${bossName} descending!`);
     $('bossHp').style.width = '100%';
     toast(`⚠ BOSS: ${bossName}!`, 2500); sfx('boom'); S.shake = 0.8;
     say(`Uh oh. The ${bossName} has arrived!`);
@@ -563,7 +574,7 @@ function newGame() {
       if ((S.shotT -= dt) <= 0 && pointer.down) {
         S.shotT = S.power > S.t ? 0.25 : 0.55;
         const from = new THREE.Vector3(hero.x + hero.w * 0.4, hero.y + hero.h * 0.6, 0);
-        shots.push(makeShot('shot', from.x, from.y, 0, aimFrom(from, 24))); sfx('shoot'); hero.squash = 0.88;
+        shots.push(makeShot('shot', from.x, from.y, 0, aimFrom(from, 24))); sfx('shoot'); hero.squash = 0.88; S.shots++; hud();
       }
     }
     input.pressed = false;
@@ -579,7 +590,7 @@ function newGame() {
       const home = 6.5 + Math.sin(S.bossT * 0.8) * 1.2;
       b.x += ((charging ? -9 : home) - b.x) * Math.min(1, dt * (charging ? 2.6 : 3));
       b.y = W.fly ? 1.5 + (Math.sin(S.bossT * 1.3) + 1) * 2 : charging ? 0 : Math.max(0, Math.sin(S.bossT * 4) * 1.2);
-      if (charging && ph < 3.9) { toast('⚠ CHARGE! Jump!', 900); S.shake = 0.3; }
+      if (charging && ph < 3.9) { banner('⚠ Charge incoming — jump!', 1000); S.shake = 0.3; }
       if (!charging && Math.floor(S.bossT / 2.4) !== Math.floor((S.bossT - dt) / 2.4)) enemyFire(b, 3);
       b.inst.object.position.set(b.x, b.y, 0);
       b.inst.object.rotation.y = Math.sin(S.bossT * 2) * 0.15;
@@ -637,6 +648,7 @@ function newGame() {
       if (fi >= 0) { burst(s.position.x, s.position.y, '#ffffff', 8, 4); scene.remove(foes[fi]); foes.splice(fi, 1); }
       const hit = ents.find((e) => e.alive && e.role === 'enemy' && Math.abs(e.x - s.position.x) < e.w * 0.4 && Math.abs(e.y + e.h / 2 - s.position.y) < e.h * 0.45);
       if (hit || s.position.x > 26 || s.position.y > 15 || s.position.y < -3 || (s.userData.homing && !S.boss)) { scene.remove(s); shots.splice(i, 1); }
+      if (hit) { S.hits = (S.hits || 0) + 1; }
       if (hit?.boss) hitBoss(s.userData.homing ? 1 : 1);
       else if (hit && --hit.hp > 0) { flash(hit); hit.x += 0.6; burst(hit.x, hit.y + hit.h / 2, '#ffffff', 10, 5); sfx('hit'); }
       else if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
@@ -688,7 +700,7 @@ function newGame() {
 
   // Other game types plug into the same world.
   if (GENRES[spec.genre]) {
-    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, renderer, groundTex, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
+    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, renderer, groundTex, banner, spec, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
     hint(mod.hint);
   }
 
