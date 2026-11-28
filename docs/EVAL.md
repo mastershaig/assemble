@@ -30,6 +30,15 @@ The remaining gaps are the same in kind (hidden hardware for products outside th
 |---|---|
 | two leg frames joined crosswise + tray · 1 long screw + 3 short screws · allen key · ~3 steps · soft surface | leg frame + cross support bar + removable tray · **4 screws ✓ (1 + 3)** · **allen key ✓** · soft surface ✓ · 2 steps · misses that the legs are two frames crossed |
 
+## More out-of-sample checks: HEMNES bookcase and KALLAX 2×2 (manuals supplied by the user)
+
+| IKEA official | Assemble from the product photo |
+|---|---|
+| **HEMNES bookcase** (AA-2326990): 2 sides, top, bottom, plinth, fixed shelf, adjustable shelves, back · 16 dowels, 12 cam-lock bolts, 12 cam locks, 4 adjustable feet, 13 + 11 screws, 9 clips, 8 shelf supports, 2 wall brackets, allen key · anchor to wall | matched *bookcase with adjustable shelves* · pieces ✓ · **12 cam locks ✓** · 12 dowels (16) · supports/brackets ≈ · two people + anchor ✓ · misses adjustable feet and screws, uses nails for the back (HEMNES uses clips) · 3 steps |
+| **KALLAX 2×2** (AA-1009450): sides, top/bottom, shelf, 2 dividers · 8 connector screws, 14 dowels, 4 small screws, 2 wall brackets, allen key, felt pads | matched *cube shelf unit* · **pieces exact ✓** · **8 screws ✓ · 2 wall brackets ✓** · 12 dowels (14) · allen key ✓ · misses small screws and felt pads · 2 steps |
+
+Pattern across all out-of-sample products: structure and main hardware are right; small extras (feet, pads, small screws, clips) and the number of sub-steps are where it falls short.
+
 ## What it gets right
 
 - A believable assembly order on all three (base first, legs or panels next, finishing parts last), and clear step drawings with motion arrows.

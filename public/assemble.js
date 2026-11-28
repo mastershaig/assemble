@@ -77,6 +77,9 @@ async function fromFile(blob) {
 }
 
 async function build({ plan, groups, step, photo, art, sub, description = null, variant = 0 }) {
+  // Names copied from the knowledge base can carry a count ("side panel x2"): keep the name clean.
+  for (const g of groups) g.name = g.name.replace(/\s*[x×]\s*\d+\s*$/i, '').trim() || g.name;
+  plan.parts = (plan.parts || []).map((p) => String(p).replace(/\s*[x×]\s*\d+\s*$/i, '').trim());
   geometry(groups);
   const s = step('Gemini plans the assembly order, inventory and hardware');
   let a;
