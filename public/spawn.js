@@ -342,7 +342,9 @@ function newGame() {
     ents.push(e);
     return e;
   };
-  const hero = add('hero', -5, W.fly ? 4 : 0);
+  // Keep the hero comfortably on screen whatever the stage width (the chat panel narrows it).
+  const halfW = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 15 * camera.aspect;
+  const hero = add('hero', -Math.min(5, halfW * 0.5), W.fly ? 4 : 0);
   hero.squash = 1;
 
   // Scenery at several depths: real perspective gives parallax for free.
