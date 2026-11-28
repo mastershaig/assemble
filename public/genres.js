@@ -626,7 +626,7 @@ export function range(G) {
   addEventListener('mousemove', look);
   const lock = () => { if (!S.over && document.pointerLockElement !== canvas) canvas.requestPointerLock?.(); };
   canvas.addEventListener('click', lock);
-  const reload = () => { if (reloadT > 0 || ammo === 12) return; reloadT = 1.1; $w('wTip', 'Reloading…'); G.sfx('jump'); };
+  const reload = () => { if (reloadT > 0 || ammo === 12) return; reloadT = 1.1; $w('wTip', 'Reloading…'); G.sfx('jump'); vm?.classList.add('reloading'); setTimeout(() => vm?.classList.remove('reloading'), 1100); };
   const keyR = (e) => { if (e.code === 'KeyR') reload(); };
   addEventListener('keydown', keyR);
   const $w = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
@@ -653,6 +653,30 @@ export function range(G) {
     camera.add(gun);
     flashL = new THREE.PointLight(G.W.accent, 0, 6); flashL.position.set(0.6, -0.3, -1.6); camera.add(flashL);
   }
+  // Real FPS weapon: a Gemini-rendered first-person view model, keyed out of its green background.
+  let vm = null;
+  (async () => {
+    try {
+      const r = await fetch('/api/media', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'viewmodel', subject: `a ${G.spec.hero.name.toLowerCase()} (${G.spec.hero.prompt.split(',')[0]})` }) }).then((x) => x.json());
+      if (!r.url) return;
+      const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = r.url; });
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const R = px[i], Gc = px[i + 1], B = px[i + 2];
+        const green = Gc - Math.max(R, B);
+        if (green > 60) px[i + 3] = 0;
+        else if (green > 20) { px[i + 3] = Math.round(255 * (1 - (green - 20) / 40)); px[i + 1] = Math.max(R, B); } // soft edge + despill
+      }
+      g.putImageData(d, 0, 0);
+      if (S.over || !document.getElementById('stage')) return;
+      vm = document.createElement('img');
+      vm.className = 'viewmodel'; vm.src = c.toDataURL('image/png');
+      document.getElementById('stage').appendChild(vm);
+      if (gun) gun.visible = false;
+    } catch {}
+  })();
   const incoming = [];
   const ray = new THREE.Raycaster();
   const aimNdc = () => (document.pointerLockElement === canvas ? new THREE.Vector2(0, 0) : G.pointer.ndc);
@@ -679,6 +703,7 @@ export function range(G) {
       if (ammo <= 0) { reload(); return; }
       ammo--; $w('wAmmo', ammo); S.shots++; G.sfx('shoot');
       if (gun) { gun.position.z = -0.6; gun.rotation.x = 0.16; }
+      if (vm) { vm.classList.remove('kick'); void vm.offsetWidth; vm.classList.add('kick'); }
       if (flashL) flashL.intensity = 6;
       ray.setFromCamera(aimNdc(), camera);
       const targets = G.ents.filter((e) => e.alive && (e.role === 'enemy' || e.role === 'pickup') && e.phase !== 'down');
@@ -737,6 +762,7 @@ export function range(G) {
       }
     },
     camera() {
+      if (vm) vm.style.translate = `${-yaw * 40 + Math.sin(S.t * 1.8) * 3}px ${pitch * 30 + Math.abs(Math.sin(S.t * 1.8)) * 4}px`;
       if (document.pointerLockElement !== canvas) { const n = G.pointer.ndc; yaw += (-n.x * 0.35 - yaw) * 0.08; pitch += (n.y * 0.2 + 0.05 - pitch) * 0.08; }
       camera.position.set(0, 1.7 + S.shakeY, 6);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
@@ -746,6 +772,7 @@ export function range(G) {
       canvas.removeEventListener('click', lock);
       if (document.pointerLockElement) document.exitPointerLock();
       if (gun) camera.remove(gun); if (flashL) camera.remove(flashL);
+      vm?.remove();
       scene.remove(env);
       document.getElementById('wpn').hidden = true; document.getElementById('xhair').hidden = true;
       document.removeEventListener('pointerlockchange', lockUI); document.body.classList.remove('aiming');

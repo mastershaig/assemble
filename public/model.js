@@ -74,8 +74,9 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
     const t = photo.clone();
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
     t.repeat.set(1 / vw, 1 / vh); t.offset.set(-vx / vw, -vy / vh);
+    t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     t.needsUpdate = true;
-    skin = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.02, side: THREE.DoubleSide, alphaTest: 0.05, transparent: false });
+    skin = new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.05, transparent: false, envMapIntensity: 0.6 });
   }
   // Auto-rig: a root bone in the body and one bone per moving part at its joint; every mesh is skinned,
   // with weights blended near each joint so limbs bend there instead of rotating as rigid pieces.
@@ -123,7 +124,8 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
       const z = (i / total) * depth;
       if (st.fill && st.fill !== 'none' && relief) {
         for (const shape of SVGLoader.createShapes(path)) {
-          const geo = inflateShape(shape, relief, span);
+          // With a photo skin, a gentle relief keeps the photo crisp; flat-colour vectors get fuller volume.
+          const geo = inflateShape(shape, relief, span, skin ? 0.045 : 0.1);
           if (!geo) continue;
           addSkinned(geo, skin || mat(path.color, st.fillOpacity ?? 1), bi, pivot, reach);
         }
