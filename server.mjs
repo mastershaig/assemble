@@ -18,7 +18,7 @@ import * as patent from './lib/patent.mjs';
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
 const CACHE = join(import.meta.dirname, 'cache'); // every drawing is kept, so a live demo never waits twice
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.md': 'text/markdown; charset=utf-8', '.json': 'application/json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Security headers (Aikido findings): CSP with hashes of each page's inline scripts, HSTS, no framing, no sniffing.
@@ -43,7 +43,7 @@ function securityHeaders(html) {
     'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
   };
 }
-const MAX_BODY = 4 * 1024 * 1024; // ~80 s of 24 kHz speech
+const MAX_BODY = 6 * 1024 * 1024; // ~80 s of 24 kHz speech
 
 // Espresso allows 2 requests/second per email: space out request starts.
 let starts = [];
@@ -242,6 +242,14 @@ http.createServer(async (req, res) => {
       const what = req.url.slice(12);
       const str = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= n;
       if (what === 'plan') { if (!str(j.description, 1500)) return json(400, { error: 'Describe the invention' }); return json(200, await patent.plan(j.description.trim()).catch((e) => ({ error: e.message }))); }
+      if (what === 'photo' || what === 'lineart') {
+        if (!str(j.image, 3_500_000) || !/^data:image\/(png|jpeg|webp);base64,/.test(j.image)) return json(400, { error: 'Send a PNG, JPEG or WebP image' });
+        return json(200, await (what === 'photo' ? patent.photoPlan(j.image) : patent.lineArt(j.image)).catch((e) => ({ error: e.message })));
+      }
+      if (what === 'locate') {
+        if (!str(j.image, 3_500_000) || !Array.isArray(j.parts)) return json(400, { error: 'bad locate' });
+        return json(200, await patent.locate(j.image, j.parts.map(String).slice(0, 14)).catch((e) => ({ error: e.message })));
+      }
       if (what === 'prior') { if (!str(j.query, 200)) return json(400, { error: 'bad query' }); return json(200, { items: await patent.priorArt(j.query.trim()).catch(() => []) }); }
       if (what === 'compare') {
         if (!str(j.fig, 3_000_000) || !Array.isArray(j.items) || !Array.isArray(j.parts)) return json(400, { error: 'bad compare' });

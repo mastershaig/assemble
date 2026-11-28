@@ -1128,7 +1128,7 @@ $('newGame').onclick = () => { location.hash = ''; spec = null; game?.stop(); mu
 $('restart').onclick = () => spec && startGame();
 $('logo').onclick = () => $('newGame').click();
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) { music?.pause(); speaking?.pause(); } else playMusic(); };
-$('share').onclick = async () => { if (!spec) return; await api('/api/save', { spec }).catch(() => {}); const url = `${location.origin}/#g=${spec.id}`; try { await navigator.clipboard.writeText(url); toast('🌐 Published · link copied — anyone can play it'); } catch { toast(url, 5000); } chatMsg('ai', `Published! Share this link: ${url}`); };
+$('share').onclick = async () => { if (!spec) return; await api('/api/save', { spec }).catch(() => {}); const url = `${location.origin}/studio#g=${spec.id}`; try { await navigator.clipboard.writeText(url); toast('🌐 Published · link copied — anyone can play it'); } catch { toast(url, 5000); } chatMsg('ai', `Published! Share this link: ${url}`); };
 
 // One showcase per template, pre-generated so they open instantly.
 const FEATURED = [

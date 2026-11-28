@@ -33,6 +33,17 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:880px; margin:0 auto; }
   .chip { border:1px solid var(--line); background:var(--paper); border-radius:999px; padding:7px 13px; cursor:pointer; font-size:14px; }
   .chip:hover { border-color:var(--accent); }
+  .drop { display:flex; flex-direction:column; align-items:center; gap:4px; max-width:760px; margin:18px auto 10px; padding:26px; border:2px dashed var(--line); border-radius:14px; background:var(--paper); cursor:pointer; text-align:center; }
+  .drop b { font-size:18px; } .drop span { color:var(--muted); font-size:14px; }
+  .drop.over, .drop:hover { border-color:var(--accent); }
+  .dropnote { color:var(--bad); font-weight:600; }
+  .or { text-align:center; color:var(--muted); font-size:14px; margin:16px 0 0; }
+  .source { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .source figure { margin:0; background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  .source img { display:block; width:100%; height:180px; object-fit:contain; background:#fff; border-radius:6px; }
+  .source figcaption { font-size:13px; color:var(--muted); margin-top:4px; text-align:center; }
+  .psearch { display:flex; gap:6px; margin-bottom:10px; }
+  .psearch input { flex:1; min-width:0; border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:var(--bg); }
   .three { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:36px; }
   .three div { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:14px; color:var(--muted); }
   .three b { display:block; color:var(--ink); font-size:16px; margin-bottom:4px; }
@@ -87,9 +98,12 @@
 <main>
   <section id="home">
     <div class="hero">
-      <h1>Describe your invention. Get FIG. 1.</h1>
-      <p>F13 draws your invention as separate, named parts. FIG.1 turns them into black-line patent figures with reference numerals, pulls them apart into an exploded view live, and checks existing patents for drawings that look like yours.</p>
+      <h1>Photo in. Patent figures out.</h1>
+      <p>Upload a photo or sketch of your invention, or just describe it. FIG.1 makes black-line patent figures as real vectors, numbers every part, pulls them apart into a live exploded view, exports CAD (DXF), and searches all patents for drawings that look like yours.</p>
     </div>
+    <label class="drop" id="drop" for="file"><input type="file" id="file" accept="image/*" hidden><b>📷 Drop a photo or sketch here</b><span>or click to choose · or paste (⌘V) · PNG, JPEG, WebP</span><span class="dropnote" id="dropNote" role="status"></span></label>
+    <div class="chips" id="samples" style="margin-bottom:6px"></div>
+    <div class="or">or describe it (F13 Espresso draws it from words)</div>
     <form class="ask" id="ask">
       <label class="sr" for="desc">Invention description</label>
       <textarea id="desc" maxlength="1500" placeholder="A reusable water bottle with a flip-top lid on a hinge, a silicone seal inside the lid and a carry loop on the side."></textarea>
@@ -97,9 +111,9 @@
     </form>
     <div class="chips" id="chips"></div>
     <div class="three">
-      <div><b>Numbered figures</b>Black-line drawings within US patent sheet margins, every part numbered 10, 12, 14… with lead lines, FIG. 1 and FIG. 2.</div>
+      <div><b>Photo → patent vector</b>Gemini redraws your photo as patent line art; every part is vectorised separately and numbered 10, 12, 14… within US sheet margins. Export SVG, PDF or DXF for CAD.</div>
       <div><b>Live exploded view</b>Because F13 draws each part separately, one slider pulls the invention apart into an exploded view with alignment lines.</div>
-      <div><b>Visual prior-art check</b>Tavily finds similar patents on Google Patents, and Gemini compares their drawings with yours, part by part.</div>
+      <div><b>Search all patents</b>Tavily searches Google Patents' full database, and Gemini compares those patents' drawings with yours, part by part.</div>
     </div>
   </section>
 
@@ -109,18 +123,20 @@
     <div class="rhead"><div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div></div></div>
     <div class="cols">
       <div>
+        <div class="source hidden" id="source"><figure><img id="srcPhoto" alt="Your photo"><figcaption>Your photo</figcaption></figure><figure><img id="srcArt" alt="Patent line art made from the photo"><figcaption>Gemini line art → vectorised</figcaption></figure></div>
         <div class="explode"><label for="ex">Exploded view</label><input type="range" id="ex" min="0" max="100" value="70"><span class="num" id="exv">70%</span><button class="btn" id="play">▶ Animate</button></div>
         <div class="sheets"><div class="sheet" id="sheet1"></div><div class="sheet" id="sheet2"></div></div>
       </div>
       <div class="side">
         <div class="box"><h3>Reference numerals</h3><ol class="nums" id="nums"></ol></div>
-        <div class="box"><h3>Prior art: visual check</h3><div class="prior" id="prior"><p class="note">Searching Google Patents…</p></div></div>
+        <div class="box"><h3>Prior art: search all patents</h3><form id="psearch" class="psearch"><label class="sr" for="pq">Search words</label><input id="pq" maxlength="200"><button class="btn">Search</button></form><div class="prior" id="prior"><p class="note">Searching Google Patents…</p></div></div>
         <div class="box spec"><h3>Brief description of the drawings</h3><div id="spec"><p class="note">Writing…</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="copySpec">Copy text</button></div></div>
-        <div class="box"><h3>Export</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="print">🖨 Print / PDF</button><button class="btn" id="svg1">⬇ Sheet 1 SVG</button><button class="btn" id="svg2">⬇ Sheet 2 SVG</button><button class="btn" id="new">✨ New invention</button></div><p class="note" style="margin:8px 0 0">US Letter, 2.5 cm top and left margins, figures within the 17.6 × 24.4 cm sight (37 CFR 1.84). Draft for review by a patent professional.</p></div>
+        <div class="box"><h3>Export</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="print">🖨 Print / PDF</button><button class="btn" id="svg1">⬇ Sheet 1 SVG</button><button class="btn" id="svg2">⬇ Sheet 2 SVG</button><button class="btn" id="dxf">⬇ CAD (DXF)</button><button class="btn" id="new">✨ New invention</button></div><p class="note" style="margin:8px 0 0">US Letter, 2.5 cm top and left margins, figures within the 17.6 × 24.4 cm sight (37 CFR 1.84). Draft for review by a patent professional.</p></div>
       </div>
     </div>
   </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
 <script type="module" src="patent.js"></script>
 </body>
 </html>
