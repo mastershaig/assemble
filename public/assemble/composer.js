@@ -72,7 +72,7 @@ function drawTray() {
   const drop = byId('drop');
   byId('tray').replaceChildren(...photos.map(photoTile), ...(photos.length < MAX_PHOTOS ? [drop] : []));
   byId('tray').classList.toggle('empty', !photos.length);
-  drop.querySelector('b').textContent = photos.length ? '+ Add photo' : '📷 Drop photos here';
+  drop.querySelector('b').textContent = photos.length ? '+ Add photo' : 'Drop photos here';
   byId('go').disabled = !photos.length;
 }
 

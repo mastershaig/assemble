@@ -1,12 +1,12 @@
 // Ready-made inputs on the start page and one-tap requests in the assistant.
 export const SAMPLE_PHOTOS = [
-  ['📷 Side table photo', '/samples/side-table.png'],
-  ['📷 Bookcase photo', '/samples/bookcase.jpg'],
-  ['📷 Wooden chair photo', '/samples/pine-chair.png'],
-  ['📷 Cube shelf photo', '/samples/cube-shelf.jpg'],
-  ['✏️ Stool sketch', '/samples/stool-sketch.png'],
-  ['✏️ Chair sketch', '/samples/chair-sketch.png'],
-  ['🐶 A puppy (why not)', '/samples/puppy.jpg'],
+  ['Side table', '/samples/side-table.png'],
+  ['Bookcase', '/samples/bookcase.jpg'],
+  ['Wooden chair', '/samples/pine-chair.png'],
+  ['Cube shelf', '/samples/cube-shelf.jpg'],
+  ['Stool sketch', '/samples/stool-sketch.png'],
+  ['Chair sketch', '/samples/chair-sketch.png'],
+  ['A puppy', '/samples/puppy.jpg'],
 ];
 
 export const WORD_EXAMPLES = [
