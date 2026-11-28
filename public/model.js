@@ -171,7 +171,10 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
 // forward swing); "swim" sends a wave along the body instead.
 function gaitMaterial(material, U, meshToRoot) {
   const m = material.clone();
-  m.onBeforeCompile = (sh) => {
+  const base = material.onBeforeCompile; // keep any shader patch of the original (e.g. the hull's two-view texturing)
+  const baseKey = material.customProgramCacheKey?.() || '';
+  m.onBeforeCompile = (sh, r) => {
+    base?.call(material, sh, r);
     Object.assign(sh.uniforms, U, { uRoot: { value: meshToRoot }, uRootInv: { value: meshToRoot.clone().invert() } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uPhase, uAmp, uHip, uLift, uWave, uLen; uniform mat4 uRoot, uRootInv;')
@@ -187,7 +190,7 @@ function gaitMaterial(material, U, meshToRoot) {
         transformed = (uRootInv * r).xyz;
       }`);
   };
-  m.customProgramCacheKey = () => 'spawn-gait';
+  m.customProgramCacheKey = () => 'spawn-gait|' + baseKey;
   return m;
 }
 

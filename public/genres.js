@@ -312,7 +312,8 @@ export function lanes(G) {
   const shotsL = [], foesL = [];
   // Espresso often draws animals in profile even when asked for a rear view: turn profiles into the screen.
   const sideView = (role) => G.tpl[role] && G.tpl[role].width / G.tpl[role].height > 1.2;
-  const heroYaw = sideView('hero') ? Math.PI * 0.32 : 0;
+  // Solid 3D (visual hull) characters can turn fully; flat profiles turn partway so they still read.
+  const yawFor = (role) => (G.tpl[role]?.hull ? Math.PI / 2 : sideView(role) ? Math.PI * 0.32 : 0);
   hero.x = 0; hero.z = 0;
   // Road stripes between lanes.
   const stripeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
@@ -351,7 +352,7 @@ export function lanes(G) {
       hero.x = lx; hero.y = y;
       const o = hero.inst.object;
       o.position.set(lx, y, 0);
-      o.rotation.set(0, heroYaw, (lane * LANE - lx) * -0.12);
+      o.rotation.set(0, yawFor('hero'), (lane * LANE - lx) * -0.12);
       o.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
       track.update(dt, v, S.t);
       if ((streakT -= dt) <= 0) streak = 0;
@@ -365,7 +366,7 @@ export function lanes(G) {
         spawnT = Math.max(0.5, 1.25 - S.t * 0.01) * (S.boss ? 1.6 : 1);
         const l = Math.floor(Math.random() * 3) - 1;
         const e = G.add('enemy', l * LANE, 0, -70); e.lane = l; e.hp = 1;
-        if (sideView("enemy")) e.inst.object.rotation.y = Math.PI * 0.32; // drawn facing left: turn toward the camera
+        e.inst.object.rotation.y = yawFor("enemy"); // drawn facing left: turn toward the camera
         if (Math.random() < 0.3) { const l2 = ((l + 2) % 3) - 1; const e2 = G.add('enemy', l2 * LANE, 0, -70); e2.lane = l2; e2.hp = 1; }
       }
       if ((coinT -= dt) <= 0) {

@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildModel, instance, animate, dispose, exportGLB } from './model.js';
 import { GENRES } from './genres.js';
+import { buildVolume } from './volume.js';
 
 const $ = (id) => document.getElementById(id);
 const IDEAS = ['Subway Surfers in Tokyo', 'Fruit Ninja with candy', 'Frog crossing a busy road', 'Zombie survival in a graveyard', 'Space shooter with alien swarms', 'Stack sushi as high as you can'];
@@ -228,7 +229,26 @@ async function paint(role, prompt, card) {
   const fast = await draw(prompt, false);
   await apply(role, fast, card);
   // Then ask for the photoreal version (queued behind the fast drawings, so the game starts sooner).
-  draw(prompt, true).then((d) => { if (d.photo && spec?.[role]?.prompt === prompt) apply(role, d, card); }).catch(() => {});
+  draw(prompt, true).then(async (d) => {
+    if (!d.photo || spec?.[role]?.prompt !== prompt) return;
+    await apply(role, d, card);
+    // Characters become solid 3D: F13 also draws a front view, and the two silhouettes carve a visual hull.
+    if (role === 'hero' || role === 'enemy') solidify(role, prompt, d.photo, card).catch(() => {});
+  }).catch(() => {});
+}
+
+function frontPrompt(prompt) {
+  const core = prompt.replace(/,?\s*(side view|rear view[^,]*|seen directly from behind|moving away from the viewer|facing (left|right)|pointing (left|right))/gi, '').replace(/^the back of /i, '');
+  return `${core}, front view facing the viewer, full body, symmetrical`;
+}
+async function solidify(role, prompt, sidePhoto, card) {
+  if (spec.genre === 'stacker' || spec.genre === 'slicer') return;
+  const f = await draw(frontPrompt(prompt), true);
+  if (!f.photo || spec?.[role]?.prompt !== prompt) return;
+  const vol = await buildVolume(sidePhoto, f.photo, HEIGHT[role]);
+  tpl[role] = vol;
+  game?.swap(role);
+  card?.querySelector('.rigs')?.prepend(h('span', { textContent: '🧊 solid 3D (2 views)' }));
 }
 
 async function apply(role, d, card) {
