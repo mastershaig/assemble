@@ -1,6 +1,7 @@
 // F13 SVG → lit, extruded 3D model whose named parts move (legs walk, wings flap, wheels spin, tails wag).
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { Relief, inflateShape } from './inflate.js';
 
 const MOTIONS = [
   ['spin', /\b(wheel|tire|tyre|propeller|rotor|fan|gear|cog|turbine)s?\b/i],
@@ -31,7 +32,7 @@ function nameUp(node, root) {
  * photo: optional THREE.Texture of Espresso's photo, which sits exactly in the drawing's viewBox frame:
  * it is projected onto the front of every part, so the shape stays vector (and animated) while the skin is real.
  */
-export function buildModel(svgText, height, { thickness = 0.14, photo = null } = {}) {
+export function buildModel(svgText, height, { thickness = 0.14, photo = null, inflate = true } = {}) {
   const data = new SVGLoader().parse(svgText);
   const root = data.xml;
   const all = new THREE.Box2();
@@ -61,6 +62,9 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
     g.idx.push(i); g.box.union(boxes[i]);
   });
   const total = data.paths.length;
+  // Rounded 3D volume: every filled shape is inflated and stacked on what lies beneath it.
+  const relief = inflate ? new Relief(all) : null;
+  const span = Math.max(size.x, size.y);
   const parts = [];
   const mat = (color, opacity) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
   let skin = null;
@@ -90,7 +94,16 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
       const path = data.paths[i];
       const st = path.userData.style;
       const z = (i / total) * depth;
-      if (st.fill && st.fill !== 'none') {
+      if (st.fill && st.fill !== 'none' && relief) {
+        for (const shape of SVGLoader.createShapes(path)) {
+          const geo = inflateShape(shape, relief, span);
+          if (!geo) continue;
+          geo.translate(-pivot.x, -pivot.y, 0);
+          const m = new THREE.Mesh(geo, skin || mat(path.color, st.fillOpacity ?? 1));
+          m.castShadow = true;
+          holder.add(m);
+        }
+      } else if (st.fill && st.fill !== 'none') {
         const shapes = SVGLoader.createShapes(path);
         if (shapes.length) {
           const geo = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.5, bevelEnabled: true, bevelThickness: depth * 0.08, bevelSize: depth * 0.05, bevelSegments: 2, curveSegments: 8 });
@@ -107,7 +120,8 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null } =
         for (const sp of path.subPaths) {
           const geo = SVGLoader.pointsToStroke(sp.getPoints(), st);
           if (!geo) continue;
-          geo.translate(-pivot.x, -pivot.y, z * 0.12 + depth * 0.62);
+          if (relief) { const p = geo.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, relief.at(p.getX(k), p.getY(k)) + span * 0.004); geo.translate(-pivot.x, -pivot.y, 0); }
+          else geo.translate(-pivot.x, -pivot.y, z * 0.12 + depth * 0.62);
           holder.add(new THREE.Mesh(geo, mat(new THREE.Color().setStyle(st.stroke), st.strokeOpacity ?? 1)));
         }
       }
