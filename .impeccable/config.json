@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-28T14:28:11.532Z",
+        "reason": "Game HUD convention: accent-edged shooter panels modeled on the Pixelfork Polygon Range reference the user asked to match"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-28T14:28:11.583Z",
+        "reason": "Literal game crosshair glow in the FPS HUD, matching the user's reference game"
+      }
+    ]
+  }
+}

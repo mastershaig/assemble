@@ -1,6 +1,7 @@
 // Extra game types built on the shared Spawn world (sky, lights, F13 3D models, bursts, HUD).
 // Each returns { step(dt), camera(dt), click?(ndc), onGoal?(), hint, stride? }.
 import * as THREE from 'three';
+import { buildTrack, KITS } from './tracks.js';
 
 const ray = new THREE.Raycaster();
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -298,14 +299,20 @@ export const GENRES = { arena, gallery, stacker };
 export function lanes(G) {
   const { S, hero, scene, camera, ground } = G;
   const LANE = 2.8;
-  ground.rotation.z = 0; ground.position.set(0, 0, -60);
-  G.groundScroll = 'z';
+  // A real track, picked to fit the game (highway, ocean boardwalk, city street, neon, snow road).
+  const kit = KITS.includes(G.spec.track) ? G.spec.track : G.W.mood === 'space' ? 'neon' : G.spec.weather === 'snow' ? 'snow' : 'highway';
+  const track = buildTrack(kit, G.W);
+  scene.add(track.group);
+  ground.visible = false;
+  const pillEl = document.getElementById('pill');
+  pillEl.hidden = false;
+  let streak = 0, streakT = 0;
   let lane = 0, lx = 0, vy = 0, y = 0, jumps = 0, spawnT = 1.2, coinT = 0.6, dist = 0, shotT = 0;
   const shotsL = [], foesL = [];
   hero.x = 0; hero.z = 0;
   // Road stripes between lanes.
   const stripeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
-  for (const x of [-LANE / 2, LANE / 2]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 200), stripeMat); st.rotation.x = -Math.PI / 2; st.position.set(x, 0.02, -80); scene.add(st); }
+
   // Scenery lines both sides of the track.
   const props = G.ents.filter((e) => e.alive && e.role === 'prop');
   let pi = 0;
@@ -317,6 +324,7 @@ export function lanes(G) {
   let lastKeys = new Set();
   const pressed = (c) => G.keys.has(c) && !lastKeys.has(c);
   return {
+    dispose() { scene.remove(track.group); pillEl.hidden = true; },
     hint: '← → (or swipe) to switch lanes · Space / ↑ to jump · click to throw',
     placeProp,
     stride: () => 1.3,
@@ -341,7 +349,9 @@ export function lanes(G) {
       o.position.set(lx, y, 0);
       o.rotation.z = (lane * LANE - lx) * -0.12;
       o.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
-      G.groundTex.offset.y += (v * dt) / 6;
+      track.update(dt, v, S.t);
+      if ((streakT -= dt) <= 0) streak = 0;
+      pillEl.textContent = `${Math.round(dist)} m · ${Math.round(v * 4.5)} km/h${streak > 1 ? ` · ×${streak}` : ''}`;
       // Throw forward down your lane.
       if ((shotT -= dt) <= 0 && G.pointer.down && !swipe.active) {
         shotT = S.power > S.t ? 0.3 : 0.7;
@@ -373,7 +383,7 @@ export function lanes(G) {
         e.inst.object.position.set(e.x, e.y, e.z);
         if (e.z > 8) { G.kill(e); continue; }
         if (Math.abs(e.z) < 0.9 && Math.abs(e.x - lx) < 1.2) {
-          if (e.role === 'pickup' && Math.abs(e.y - y - 0.9) < 1.6) G.collect(e);
+          if (e.role === 'pickup' && Math.abs(e.y - y - 0.9) < 1.6) { G.collect(e); streak++; streakT = 1.2; if (streak % 5 === 0) G.gain(e.x, 2, e.z); }
           else if (e.role === 'enemy' && y < e.h * 0.55) { G.kill(e); G.hurt(); }
         }
       }
