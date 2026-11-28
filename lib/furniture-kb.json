@@ -1,131 +1,1853 @@
 {
-  "about": "Assembly patterns by furniture type, used as context so the planner matches a photo to a type and follows how such furniture is really built. Entries marked verified were checked against the official IKEA assembly PDF for that product (counts as printed on the manual's inventory page); the rest are typical patterns from common flat-pack furniture.",
-  "types": [
+ "about": "Assembly patterns by furniture type, used as context so the planner matches a photo to a type and follows how such furniture is really built. Entries marked verified were checked against the official IKEA assembly PDF for that product (counts as printed on the manual's inventory page); the rest are typical patterns from common flat-pack furniture. Version 2 adds entries learned automatically from the train half of a 100-manual IKEA benchmark (hardware, tools, notes and typical step counts per product type). (v3 run: full IKEA fitting vocabulary in the planner prompt.)",
+ "types": [
+  {
+   "type": "side table with screw-in legs",
+   "examples": [
+    "IKEA LACK side table (verified, AA-207276)",
+    "IKEA LACK coffee table"
+   ],
+   "pieces": [
+    "tabletop x1",
+    "leg x4"
+   ],
+   "hardware": [
     {
-      "type": "side table with screw-in legs",
-      "examples": ["IKEA LACK side table (verified, AA-207276)", "IKEA LACK coffee table"],
-      "pieces": ["tabletop x1", "leg x4"],
-      "hardware": [{ "type": "double-ended screw", "count": 4 }],
-      "tools": ["none"],
-      "steps": ["Screw a double-ended screw into each leg, then screw each leg into the corners of the tabletop by hand (one step, repeated for all legs)."],
-      "notes": ["soft surface"]
-    },
-    {
-      "type": "tubular metal stool",
-      "examples": ["IKEA MARIUS stool (verified, AA-302068)", "IKEA FROSTA (wooden variant)"],
-      "pieces": ["seat x1", "U-shaped leg frame x2"],
-      "hardware": [{ "type": "screw", "count": 4 }, { "type": "plastic sleeve", "count": 4 }, { "type": "bolt", "count": 1 }, { "type": "nut", "count": 1 }, { "type": "wrench (included)", "count": 1 }],
-      "tools": ["screwdriver"],
-      "steps": ["Join the two leg frames crosswise with the bolt and nut, tighten with the included wrench.", "Turn the seat upside down and screw the leg frame on through the sleeves, one corner at a time."],
-      "notes": ["soft surface", "no power drill"]
-    },
-    {
-      "type": "cube shelf unit",
-      "examples": ["IKEA KALLAX shelf unit (verified, AA-2703433)", "IKEA EKET"],
-      "pieces": ["side panel x2", "top/bottom panel x2", "long shelf x3", "short divider x4"],
-      "hardware": [{ "type": "connector screw", "count": 8 }, { "type": "dowel", "count": 22 }, { "type": "small screw", "count": 4 }, { "type": "wall bracket", "count": 2 }, { "type": "allen key (included)", "count": 1 }],
-      "tools": ["allen key", "screwdriver"],
-      "steps": ["Push dowels into the shelves and dividers.", "Build the inner grid: shelves and dividers.", "Add one side panel, then the top and bottom panels, then the other side panel with connector screws.", "Fix the wall brackets and anchor the unit to the wall."],
-      "notes": ["two people", "anchor to wall"]
-    },
-    {
-      "type": "bookcase with adjustable shelves",
-      "examples": ["IKEA BILLY bookcase (verified, AA-2289108)", "IKEA HEMNES bookcase"],
-      "pieces": ["side panel x2", "top panel x1", "bottom panel x1", "plinth/rail x1", "fixed middle shelf x1", "adjustable shelf x4", "back panel x1"],
-      "hardware": [{ "type": "dowel", "count": 16 }, { "type": "cam lock bolt", "count": 12 }, { "type": "cam lock", "count": 12 }, { "type": "shelf pin", "count": 18 }, { "type": "plug", "count": 18 }, { "type": "screw", "count": 2 }, { "type": "washer", "count": 4 }, { "type": "wall bracket", "count": 2 }, { "type": "nail", "count": 40 }],
-      "tools": ["screwdriver", "hammer"],
-      "steps": ["Insert dowels into the top, bottom, rail and fixed shelf.", "Fit cam lock bolts into one side panel and join the fixed parts.", "Add the second side panel and turn the cam locks.", "Nail the back panel on.", "Stand it up, add shelf pins and adjustable shelves.", "Anchor to the wall."],
-      "notes": ["two people", "anchor to wall"]
-    },
-    {
-      "type": "step stool",
-      "examples": ["IKEA BEKVÄM step stool (verified, AA-2559719)"],
-      "pieces": ["side frame x2", "top step x1", "lower step x1", "handle rail x1"],
-      "hardware": [{ "type": "screw", "count": 8 }, { "type": "bolt", "count": 3 }, { "type": "dowel", "count": 2 }, { "type": "allen key (included)", "count": 1 }],
-      "tools": ["allen key"],
-      "steps": ["Put the dowels in and join the steps to one side frame.", "Add the second side frame and tighten all screws.", "Fit the handle rail into the top step."],
-      "notes": ["check stability"]
-    },
-    {
-      "type": "desk or simple table with legs",
-      "examples": ["IKEA LINNMON tabletop with ADILS legs", "IKEA MICKE desk"],
-      "pieces": ["tabletop x1", "leg x4"],
-      "hardware": [{ "type": "leg screw plate or double-ended screw", "count": 4 }],
-      "tools": ["none"],
-      "steps": ["Turn the top upside down, screw the four legs in, turn the table over."],
-      "notes": ["soft surface", "two people"]
-    },
-    {
-      "type": "dining table with apron and leg brackets",
-      "examples": ["IKEA EKEDALEN", "IKEA LISABO"],
-      "pieces": ["tabletop x1", "apron rail x4", "leg x4"],
-      "hardware": [{ "type": "bolt", "count": 8 }, { "type": "corner bracket", "count": 4 }, { "type": "screw", "count": 8 }],
-      "tools": ["allen key", "screwdriver"],
-      "steps": ["Build the frame: legs and apron rails with bolts.", "Turn the top upside down and screw the frame on with the corner brackets."],
-      "notes": ["soft surface", "two people"]
-    },
-    {
-      "type": "chest of drawers",
-      "examples": ["IKEA MALM chest of drawers", "IKEA HEMNES"],
-      "pieces": ["side panel x2", "top panel x1", "back panel x1", "plinth x1", "drawer front x3", "drawer side x6", "drawer back x3", "drawer bottom x3", "drawer runner x6"],
-      "hardware": [{ "type": "cam lock", "count": 12 }, { "type": "dowel", "count": 24 }, { "type": "screw", "count": 24 }, { "type": "nail", "count": 40 }, { "type": "wall bracket", "count": 1 }],
-      "tools": ["screwdriver", "hammer"],
-      "steps": ["Fit runners to the side panels.", "Build the carcass: sides, top and plinth with dowels and cam locks.", "Nail the back panel on.", "Build each drawer and slide it in.", "Anchor to the wall."],
-      "notes": ["two people", "anchor to wall"]
-    },
-    {
-      "type": "nightstand with drawer",
-      "examples": ["IKEA KNARREVIK", "IKEA HEMNES nightstand"],
-      "pieces": ["top x1", "side panel x2", "bottom shelf x1", "drawer front x1", "drawer box x1", "knob x1"],
-      "hardware": [{ "type": "screw", "count": 8 }, { "type": "dowel", "count": 8 }, { "type": "cam lock", "count": 4 }],
-      "tools": ["screwdriver"],
-      "steps": ["Join the sides with the bottom shelf.", "Add the top.", "Build the drawer, fit the knob and slide it in."],
-      "notes": ["soft surface"]
-    },
-    {
-      "type": "wardrobe",
-      "examples": ["IKEA PAX", "IKEA BRIMNES wardrobe"],
-      "pieces": ["side panel x2", "top x1", "bottom x1", "back panel x1", "shelf x1", "clothes rail x1", "door x2"],
-      "hardware": [{ "type": "cam lock", "count": 16 }, { "type": "dowel", "count": 20 }, { "type": "hinge", "count": 4 }, { "type": "screw", "count": 30 }, { "type": "wall bracket", "count": 2 }],
-      "tools": ["screwdriver", "hammer"],
-      "steps": ["Build the frame lying down.", "Nail the back panel on.", "Stand it up with two people and anchor to the wall.", "Fit the shelf and the rail.", "Hang the doors on the hinges and adjust."],
-      "notes": ["two people", "anchor to wall"]
-    },
-    {
-      "type": "wooden chair",
-      "examples": ["IKEA IVAR chair", "IKEA STEFAN chair"],
-      "pieces": ["seat x1", "front leg x2", "back leg frame x1", "rail x4"],
-      "hardware": [{ "type": "bolt", "count": 8 }, { "type": "barrel nut", "count": 8 }, { "type": "allen key (included)", "count": 1 }],
-      "tools": ["allen key"],
-      "steps": ["Join the front legs with their rail.", "Join them to the back frame with the side rails.", "Fix the seat."],
-      "notes": ["check stability"]
-    },
-    {
-      "type": "bed frame",
-      "examples": ["IKEA MALM bed frame", "IKEA NEIDEN"],
-      "pieces": ["headboard x1", "footboard x1", "side rail x2", "center beam x1", "slatted base x1"],
-      "hardware": [{ "type": "bolt", "count": 16 }, { "type": "bracket", "count": 4 }, { "type": "screw", "count": 20 }],
-      "tools": ["allen key", "screwdriver"],
-      "steps": ["Fix the brackets to head and foot boards.", "Bolt the side rails on.", "Add the center beam.", "Roll out the slatted base."],
-      "notes": ["two people"]
-    },
-    {
-      "type": "TV bench or low sideboard",
-      "examples": ["IKEA BESTÅ", "IKEA HEMNES TV bench"],
-      "pieces": ["top x1", "bottom x1", "side panel x2", "divider x1", "back panel x1", "door or drawer front x2"],
-      "hardware": [{ "type": "cam lock", "count": 8 }, { "type": "dowel", "count": 12 }, { "type": "hinge", "count": 4 }, { "type": "screw", "count": 16 }],
-      "tools": ["screwdriver"],
-      "steps": ["Build the box: bottom, sides, divider, top.", "Fix the back panel.", "Fit the doors or drawers."],
-      "notes": ["two people", "anchor to wall"]
-    },
-    {
-      "type": "coat rack or hat stand",
-      "examples": ["IKEA MULIG", "IKEA TJUSIG"],
-      "pieces": ["base x1", "pole sections x2", "hook arms x1"],
-      "hardware": [{ "type": "threaded joint", "count": 2 }],
-      "tools": ["none"],
-      "steps": ["Screw the pole sections together.", "Screw the pole into the base.", "Fit the hooks at the top."],
-      "notes": ["check stability"]
+     "type": "double-ended screw",
+     "count": 4
     }
-  ]
+   ],
+   "tools": [
+    "none"
+   ],
+   "steps": [
+    "Screw a double-ended screw into each leg, then screw each leg into the corners of the tabletop by hand (one step, repeated for all legs)."
+   ],
+   "notes": [
+    "soft surface"
+   ]
+  },
+  {
+   "type": "tubular metal stool",
+   "examples": [
+    "IKEA MARIUS stool (verified, AA-302068)",
+    "IKEA FROSTA (wooden variant)"
+   ],
+   "pieces": [
+    "seat x1",
+    "U-shaped leg frame x2"
+   ],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 4
+    },
+    {
+     "type": "plastic sleeve",
+     "count": 4
+    },
+    {
+     "type": "bolt",
+     "count": 1
+    },
+    {
+     "type": "nut",
+     "count": 1
+    },
+    {
+     "type": "wrench (included)",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "steps": [
+    "Join the two leg frames crosswise with the bolt and nut, tighten with the included wrench.",
+    "Turn the seat upside down and screw the leg frame on through the sleeves, one corner at a time."
+   ],
+   "notes": [
+    "soft surface",
+    "no power drill"
+   ]
+  },
+  {
+   "type": "cube shelf unit",
+   "examples": [
+    "IKEA KALLAX shelf unit (verified, AA-2703433)",
+    "IKEA EKET"
+   ],
+   "pieces": [
+    "side panel x2",
+    "top/bottom panel x2",
+    "long shelf x3",
+    "short divider x4"
+   ],
+   "hardware": [
+    {
+     "type": "connector screw",
+     "count": 8
+    },
+    {
+     "type": "dowel",
+     "count": 22
+    },
+    {
+     "type": "small screw",
+     "count": 4
+    },
+    {
+     "type": "wall bracket",
+     "count": 2
+    },
+    {
+     "type": "allen key (included)",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key",
+    "screwdriver"
+   ],
+   "steps": [
+    "Push dowels into the shelves and dividers.",
+    "Build the inner grid: shelves and dividers.",
+    "Add one side panel, then the top and bottom panels, then the other side panel with connector screws.",
+    "Fix the wall brackets and anchor the unit to the wall."
+   ],
+   "notes": [
+    "two people",
+    "anchor to wall"
+   ]
+  },
+  {
+   "type": "bookcase with adjustable shelves",
+   "examples": [
+    "IKEA BILLY bookcase (verified, AA-2289108)",
+    "IKEA HEMNES bookcase"
+   ],
+   "pieces": [
+    "side panel x2",
+    "top panel x1",
+    "bottom panel x1",
+    "plinth/rail x1",
+    "fixed middle shelf x1",
+    "adjustable shelf x4",
+    "back panel x1"
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 16
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12
+    },
+    {
+     "type": "cam lock",
+     "count": 12
+    },
+    {
+     "type": "shelf pin",
+     "count": 18
+    },
+    {
+     "type": "plug",
+     "count": 18
+    },
+    {
+     "type": "screw",
+     "count": 2
+    },
+    {
+     "type": "washer",
+     "count": 4
+    },
+    {
+     "type": "wall bracket",
+     "count": 2
+    },
+    {
+     "type": "nail",
+     "count": 40
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "steps": [
+    "Insert dowels into the top, bottom, rail and fixed shelf.",
+    "Fit cam lock bolts into one side panel and join the fixed parts.",
+    "Add the second side panel and turn the cam locks.",
+    "Nail the back panel on.",
+    "Stand it up, add shelf pins and adjustable shelves.",
+    "Anchor to the wall."
+   ],
+   "notes": [
+    "two people",
+    "anchor to wall"
+   ]
+  },
+  {
+   "type": "step stool",
+   "examples": [
+    "IKEA BEKV\u00c4M step stool (verified, AA-2559719)"
+   ],
+   "pieces": [
+    "side frame x2",
+    "top step x1",
+    "lower step x1",
+    "handle rail x1"
+   ],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 8
+    },
+    {
+     "type": "bolt",
+     "count": 3
+    },
+    {
+     "type": "dowel",
+     "count": 2
+    },
+    {
+     "type": "allen key (included)",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [
+    "Put the dowels in and join the steps to one side frame.",
+    "Add the second side frame and tighten all screws.",
+    "Fit the handle rail into the top step."
+   ],
+   "notes": [
+    "check stability"
+   ]
+  },
+  {
+   "type": "desk or simple table with legs",
+   "examples": [
+    "IKEA LINNMON tabletop with ADILS legs",
+    "IKEA MICKE desk"
+   ],
+   "pieces": [
+    "tabletop x1",
+    "leg x4"
+   ],
+   "hardware": [
+    {
+     "type": "leg screw plate or double-ended screw",
+     "count": 4
+    }
+   ],
+   "tools": [
+    "none"
+   ],
+   "steps": [
+    "Turn the top upside down, screw the four legs in, turn the table over."
+   ],
+   "notes": [
+    "soft surface",
+    "two people"
+   ]
+  },
+  {
+   "type": "dining table with apron and leg brackets",
+   "examples": [
+    "IKEA EKEDALEN",
+    "IKEA LISABO"
+   ],
+   "pieces": [
+    "tabletop x1",
+    "apron rail x4",
+    "leg x4"
+   ],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 8
+    },
+    {
+     "type": "corner bracket",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 8
+    }
+   ],
+   "tools": [
+    "allen key",
+    "screwdriver"
+   ],
+   "steps": [
+    "Build the frame: legs and apron rails with bolts.",
+    "Turn the top upside down and screw the frame on with the corner brackets."
+   ],
+   "notes": [
+    "soft surface",
+    "two people"
+   ]
+  },
+  {
+   "type": "chest of drawers",
+   "examples": [
+    "IKEA MALM chest of drawers",
+    "IKEA HEMNES"
+   ],
+   "pieces": [
+    "side panel x2",
+    "top panel x1",
+    "back panel x1",
+    "plinth x1",
+    "drawer front x3",
+    "drawer side x6",
+    "drawer back x3",
+    "drawer bottom x3",
+    "drawer runner x6"
+   ],
+   "hardware": [
+    {
+     "type": "cam lock",
+     "count": 12
+    },
+    {
+     "type": "dowel",
+     "count": 24
+    },
+    {
+     "type": "screw",
+     "count": 24
+    },
+    {
+     "type": "nail",
+     "count": 40
+    },
+    {
+     "type": "wall bracket",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "steps": [
+    "Fit runners to the side panels.",
+    "Build the carcass: sides, top and plinth with dowels and cam locks.",
+    "Nail the back panel on.",
+    "Build each drawer and slide it in.",
+    "Anchor to the wall."
+   ],
+   "notes": [
+    "two people",
+    "anchor to wall"
+   ]
+  },
+  {
+   "type": "nightstand with drawer",
+   "examples": [
+    "IKEA KNARREVIK",
+    "IKEA HEMNES nightstand"
+   ],
+   "pieces": [
+    "top x1",
+    "side panel x2",
+    "bottom shelf x1",
+    "drawer front x1",
+    "drawer box x1",
+    "knob x1"
+   ],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 8
+    },
+    {
+     "type": "dowel",
+     "count": 8
+    },
+    {
+     "type": "cam lock",
+     "count": 4
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "steps": [
+    "Join the sides with the bottom shelf.",
+    "Add the top.",
+    "Build the drawer, fit the knob and slide it in."
+   ],
+   "notes": [
+    "soft surface"
+   ]
+  },
+  {
+   "type": "wardrobe",
+   "examples": [
+    "IKEA PAX",
+    "IKEA BRIMNES wardrobe"
+   ],
+   "pieces": [
+    "side panel x2",
+    "top x1",
+    "bottom x1",
+    "back panel x1",
+    "shelf x1",
+    "clothes rail x1",
+    "door x2"
+   ],
+   "hardware": [
+    {
+     "type": "cam lock",
+     "count": 16
+    },
+    {
+     "type": "dowel",
+     "count": 20
+    },
+    {
+     "type": "hinge",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 30
+    },
+    {
+     "type": "wall bracket",
+     "count": 2
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "steps": [
+    "Build the frame lying down.",
+    "Nail the back panel on.",
+    "Stand it up with two people and anchor to the wall.",
+    "Fit the shelf and the rail.",
+    "Hang the doors on the hinges and adjust."
+   ],
+   "notes": [
+    "two people",
+    "anchor to wall"
+   ]
+  },
+  {
+   "type": "wooden chair",
+   "examples": [
+    "IKEA IVAR chair",
+    "IKEA STEFAN chair"
+   ],
+   "pieces": [
+    "seat x1",
+    "front leg x2",
+    "back leg frame x1",
+    "rail x4"
+   ],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 8
+    },
+    {
+     "type": "barrel nut",
+     "count": 8
+    },
+    {
+     "type": "allen key (included)",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [
+    "Join the front legs with their rail.",
+    "Join them to the back frame with the side rails.",
+    "Fix the seat."
+   ],
+   "notes": [
+    "check stability"
+   ]
+  },
+  {
+   "type": "bed frame",
+   "examples": [
+    "IKEA MALM bed frame",
+    "IKEA NEIDEN"
+   ],
+   "pieces": [
+    "headboard x1",
+    "footboard x1",
+    "side rail x2",
+    "center beam x1",
+    "slatted base x1"
+   ],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 16
+    },
+    {
+     "type": "bracket",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 20
+    }
+   ],
+   "tools": [
+    "allen key",
+    "screwdriver"
+   ],
+   "steps": [
+    "Fix the brackets to head and foot boards.",
+    "Bolt the side rails on.",
+    "Add the center beam.",
+    "Roll out the slatted base."
+   ],
+   "notes": [
+    "two people"
+   ]
+  },
+  {
+   "type": "TV bench or low sideboard",
+   "examples": [
+    "IKEA BEST\u00c5",
+    "IKEA HEMNES TV bench"
+   ],
+   "pieces": [
+    "top x1",
+    "bottom x1",
+    "side panel x2",
+    "divider x1",
+    "back panel x1",
+    "door or drawer front x2"
+   ],
+   "hardware": [
+    {
+     "type": "cam lock",
+     "count": 8
+    },
+    {
+     "type": "dowel",
+     "count": 12
+    },
+    {
+     "type": "hinge",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 16
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "steps": [
+    "Build the box: bottom, sides, divider, top.",
+    "Fix the back panel.",
+    "Fit the doors or drawers."
+   ],
+   "notes": [
+    "two people",
+    "anchor to wall"
+   ]
+  },
+  {
+   "type": "coat rack or hat stand",
+   "examples": [
+    "IKEA MULIG",
+    "IKEA TJUSIG"
+   ],
+   "pieces": [
+    "base x1",
+    "pole sections x2",
+    "hook arms x1"
+   ],
+   "hardware": [
+    {
+     "type": "threaded joint",
+     "count": 2
+    }
+   ],
+   "tools": [
+    "none"
+   ],
+   "steps": [
+    "Screw the pole sections together.",
+    "Screw the pole into the base.",
+    "Fit the hooks at the top."
+   ],
+   "notes": [
+    "check stability"
+   ]
+  },
+  {
+   "type": "tray table",
+   "examples": [
+    "IKEA GLADOM (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 4,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "side table",
+   "examples": [
+    "IKEA LACK (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 4
+    }
+   ],
+   "tools": [],
+   "steps": [],
+   "typicalSteps": 1,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "coffee table",
+   "examples": [
+    "IKEA UGGLERUM (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 10
+    },
+    {
+     "type": "dowel",
+     "count": 6
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 4
+    },
+    {
+     "type": "nut",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 11,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "dining table",
+   "examples": [
+    "IKEA SKOGSTA (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 29
+    },
+    {
+     "type": "bolt",
+     "count": 22
+    },
+    {
+     "type": "nut",
+     "count": 8
+    },
+    {
+     "type": "washer",
+     "count": 8
+    },
+    {
+     "type": "screw",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 1
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 18,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "table",
+   "examples": [
+    "IKEA M\u00d6RBYL\u00c5NGA (learned from manual)",
+    "IKEA LINNMON / ADILS (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 22
+    },
+    {
+     "type": "dowel",
+     "count": 8
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4
+    },
+    {
+     "type": "cam lock",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    },
+    {
+     "type": "bracket",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 8,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "drawer unit",
+   "examples": [
+    "IKEA ALEX (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 34
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 34
+    },
+    {
+     "type": "cam lock",
+     "count": 34
+    },
+    {
+     "type": "dowel",
+     "count": 16
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 23,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "desk",
+   "examples": [
+    "IKEA MICKE (learned from manual)",
+    "IKEA KALLAX (learned from manual)",
+    "IKEA LINNMON / SP\u00c4ND (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "cam lock bolt",
+     "count": 22
+    },
+    {
+     "type": "cam lock",
+     "count": 22
+    },
+    {
+     "type": "dowel",
+     "count": 20
+    },
+    {
+     "type": "screw",
+     "count": 10
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 23,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 3
+  },
+  {
+   "type": "bookcase",
+   "examples": [
+    "IKEA BILLY (learned from manual)",
+    "IKEA HEMNES (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "plug",
+     "count": 36
+    },
+    {
+     "type": "screw",
+     "count": 24
+    },
+    {
+     "type": "shelf pin",
+     "count": 20
+    },
+    {
+     "type": "dowel",
+     "count": 16
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12
+    },
+    {
+     "type": "cam lock",
+     "count": 12
+    },
+    {
+     "type": "clip",
+     "count": 9
+    },
+    {
+     "type": "washer",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "wall bracket",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 27,
+   "notes": [
+    "anchor to wall"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "shelf unit",
+   "examples": [
+    "IKEA HYLLIS (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 24
+    },
+    {
+     "type": "foot",
+     "count": 4
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "steps": [],
+   "typicalSteps": 5,
+   "notes": [
+    "anchor to wall"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "wall shelf",
+   "examples": [
+    "IKEA KLAVRESTR\u00d6M (learned from manual)",
+    "IKEA F\u00c4RGS\u00c4TTARE (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "cam lock bolt",
+     "count": 2
+    },
+    {
+     "type": "dowel",
+     "count": 2
+    },
+    {
+     "type": "cam lock",
+     "count": 2
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "steps": [],
+   "typicalSteps": 7,
+   "notes": [
+    "anchor to wall"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "nightstand",
+   "examples": [
+    "IKEA TONSTAD (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 16
+    },
+    {
+     "type": "cam lock",
+     "count": 16
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12
+    },
+    {
+     "type": "dowel",
+     "count": 11
+    },
+    {
+     "type": "plug",
+     "count": 4
+    },
+    {
+     "type": "bracket",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 28,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "wardrobe",
+   "examples": [
+    "IKEA KLEPPSTAD (learned from manual)",
+    "IKEA RAKKESTAD (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 59
+    },
+    {
+     "type": "dowel",
+     "count": 38
+    },
+    {
+     "type": "hinge",
+     "count": 18
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 16
+    },
+    {
+     "type": "foot",
+     "count": 8
+    },
+    {
+     "type": "plug",
+     "count": 4
+    },
+    {
+     "type": "shelf pin",
+     "count": 4
+    },
+    {
+     "type": "handle",
+     "count": 3
+    },
+    {
+     "type": "bracket",
+     "count": 2
+    },
+    {
+     "type": "nail",
+     "count": 2
+    },
+    {
+     "type": "wall bracket",
+     "count": 1
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "drill",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 38,
+   "notes": [
+    "anchor to wall",
+    "two people"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "media storage combination",
+   "examples": [
+    "IKEA EKET (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 6
+    },
+    {
+     "type": "washer",
+     "count": 5
+    },
+    {
+     "type": "bracket",
+     "count": 2
+    },
+    {
+     "type": "wall bracket",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 6,
+   "notes": [
+    "anchor to wall"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "stool",
+   "examples": [
+    "IKEA KYRRE (learned from manual)",
+    "IKEA DOMSTEN (learned from manual)",
+    "IKEA PERJOHAN (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 6
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 2,
+   "notes": [],
+   "learnedFrom": 3
+  },
+  {
+   "type": "bar stool",
+   "examples": [
+    "IKEA ROSENTORP (learned from manual)",
+    "IKEA STIG (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 12
+    },
+    {
+     "type": "screw",
+     "count": 12
+    },
+    {
+     "type": "nut",
+     "count": 4
+    },
+    {
+     "type": "bracket",
+     "count": 4
+    },
+    {
+     "type": "washer",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 16,
+   "notes": [],
+   "learnedFrom": 2
+  },
+  {
+   "type": "chair",
+   "examples": [
+    "IKEA PINNTORP (learned from manual)",
+    "IKEA LISABO (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 14
+    },
+    {
+     "type": "screw",
+     "count": 10
+    },
+    {
+     "type": "bolt",
+     "count": 10
+    },
+    {
+     "type": "bracket",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 9,
+   "notes": [],
+   "learnedFrom": 2
+  },
+  {
+   "type": "bed frame",
+   "examples": [
+    "IKEA STJ\u00c4RN\u00d6 (learned from manual)",
+    "IKEA SNIGLAR (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 9
+    },
+    {
+     "type": "nut",
+     "count": 9
+    },
+    {
+     "type": "bolt",
+     "count": 8
+    },
+    {
+     "type": "plug",
+     "count": 8
+    },
+    {
+     "type": "bracket",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 2
+    }
+   ],
+   "tools": [
+    "allen key",
+    "screwdriver"
+   ],
+   "steps": [],
+   "typicalSteps": 12,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "bunk bed frame",
+   "examples": [
+    "IKEA TUFFING (learned from manual)",
+    "IKEA MYDAL (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "nut",
+     "count": 63
+    },
+    {
+     "type": "bolt",
+     "count": 63
+    },
+    {
+     "type": "screw",
+     "count": 61
+    },
+    {
+     "type": "plug",
+     "count": 56
+    },
+    {
+     "type": "dowel",
+     "count": 40
+    },
+    {
+     "type": "allen key",
+     "count": 3
+    }
+   ],
+   "tools": [
+    "allen key",
+    "screwdriver",
+    "hammer"
+   ],
+   "steps": [],
+   "typicalSteps": 36,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "ext bed frame",
+   "examples": [
+    "IKEA MINNEN (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 16
+    },
+    {
+     "type": "nut",
+     "count": 16
+    },
+    {
+     "type": "bolt",
+     "count": 8
+    },
+    {
+     "type": "plug",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 6,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "bed frame w",
+   "examples": [
+    "IKEA SL\u00c4KT (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 22
+    },
+    {
+     "type": "bolt",
+     "count": 12
+    },
+    {
+     "type": "nut",
+     "count": 8
+    },
+    {
+     "type": "dowel",
+     "count": 8
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 2
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 12,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "door",
+   "examples": [
+    "IKEA AXSTAD (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 45
+    },
+    {
+     "type": "dowel",
+     "count": 19
+    },
+    {
+     "type": "nut",
+     "count": 16
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8
+    },
+    {
+     "type": "cam lock",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 3
+    },
+    {
+     "type": "plug",
+     "count": 2
+    },
+    {
+     "type": "wrench",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key",
+    "wrench"
+   ],
+   "steps": [],
+   "typicalSteps": 37,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "hat and coat stand",
+   "examples": [
+    "IKEA NIP\u00c5SEN (learned from manual)",
+    "IKEA BONDSK\u00c4RET (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 4
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "washer",
+     "count": 4
+    },
+    {
+     "type": "bolt",
+     "count": 3
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 12,
+   "notes": [],
+   "learnedFrom": 2
+  },
+  {
+   "type": "clothes rack",
+   "examples": [
+    "IKEA MULIG (learned from manual)",
+    "IKEA GR\u00c5FJ\u00c4LLET (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 20
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "bolt",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 10,
+   "notes": [
+    "anchor to wall"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "kitchen cart",
+   "examples": [
+    "IKEA F\u00d6RH\u00d6JA (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 20
+    },
+    {
+     "type": "dowel",
+     "count": 12
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 2
+    },
+    {
+     "type": "cam lock",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 14,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "mobile drop-leaf table",
+   "examples": [
+    "IKEA RESAR\u00d6 (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 34
+    },
+    {
+     "type": "screw",
+     "count": 26
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12
+    },
+    {
+     "type": "cam lock",
+     "count": 12
+    },
+    {
+     "type": "nut",
+     "count": 10
+    },
+    {
+     "type": "plug",
+     "count": 3
+    },
+    {
+     "type": "bolt",
+     "count": 2
+    },
+    {
+     "type": "washer",
+     "count": 2
+    },
+    {
+     "type": "hinge",
+     "count": 2
+    },
+    {
+     "type": "caster",
+     "count": 2
+    },
+    {
+     "type": "bracket",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 30,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "bench",
+   "examples": [
+    "IKEA RAGGBERG (learned from manual)",
+    "IKEA TOLKNING (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "bolt",
+     "count": 12
+    },
+    {
+     "type": "washer",
+     "count": 12
+    },
+    {
+     "type": "dowel",
+     "count": 10
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 6
+    },
+    {
+     "type": "cam lock",
+     "count": 6
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 14,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 2
+  },
+  {
+   "type": "plant stand",
+   "examples": [
+    "IKEA OLIVBLAD (learned from manual)",
+    "IKEA DAKSJUS (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 8
+    },
+    {
+     "type": "dowel",
+     "count": 4
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 7,
+   "notes": [],
+   "learnedFrom": 2
+  },
+  {
+   "type": "open storage",
+   "examples": [
+    "IKEA KR\u00d6NIK\u00d6R (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 15
+    },
+    {
+     "type": "dowel",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 8,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  },
+  {
+   "type": "wall storage",
+   "examples": [
+    "IKEA FLISAT (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 6
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4
+    },
+    {
+     "type": "cam lock",
+     "count": 4
+    },
+    {
+     "type": "screw",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 8,
+   "notes": [],
+   "learnedFrom": 1
+  },
+  {
+   "type": "gateleg table",
+   "examples": [
+    "IKEA NORDEN (learned from manual)"
+   ],
+   "pieces": [],
+   "hardware": [
+    {
+     "type": "screw",
+     "count": 98
+    },
+    {
+     "type": "dowel",
+     "count": 8
+    },
+    {
+     "type": "foot",
+     "count": 4
+    },
+    {
+     "type": "hinge",
+     "count": 4
+    },
+    {
+     "type": "nut",
+     "count": 4
+    },
+    {
+     "type": "plug",
+     "count": 2
+    },
+    {
+     "type": "bracket",
+     "count": 2
+    },
+    {
+     "type": "allen key",
+     "count": 1
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer",
+    "allen key"
+   ],
+   "steps": [],
+   "typicalSteps": 11,
+   "notes": [
+    "two people"
+   ],
+   "learnedFrom": 1
+  }
+ ]
 }
