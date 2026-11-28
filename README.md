@@ -2,7 +2,11 @@
 
 **Big Berlin Hack · F13 track.** Upload a photo or sketch of a piece of furniture, or describe it in words. Assemble splits it into separate vector parts, works out the order they go together, and draws a **wordless IKEA-style manual**: a cover, a parts inventory with counts and hardware (screws, dowels, bolts), numbered steps where the next part arrives with an arrow while the rest of the piece is shown faintly, a finished page, and an **animated assembly**. Print it as PDF.
 
-Tested end to end on real images in `public/samples/` (public domain / CC0): a modern side table photo, an antique bookcase photo, and two line sketches (stool, Windsor chair), plus text descriptions (bookshelf, bedside table, bar stool…).
+**Try it in 10 seconds, no keys needed:** the start page has a gallery of finished manuals (photos, sketches, words and absurd prompts) that open instantly from `public/examples/`. With keys, one click on any example chip runs the full pipeline live.
+
+Tested end to end on real images in `public/samples/` (public domain / CC0): a side table, an antique bookcase, a modern wooden chair and a cube shelf (photos), and two line sketches (stool, Windsor chair), plus text descriptions (bookshelf, bedside table, bar stool…) and absurd ones (a time machine, a throne for a cat).
+
+**Benchmarked against 99 real IKEA manuals** (66 product types): on the 53 products never used while improving, Assemble's manual matches IKEA's on hardware types (F1 56%), counts (56%), tools (70%), wall anchoring (87%) and step count (40%), overall **62%, up from 58%** for the first version. Ground truth is read automatically from each official PDF and agrees 96% with manuals read by hand. Details: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive at `/bench`.
 
 ## Why it matters
 
@@ -20,13 +24,13 @@ parts ──► Gemini: assembly order, inventory counts, hardware (type, size, 
       ──► ▶ Play: the same steps animated
 ```
 
-**Furniture knowledge base.** `lib/furniture-kb.json` describes how 14 furniture types are really assembled (pieces, hardware, tools, step pattern, safety notes); five entries are verified against IKEA's printed manuals (LACK, MARIUS, KALLAX, BILLY, BEKVÄM). The photo is first matched to a type, and the plan follows that type's pattern. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs, including an out-of-sample product.
+**Furniture knowledge base.** `lib/furniture-kb.json` describes how 44 furniture types are really assembled (pieces, hardware, tools, typical number of steps, safety notes): 14 written by hand (five verified against IKEA's printed manuals: LACK, MARIUS, KALLAX, BILLY, BEKVÄM) and 30 learned automatically from the train half of the benchmark. The photo is first matched to a type, and the plan follows that type's pattern. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs, including an out-of-sample product.
 
 **Photos plus context.** Add up to six photos (other angles, the parts laid out, the box label) and notes, typed or dictated ("80 cm wide, 12 cam locks, the legs screw in by hand"). The first photo is drawn; all photos and notes inform the plan, and notes override guesses.
 
 **Edit by chat or voice.** Type or hold 🎙 and say a change ("merge steps 2 and 3", "use 8 screws", "call it SNÖFLINGA", "make the legs metal"): Gemini turns it into edits on the manual, or a new F13 drawing when the object itself changes. ↻ Regenerate makes a different version.
 
-**F13's parts on screen.** The parts bar lists F13's `data-part` names; hovering one highlights that part in blue on every page. Pages open in a zoom viewer (scroll or pinch, drag, double-click). In the video, the parts arriving in each step carry their F13 names.
+**F13's parts on screen.** For photos, ✏️ Redraw with F13 has F13 Espresso redraw the same object as named vector parts. The parts bar lists F13's `data-part` names; hovering one highlights that part in blue on every page. Pages open in a zoom viewer (scroll or pinch, drag, double-click). In the video, the parts arriving in each step carry their F13 names.
 
 **Assemble anything.** Absurd prompts (a time machine, a throne for a cat, a rocket for hamsters) get a straight-faced manual with a Swedish name.
 
@@ -41,8 +45,8 @@ The parts engine (`public/engine.js`) is shared with **FIG.1**, which turns the 
 | **F13 Espresso** | Draws furniture (and inventions) from words as SVG with named parts: the part structure behind steps, inventory and exploded views | `server.mjs` (`callF13`), `public/engine.js`, `public/diagram.js` |
 | **Google Gemini** | Reads photos, redraws them as clean line art, locates parts, plans assembly order and hardware; in FIG.1 also compares patent drawings and writes the figure text | `lib/patent.mjs` |
 | **Tavily** | Prior-art search across Google Patents (FIG.1) | `lib/patent.mjs` |
-| **Gradium** | Voice in Touch Diagrams (same repo) | `lib/gradium.mjs` |
-| **Aikido** | Security scanning; findings fixed (sanitised SVG parsing, CSP with script hashes, restricted image proxy, request limits) | `server.mjs` |
+| **Gradium** | Narration of the video explainer (TTS) and hold-to-talk dictation of notes and chat edits (STT) | `lib/gradium.mjs`, `/api/voice`, `/api/listen` |
+| **Aikido** | Security scanning of this repo; all findings fixed (no innerHTML sinks, sanitised SVG, strict CSP with script hashes, SRI on CDN scripts, SSRF allowlists, safe static serving, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `server.mjs` |
 
 ## Run it
 

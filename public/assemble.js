@@ -6,7 +6,7 @@ import { setSvg } from './rig.js';
 
 const $ = (id) => document.getElementById(id);
 if (/^#g=/.test(location.hash)) location.replace('/studio' + location.hash); // old Spawn studio share links
-const SAMPLES = [['📷 Side table photo', '/samples/side-table.png'], ['📷 Bookcase photo', '/samples/bookcase.jpg'], ['✏️ Stool sketch', '/samples/stool-sketch.png'], ['✏️ Chair sketch', '/samples/chair-sketch.png']];
+const SAMPLES = [['📷 Side table photo', '/samples/side-table.png'], ['📷 Bookcase photo', '/samples/bookcase.jpg'], ['📷 Wooden chair photo', '/samples/pine-chair.png'], ['📷 Cube shelf photo', '/samples/cube-shelf.jpg'], ['✏️ Stool sketch', '/samples/stool-sketch.png'], ['✏️ Chair sketch', '/samples/chair-sketch.png']];
 const CHIPS = [
   ['Bookshelf', 'A bookshelf with two side panels, three shelves, a back panel and a top panel'],
   ['Bedside table', 'A bedside table with a top, four legs, a drawer box with a front panel and a round knob'],
@@ -73,6 +73,7 @@ function fail(e) { $('steps').append(el('p', { textContent: `Something went wron
 let M = null; // the manual: { plan, groups, steps: [{ add: [gi], hardware, tool }], inventory, hardware, tools, title }
 
 async function fromText(description, variant = 0) {
+  if (location.hash) history.replaceState(null, '', location.pathname);
   $('home').classList.add('hidden'); $('result').classList.add('hidden');
   const step = stepper();
   const s1 = step('Gemini lists the parts');
@@ -84,6 +85,7 @@ async function fromText(description, variant = 0) {
 }
 
 async function fromPhotos(urls, context = '') {
+  if (location.hash) history.replaceState(null, '', location.pathname);
   $('home').classList.add('hidden'); $('result').classList.add('hidden');
   const step = stepper();
   const photo = urls[0], extras = urls.slice(1);
@@ -126,20 +128,60 @@ async function build({ plan, groups, step, photo, art, sub, description = null, 
   const counts = groups.map((g, i) => count(i)), firstOf = new Map();
   groups.forEach((g, i) => { const k = g.name.toLowerCase(); if (firstOf.has(k)) { counts[firstOf.get(k)] = Math.max(counts[firstOf.get(k)], counts[i] > 1 ? counts[i] : 0) || counts[firstOf.get(k)]; counts[i] = 0; } else firstOf.set(k, i); });
   M = { photo, art, sub, description, variant, context, extras, plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
+  showManual();
+}
+// Show the manual in M (freshly built, or a saved example opened instantly without any API call).
+function showManual() {
+  const { plan, groups, steps, photo, art, sub, extras = [] } = M;
   let tx = 0, ty = 0, tw = 0; for (const g of groups) { tx += g.cx * g.area; ty += g.cy * g.area; tw += g.area; }
   M.center = { x: tx / tw, y: ty / tw };
   pages();
-  $('steps').classList.add('hidden'); $('result').classList.remove('hidden');
+  $('home').classList.add('hidden'); $('steps').classList.add('hidden'); $('result').classList.remove('hidden');
   $('rtitle').textContent = M.title;
-  $('rsub').textContent = `${plan.object} · ${groups.length} parts · ${steps.length} steps${M.category ? ` · knowledge base: ${M.category}, like ${M.like}` : ''} · ${sub}`;
+  $('rsub').textContent = `${plan.object} · ${new Set(groups.map((g) => g.name)).size} kinds of parts · ${steps.length} steps${M.category ? ` · knowledge base: ${M.category}, like ${M.like}` : ''} · ${sub}`;
   $('source').classList.toggle('hidden', !photo);
   if (photo) for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'Manual-style line art made from the photo']]) { $(id).querySelector('img')?.remove(); $(id).prepend(el('img', { src, alt })); }
   $('source').querySelectorAll('.extra').forEach((f) => f.remove());
-  if (photo) extras.forEach((u, k) => $('source').append(el('figure', { className: 'extra' }, el('img', { src: u, alt: `Photo ${k + 2}` }), el('figcaption', { textContent: `Photo ${k + 2} (context)` }))));
+  if (photo) (extras || []).forEach((u, k) => $('source').append(el('figure', { className: 'extra' }, el('img', { src: u, alt: `Photo ${k + 2}` }), el('figcaption', { textContent: `Photo ${k + 2} (context)` }))));
+  // Photo manuals can be redrawn by F13 as clean, named vector parts (from Gemini's description of the photo).
+  $('f13redraw').classList.toggle('hidden', !(photo && plan.description));
   assistantReady();
   partsBar(!photo);
   window.scrollTo(0, 0);
 }
+// Saved examples: the whole manual (vector parts, steps, inventory) as JSON, so the demo works even offline.
+const r1 = (v) => Math.round(v * 10) / 10;
+function exportManual() {
+  const { photo, art, sub, description, context, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = M;
+  return { v: 1, photo, art, sub, description, context, plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category }, title, counts, hardware, tools, people, category, like, notes,
+    steps: steps.map((st) => ({ add: st.add, hardware: st.hardware || [], tool: st.tool || 'none', say: st.say || '' })),
+    groups: groups.map((g) => ({ name: g.name, kind: g.kind, area: g.area, ax: r1(g.ax), ay: r1(g.ay), solid: g.solid, polys: g.polys.map((p) => p.map(([x, y]) => [r1(x), r1(y)])) })) };
+}
+async function openExample(slug) {
+  $('home').classList.add('hidden');
+  const step = stepper(); const s1 = step('Opening a saved example manual');
+  try {
+    const d = await fetch(`/examples/${slug}.json`).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+    M = { ...d, extras: [], groups: geometry(d.groups) };
+    s1.done(); history.replaceState(null, '', `#example=${slug}`); G3 = null;
+    showManual();
+  } catch (e) { s1.fail(); fail(e); }
+}
+window.__export = () => JSON.stringify(exportManual());
+// Dev helper: save the current manual as an instant example (server must run with ALLOW_EXAMPLE_SAVE=1).
+window.__saveExample = async (slug, label, kind) => {
+  const img = await load(URL.createObjectURL(new Blob([M.pages[0]], { type: 'image/svg+xml' })));
+  const c = Object.assign(document.createElement('canvas'), { width: 420, height: 594 }); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 420, 594); g.drawImage(img, 0, 0, 420, 594);
+  return api('/api/examples/save', { slug, label, kind, manual: exportManual(), thumb: c.toDataURL('image/jpeg', 0.82) });
+};
+// Gallery of saved examples on the start page; #example=<slug> opens one directly.
+fetch('/examples/index.json').then((r) => (r.ok ? r.json() : [])).then((list) => {
+  if (!list.length) return;
+  $('gallery').classList.remove('hidden');
+  $('gcards').replaceChildren(...list.map((x) => el('button', { className: 'gcard', type: 'button', onclick: () => openExample(x.slug) }, el('img', { src: x.thumb, alt: `${x.title} manual cover`, loading: 'lazy' }), el('div', {}, el('b', { textContent: x.title }), el('span', { textContent: x.label })))));
+}).catch(() => {});
+const fromHash = () => { const m = location.hash.match(/^#example=([a-z0-9-]+)$/); if (m) openExample(m[1]); };
+fromHash(); addEventListener('hashchange', fromHash);
 // The named parts (F13's data-part names in description mode), hover to highlight them on every page.
 function partsBar(fromF13) {
   const names = [...new Set(M.groups.map((g) => g.name))];
@@ -581,5 +623,6 @@ function assistantReady() {
   $('suggest').replaceChildren(...SUGGEST.map((t) => el('button', { type: 'button', textContent: t, onclick: () => chatEdit(t) })));
 }
 
+$('f13redraw').onclick = () => { if (!M?.plan?.description) return; const d = `${M.plan.description}${M.context ? ` ${M.context}` : ''}`; $('desc').value = d; fromText(d); };
 window.__man = () => M;
 window.__g3 = () => G3;

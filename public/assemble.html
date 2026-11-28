@@ -60,6 +60,16 @@
   .notes textarea, .words textarea { flex:1; min-height:76px; resize:vertical; border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--bg); outline:none; font-size:15px; }
   .notes textarea:focus, .words textarea:focus { border-color:var(--accent); }
   .go { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .gallery { max-width:1000px; margin:34px auto 0; }
+  .ghead { display:flex; align-items:baseline; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .ghead h2 { margin:0; font-size:20px; }
+  .gcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
+  .gcard { background:var(--paper); border:1px solid var(--line); border-radius:14px; overflow:hidden; cursor:pointer; text-align:left; padding:0; transition:transform .15s ease, border-color .15s ease; }
+  .gcard:hover { transform:translateY(-2px); border-color:var(--accent); }
+  .gcard img { display:block; width:100%; aspect-ratio:210/297; object-fit:cover; background:#fff; }
+  .gcard div { padding:8px 10px 10px; }
+  .gcard b { display:block; font-size:14px; letter-spacing:.04em; }
+  .gcard span { display:block; font-size:12px; color:var(--muted); line-height:1.35; }
   .examples { max-width:820px; margin:22px auto 0; display:flex; flex-direction:column; gap:10px; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .row > b { font-size:13px; color:var(--muted); font-weight:600; min-width:110px; }
@@ -144,7 +154,7 @@
   .player .note { color:#444 !important; font-variant-numeric:tabular-nums; }
 
   @media (max-width: 980px) { .result { grid-template-columns:1fr; } .assistant { position:static; max-height:none; order:2; } .proof { grid-template-columns:1fr 1fr; } }
-  @media (max-width: 560px) { .proof { grid-template-columns:1fr; } nav.links { display:none; } .row > b { min-width:0; width:100%; } }
+  @media (max-width: 560px) { main { padding:20px 16px 60px; } .proof { grid-template-columns:1fr; } nav.links { display:none; } .row > b { min-width:0; width:100%; } }
   @media print {
     @page { size:A4 portrait; margin:0; }
     body { background:#fff; } header.top, #home, #steps, .rhead, .source, .player, .assistant, .partsbar, .note { display:none !important; }
@@ -180,6 +190,7 @@
         <div class="go"><span class="note">Add sizes, materials and hardware for a more accurate manual.</span><button class="pri">Make the manual →</button></div>
       </form>
     </div>
+    <div class="gallery hidden" id="gallery"><div class="ghead"><h2>Finished manuals</h2><span class="note">open instantly · made from a photo, a sentence or a joke</span></div><div class="gcards" id="gcards"></div></div>
     <div class="examples">
       <div class="row"><b>Example photos</b><span class="row" id="samples"></span></div>
       <div class="row"><b>Describe</b><span class="row" id="chips"></span></div>
@@ -206,7 +217,7 @@
       <div>
         <div class="rhead">
           <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div></div>
-          <div class="acts"><button class="pri" id="play">▶ Watch the video</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn" id="regen" type="button" title="Make a different version">↻ Regenerate</button><button class="btn" id="new">✨ New</button></div>
+          <div class="acts"><button class="pri" id="play">▶ Watch the video</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">✏️ Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">↻ Regenerate</button><button class="btn" id="new">✨ New</button></div>
         </div>
         <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Line art → vector parts</figcaption></figure></div>
         <div class="partsbar" id="partsbar"></div>

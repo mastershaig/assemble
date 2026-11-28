@@ -61,6 +61,7 @@ const KB = 1024;
 function bodyLimit(url) {
   if (url === '/api/listen') return MAX_BODY;
   if (url.startsWith('/api/patent/')) return 4 * KB * KB;
+  if (url === '/api/examples/save') return 12 * KB * KB;
   if (url === '/api/playtest') return 2.5 * KB * KB;
   if (url === '/api/thumb') return 700 * KB;
   return 256 * KB;
@@ -285,6 +286,21 @@ http.createServer(async (req, res) => {
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
     }
     // ---------- FIG.1 (patent figures + prior art) ----------
+    // Dev only (ALLOW_EXAMPLE_SAVE=1): save a finished manual as an instant example in public/examples/.
+    if (req.method === 'POST' && req.url === '/api/examples/save') {
+      if (process.env.ALLOW_EXAMPLE_SAVE !== '1') return json(404, { error: 'not found' });
+      const j = JSON.parse(await readBody());
+      if (!/^[a-z0-9-]{2,40}$/.test(j.slug || '') || !j.manual || typeof j.thumb !== 'string' || !j.thumb.startsWith('data:image/jpeg;base64,')) return json(400, { error: 'bad example' });
+      const dir = join(ROOT, 'examples');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, `${j.slug}.json`), JSON.stringify(j.manual));
+      let index = [];
+      try { index = JSON.parse(await readFile(join(dir, 'index.json'), 'utf8')); } catch {}
+      index = index.filter((x) => x.slug !== j.slug);
+      index.push({ slug: j.slug, title: String(j.manual.title || '').slice(0, 40), label: String(j.label || '').slice(0, 80), kind: String(j.kind || '').slice(0, 20), thumb: j.thumb });
+      await writeFile(join(dir, 'index.json'), JSON.stringify(index));
+      return json(200, { ok: true, n: index.length });
+    }
     if (req.method === 'POST' && req.url.startsWith('/api/patent/')) {
       const j = await readJson();
       const what = req.url.slice(12);
