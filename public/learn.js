@@ -144,8 +144,15 @@ async function build(step) {
     job('boss', L.boss.prompt, { name: L.boss.name, role: 'boss' }, 420, '#ff3d7f'),
     job('pickup', L.pickup.prompt, { name: L.pickup.name }, 140),
     (async () => {
-      const s = step('Drawing the world (F13 Espresso)');
-      try { const d = await draw(`${L.sky_view}, wide landscape view, no characters, no text, ${L.style}`); const b = await still(d.svg, 1600); art.backdrop = new Image(); art.backdrop.src = b.src; await art.backdrop.decode(); s.done(); } catch { s.fail(); }
+      // Gemini paints a full-frame world; if that fails, F13 draws one.
+      const s = step('Painting the world (Gemini)');
+      try {
+        const { url } = await api('/api/media', { kind: 'scene2d', subject: `${L.sky_view}, ${L.style}` });
+        if (!url) throw new Error('no image');
+        const img = new Image(); img.src = url; await img.decode(); art.backdrop = img; art.paintedBg = true; s.done();
+      } catch {
+        try { const d = await draw(`${L.sky_view}, wide landscape view, no characters, no text, ${L.style}`); const b = await still(d.svg, 1600); art.backdrop = new Image(); art.backdrop.src = b.src; await art.backdrop.decode(); s.done('F13'); } catch { s.fail(); }
+      }
     })(),
   ];
   voiceFor(L.intro);
@@ -290,7 +297,7 @@ function ask(i, e) {
       const v = parseNum(inp.value);
       if (v == null) { inp.focus(); inp.classList.add('err'); return; }
       const ok = Math.abs(v - ch.answer) <= Math.max(ch.tolerance || 0, Math.abs(ch.answer) * 1e-3 + 1e-9);
-      done(ok, { answer: `${fmt(ch.answer)}${ch.unit ? ' ' + ch.unit : ''}` });
+      done(ok, { answer: `${fmt(ch.answer)}${ch.unit}` });
     };
     inp.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } };
     card.append(h('div', { class: 'numrow' }, inp, ch.unit ? h('span', { class: 'unit' }, ch.unit) : null), runBtn);
@@ -547,6 +554,8 @@ function sprite2d(key, x, yBottom, height, { frame = 0, flash = 0, alpha = 1, ro
   g.translate(x, yBottom);
   if (rot) g.rotate(rot);
   if (flip) g.scale(-1, 1);
+  const pad = a.frames > 1 ? height * 0.085 : 0; // rig frames leave room under the feet
+  g.translate(0, pad);
   g.drawImage(a.img, (frame % a.frames) * a.fw, 0, a.fw, a.fh, -w / 2, -height, w, height);
   if (flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * flash * 0.8; g.drawImage(a.img, (frame % a.frames) * a.fw, 0, a.fw, a.fh, -w / 2, -height, w, height); }
   g.restore();
@@ -563,11 +572,11 @@ function render() {
   g.translate(sx, sy);
   // Far layer: the F13 backdrop, tiled with every other copy mirrored so the seams match.
   if (art.backdrop) {
-    const bh = GROUND * 0.95, bw = bh * (art.backdrop.width / art.backdrop.height), off = -((camX * 0.3) % (bw * 2));
-    g.globalAlpha = 0.92;
+    const bh = art.paintedBg ? GROUND + 40 : GROUND * 0.95, bw = bh * (art.backdrop.width / art.backdrop.height), off = -((camX * 0.3) % (bw * 2));
+    g.globalAlpha = art.paintedBg ? 1 : 0.92;
     for (let x = off - bw * 2; x < W + bw; x += bw * 2) {
-      g.drawImage(art.backdrop, x, GROUND - bh, bw, bh);
-      g.save(); g.translate(x + bw * 2, 0); g.scale(-1, 1); g.drawImage(art.backdrop, 0, GROUND - bh, bw, bh); g.restore();
+      g.drawImage(art.backdrop, x, GROUND + (art.paintedBg ? 40 : 0) - bh, bw, bh);
+      g.save(); g.translate(x + bw * 2, 0); g.scale(-1, 1); g.drawImage(art.backdrop, 0, GROUND + (art.paintedBg ? 40 : 0) - bh, bw, bh); g.restore();
     }
     g.globalAlpha = 1;
     const haze = g.createLinearGradient(0, GROUND - 120, 0, GROUND);
