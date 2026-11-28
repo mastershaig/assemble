@@ -8,6 +8,7 @@ import { MOCKS, MOCK_CHAIN } from './mocks.mjs';
 import * as gradium from './lib/gradium.mjs';
 import * as tavily from './lib/tavily.mjs';
 import * as clickhouse from './lib/clickhouse.mjs';
+import * as designer from './lib/designer.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -213,6 +214,43 @@ http.createServer(async (req, res) => {
       for await (const c of req) { n += c.length; if (n > MAX_BODY) throw Object.assign(new Error('Body too large'), { code: 413 }); parts.push(c); }
       return Buffer.concat(parts);
     };
+    // ---------- Spawn ----------
+    if (req.method === 'POST' && req.url === '/api/design') {
+      const { idea } = JSON.parse(await readBody());
+      if (typeof idea !== 'string' || !idea.trim() || idea.length > 300) return json(400, { error: 'Describe a game in a sentence' });
+      const spec = await designer.design(idea.trim()).catch((e) => ({ error: e.message }));
+      if (spec.error) return json(502, spec);
+      spec.id = createHash('sha1').update(JSON.stringify(spec) + Date.now()).digest('base64url').slice(0, 10);
+      await mkdir(join(CACHE, 'games'), { recursive: true });
+      await writeFile(join(CACHE, 'games', spec.id + '.json'), JSON.stringify(spec));
+      return json(200, spec);
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/game?')) {
+      const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
+      if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
+      try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
+    }
+    if (req.method === 'POST' && req.url === '/api/morph') {
+      const { spec, request } = JSON.parse(await readBody());
+      if (!spec || typeof request !== 'string' || request.length > 200) return json(400, { error: 'bad morph' });
+      return json(200, await designer.morph(spec, request).catch((e) => ({ error: e.message })));
+    }
+    if (req.method === 'POST' && req.url === '/api/fact') {
+      const { subject } = JSON.parse(await readBody());
+      if (typeof subject !== 'string' || subject.length > 200) return json(400, { error: 'bad subject' });
+      return json(200, (await tavily.fact(subject).catch(() => null)) || {});
+    }
+    if (req.method === 'POST' && req.url === '/api/score') {
+      const j = JSON.parse(await readBody());
+      const ok = typeof j.game === 'string' && j.game.length < 24 && Number.isInteger(j.score) && j.score >= 0 && j.score < 1e6;
+      if (!ok) return json(400, { error: 'bad score' });
+      const row = { game: j.game, title: String(j.title || '').slice(0, 60), idea: String(j.idea || '').slice(0, 300), session: String(j.session || '').slice(0, 64), player: String(j.player || 'Player').slice(0, 20), score: j.score, morphs: Math.min(255, +j.morphs || 0) };
+      await clickhouse.addScore(row).catch(() => {});
+      return json(200, await clickhouse.scores(j.game).catch((e) => ({ error: e.message })));
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/scores?')) {
+      return json(200, await clickhouse.scores(new URL(req.url, 'http://x').searchParams.get('game') || '').catch((e) => ({ error: e.message })));
+    }
     if (req.method === 'POST' && req.url === '/api/listen') {
       const text = await gradium.transcribe(await readBody()).catch((e) => ({ error: e.message }));
       return text?.error ? json(502, text) : json(200, { text });
@@ -260,10 +298,10 @@ http.createServer(async (req, res) => {
     const path = normalize(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]);
     const file = await readFile(join(ROOT, path));
     const type = TYPES[extname(path)] || 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type, ...(type === 'text/html' && securityHeaders(file.toString())) });
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(type === 'text/html' && securityHeaders(file.toString())) });
     res.end(file);
   } catch (e) {
     res.writeHead(e.code === 'ENOENT' ? 404 : e.code === 413 ? 413 : 500, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: String(e.message || e) }));
   }
-}).listen(PORT, () => clickhouse.init().catch((e) => console.log('ClickHouse:', e.message)) && console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'} · Gemini ${process.env.GEMINI_API_KEY ? 'ON' : 'off'} · Gradium ${process.env.GRADIUM_API_KEY ? 'ON' : 'off'} · Tavily ${process.env.TAVILY_API_KEY ? 'ON' : 'off'})`));
+}).listen(PORT, () => clickhouse.init().then(clickhouse.initScores).catch((e) => console.log('ClickHouse:', e.message)) && console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'} · Gemini ${process.env.GEMINI_API_KEY ? 'ON' : 'off'} · Gradium ${process.env.GRADIUM_API_KEY ? 'ON' : 'off'} · Tavily ${process.env.TAVILY_API_KEY ? 'ON' : 'off'})`));
