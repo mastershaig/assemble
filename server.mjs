@@ -1,0 +1,209 @@
+// Dive/Shatter server: static files + /api/generate proxy to F13 Espresso.
+// Env (.env): F13_API_KEY, F13_API_URL (chat/completions endpoint), F13_MODEL, PORT, NO_CACHE
+import http from 'node:http';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { MOCKS, MOCK_CHAIN } from './mocks.mjs';
+
+const PORT = process.env.PORT || 5173;
+const ROOT = join(import.meta.dirname, 'public');
+const CACHE = join(import.meta.dirname, 'cache'); // every drawing is kept, so a live demo never waits twice
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Espresso allows 2 requests/second per email: space out request starts.
+let starts = [];
+async function slot() {
+  for (;;) {
+    const now = Date.now();
+    starts = starts.filter((t) => now - t < 1100);
+    if (starts.length < 2) return starts.push(now);
+    await sleep(1100 - (now - starts[0]));
+  }
+}
+
+const inflight = new Map();
+
+async function callF13(prompt, photo) {
+  const key = process.env.F13_API_KEY;
+  if (!key) return null;
+  const body = { model: process.env.F13_MODEL || 'espresso', messages: [{ role: 'user', content: prompt }], ...(photo && { photo: true }) };
+  const id = createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 16);
+  const file = join(CACHE, id + '.json');
+  if (!process.env.NO_CACHE) {
+    try { return { ...JSON.parse(await readFile(file, 'utf8')), cached: true }; } catch {}
+  }
+  if (inflight.has(id)) return inflight.get(id);
+  const job = (async () => {
+    for (let attempt = 0; ; attempt++) {
+      await slot();
+      const t0 = Date.now();
+      let res;
+      try {
+        res = await fetch(process.env.F13_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(300_000),
+        });
+      } catch (e) { // network blip: try again
+        if (attempt < 3) { await sleep(800 * (attempt + 1)); continue; }
+        throw e;
+      }
+      const data = await res.json().catch(() => ({}));
+      const retry = res.status === 429 || res.status === 502 || res.status === 504;
+      if (retry && attempt < 3) { await sleep((+res.headers.get('retry-after') || 1) * 1000 + attempt * 500); continue; }
+      if (!res.ok) {
+        const err = new Error(data.error?.message || `F13 ${res.status}`);
+        err.status = res.status; err.code = data.error?.code;
+        throw err;
+      }
+      const out = {
+        svg: data.choices?.[0]?.message?.content,
+        photo: data.generated_image?.image?.b64_json ? `data:image/png;base64,${data.generated_image.image.b64_json}` : null,
+        ms: Date.now() - t0,
+      };
+      await mkdir(CACHE, { recursive: true });
+      await writeFile(file, JSON.stringify({ prompt, ...out }));
+      return out;
+    }
+  })();
+  inflight.set(id, job);
+  try { return await job; } finally { inflight.delete(id); }
+}
+
+// ---------- Zoom director: pick the next-smaller subject for a clicked part ----------
+const titleOf = (svg) => (svg?.match(/<title[^>]*>([^<]*)<\/title>/) || [])[1]?.trim().toLowerCase() || '';
+const partsOf = (svg) => new Set([...(svg || '').matchAll(/data-part="([^"]+)"/g)].map((m) => m[1].toLowerCase().replace(/-/g, ' ')));
+
+// Espresso redraws the parent when a part is only a region of it (a ventricle of a heart).
+function redrewParent(svg, parent) {
+  if (parent.title && titleOf(svg) === parent.title) return true;
+  const mine = partsOf(svg), theirs = new Set(parent.parts || []);
+  if (mine.size < 3 || !theirs.size) return false;
+  return [...mine].filter((p) => theirs.has(p)).length / mine.size > 0.5;
+}
+
+// Gemini plans the next zoom step: the one subject one scale smaller, phrased the way Espresso draws best.
+const DIRECTOR = `You direct an infinite-zoom "Powers of Ten" journey. The viewer is looking at a picture and clicked one part of it.
+Pick what they should see next: the clicked part's own inside or material, ONE clear step smaller in physical scale.
+Write "request" for a picture model that draws real things, textbook diagrams and maps. Rules for request:
+- Name the next subject the way a school textbook does and end with ", labelled". Short: 3–10 words.
+- It must NOT be the whole picture again. If the part is only a region of the bigger thing (a heart ventricle, a car door panel), go to what that region is made of (e.g. "cardiac muscle tissue under a microscope, labelled").
+- Good shapes: "cross-section of a lithium-ion battery cell, labelled", "a muscle cell, labelled", "the structure of a DNA molecule, labelled", "a carbon atom, labelled", "cross-section of a tree trunk, labelled".
+- Keep going smaller each step: object → component → material → cells or crystals → molecules → atoms → particles.
+Write "line": the clicked part speaking in first person to the viewer, max 22 words, warm and a little funny, saying what it does and teasing what is inside it.
+Reply with JSON only: {"request": "...", "line": "..."}.`;
+
+const directorCache = new Map();
+async function direct(part, parent) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const ask = `Journey so far: ${(parent.chain || []).join(' → ') || parent.title}. Current picture: ${parent.title}. Its parts: ${(parent.parts || []).slice(0, 30).join(', ')}.\nClicked part: ${part}.`;
+  if (directorCache.has(ask)) return directorCache.get(ask);
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: DIRECTOR }] },
+      contents: [{ role: 'user', parts: [{ text: ask }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  try {
+    const out = JSON.parse(text);
+    if (!out.request) return null;
+    directorCache.set(ask, out);
+    return out;
+  } catch { return null; }
+}
+
+async function diveInto(part, parent, photo) {
+  const p = part.toLowerCase();
+  const plan = await direct(part, parent).catch(() => null);
+  const tries = [plan?.request, `what a ${p} is made of, labelled diagram`, `the ${p} under a microscope, labelled`].filter(Boolean);
+  let last;
+  for (const request of tries) {
+    last = { request, line: plan?.line, ...(await callF13(request, photo)) };
+    if (!redrewParent(last.svg, parent)) return last;
+  }
+  return last;
+}
+
+// ---------- Voice: Gemini TTS, wrapped as WAV, cached on disk ----------
+async function voice(text) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || !text) return null;
+  const file = join(CACHE, 'v-' + createHash('sha1').update(text).digest('hex').slice(0, 16) + '.wav');
+  try { return await readFile(file); } catch {}
+  const model = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `Say this warmly, with playful wonder, like a nature documentary narrator who is having fun: ${text}` }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.GEMINI_VOICE || 'Puck' } } } },
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const data = await res.json();
+  const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+  if (!part) return null;
+  const pcm = Buffer.from(part.inlineData.data, 'base64');
+  const rate = +(part.inlineData.mimeType.match(/rate=(\d+)/) || [])[1] || 24000;
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + pcm.length, 4); head.write('WAVE', 8);
+  head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+  head.write('data', 36); head.writeUInt32LE(pcm.length, 40);
+  const wav = Buffer.concat([head, pcm]);
+  await mkdir(CACHE, { recursive: true });
+  await writeFile(file, wav);
+  return wav;
+}
+
+function mockFor(text, depth) {
+  const t = text.toLowerCase().replace(/mitochondri\w*/g, 'mitochondri').replace(/.*\b(muscle|tissue|cell)\b.*/, (m) => (m.includes('mitochondri') ? m : 'cell'));
+  const hit = Object.keys(MOCKS).filter((k) => t.includes(k)).sort((a, b) => b.length - a.length)[0];
+  return MOCKS[hit || MOCK_CHAIN[(depth || 0) % MOCK_CHAIN.length]];
+}
+
+http.createServer(async (req, res) => {
+  try {
+    if (req.method === 'POST' && req.url === '/api/voice') {
+      let body = '';
+      for await (const c of req) body += c;
+      const wav = await voice(JSON.parse(body || '{}').text).catch(() => null);
+      if (!wav) { res.writeHead(204); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'audio/wav' });
+      return res.end(wav);
+    }
+    if (req.method === 'POST' && (req.url === '/api/generate' || req.url === '/api/dive')) {
+      let body = '';
+      for await (const c of req) body += c;
+      const { prompt = '', subject, depth, photo, part, parent = {} } = JSON.parse(body || '{}');
+      let out;
+      try {
+        out = req.url === '/api/dive' && process.env.F13_API_KEY ? await diveInto(part, parent, photo) : await callF13(prompt, photo);
+      } catch (e) {
+        res.writeHead(e.status === 422 ? 422 : 502, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: e.message, code: e.code }));
+      }
+      out = out ? { source: 'f13', ...out } : { source: 'mock', svg: mockFor(subject || prompt, depth), ms: 0 };
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(out));
+    }
+    const path = normalize(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]);
+    const file = await readFile(join(ROOT, path));
+    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' });
+    res.end(file);
+  } catch (e) {
+    res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: String(e.message || e) }));
+  }
+}).listen(PORT, () => console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'})`));
