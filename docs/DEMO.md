@@ -33,7 +33,7 @@ Demo inputs ready to use:
 ## Submission checklist
 
 - [ ] Push the repo (commits are local while venue DNS is down): `git -C ~/Projects/f13-shatter push`
-- [ ] Public repo: https://github.com/mastershaig/dive (README covers setup, all APIs and tools)
+- [ ] Public repo: https://github.com/mastershaig/assemble (README covers setup, all APIs and tools)
 - [ ] 2-minute video (Loom), link in the submission
 - [ ] Partner tech listed: F13, Google Gemini, Gradium, Aikido; paste from docs/SUBMISSION.md
 - [ ] Aikido: Rescan in the dashboard, remove/snooze the testavi.com domain findings, screenshot the clean report

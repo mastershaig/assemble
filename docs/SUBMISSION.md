@@ -31,7 +31,7 @@ You can change the manual by chatting or speaking ("merge steps 2 and 3", "use t
 
 ## Links
 
-- Repo: https://github.com/mastershaig/dive
+- Repo: https://github.com/mastershaig/assemble
 - Video: _(add Loom/YouTube link)_
 - Run locally: `cp .env.example .env` (add keys) → `node --env-file=.env server.mjs` → http://localhost:5173. The examples gallery works without any keys.
 
