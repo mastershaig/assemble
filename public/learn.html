@@ -15,7 +15,7 @@
   @keyframes spin { to { transform:rotate(360deg) } }
   @keyframes pop { from { transform:scale(.96); opacity:0 } }
   @keyframes shake { 20%,60% { transform:translateX(-6px) } 40%,80% { transform:translateX(6px) } }
-  .logo { font-weight:800; font-size:24px; letter-spacing:-1px; color:var(--ink); text-decoration:none; }
+  .logo { font-weight:800; font-size:24px; letter-spacing:-0.02em; color:var(--ink); text-decoration:none; }
   .logo span { color:var(--hot); }
   .logo small { font-size:13px; letter-spacing:0; margin-left:6px; padding:3px 8px; border-radius:999px; background:var(--accent); color:#1a1600; vertical-align:4px; }
 
@@ -25,7 +25,7 @@
   .hnav a.alt { font-size:14px; color:var(--muted); text-decoration:none; border:1px solid var(--line); padding:7px 12px; border-radius:999px; }
   .hnav a.alt:hover { color:var(--ink); border-color:#555; }
   .hero { max-width:820px; margin:48px auto 0; padding:0 16px; display:flex; flex-direction:column; align-items:center; gap:14px; }
-  .hero h1 { font-size:clamp(30px,4.6vw,52px); letter-spacing:-1.5px; margin:0; text-align:center; line-height:1.05; }
+  .hero h1 { font-size:clamp(30px,4.6vw,52px); letter-spacing:-0.02em; margin:0; text-align:center; line-height:1.05; }
   .hero .sub { color:var(--muted); font-size:17px; margin:0; text-align:center; max-width:640px; line-height:1.45; }
   .askbox { width:100%; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:14px; display:flex; gap:10px; align-items:flex-end; box-shadow:0 10px 40px rgba(0,0,0,.35); }
   .askbox textarea { flex:1; resize:none; border:0; outline:none; background:transparent; font-size:18px; }
@@ -122,7 +122,7 @@
   /* End report */
   #report { position:fixed; inset:0; background:#000c; backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:16px; z-index:5; }
   #report .box { width:min(760px,100%); max-height:100%; overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:24px; display:flex; flex-direction:column; gap:16px; animation:pop .3s ease-out; }
-  #report h2 { margin:0; font-size:30px; letter-spacing:-.5px; }
+  #report h2 { margin:0; font-size:30px; letter-spacing:-0.01em; }
   .big { display:flex; gap:12px; flex-wrap:wrap; }
   .big div { flex:1; min-width:120px; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:12px; }
   .big b { display:block; font-size:28px; } .big span { font-size:13px; color:var(--muted); }
