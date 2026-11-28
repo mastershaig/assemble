@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spawn Learn</title>
+<title>Questlab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,9 @@
   .numrow { display:flex; align-items:center; gap:10px; }
   input.num { width:180px; font:700 30px 'JetBrains Mono',monospace; padding:10px 14px; border-radius:14px; border:2px solid var(--line); background:#0f1115; outline:none; text-align:center; }
   input.num:focus { border-color:var(--accent); } input.num.err { border-color:var(--bad); }
+  .mic { width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:var(--panel2); font-size:22px; cursor:pointer; touch-action:none; }
+  .mic.on { background:var(--hot); border-color:var(--hot); transform:scale(1.08); }
+  #stage { touch-action:none; }
   .unit { font-size:20px; font-weight:700; color:var(--muted); }
   .launch { display:flex; align-items:baseline; justify-content:space-between; font-weight:700; color:var(--muted); }
   .lval { font:700 34px 'JetBrains Mono',monospace; color:var(--accent); }
@@ -153,10 +156,10 @@
 </head>
 <body>
 <section id="home">
-  <nav class="hnav"><a class="logo" href="/learn.html">Spa<span>wn</span><small>Learn</small></a><a class="alt" href="/">🎮 Game studio</a></nav>
+  <nav class="hnav"><a class="logo" href="/learn.html">Quest<span>lab</span></a><span class="alt">math &amp; physics games · drawn by F13</span></nav>
   <div class="hero">
     <h1>Learn math &amp; physics by playing</h1>
-    <p class="sub">Pick a topic. Spawn writes a lesson for your age, and F13 draws a 2D cartoon world for it. Every monster on the road is a problem to solve: work it out, aim, launch, and your answers fight for you.</p>
+    <p class="sub">Pick a topic. Questlab writes a lesson for your age, and F13 draws a 2D cartoon world for it. Every monster on the road is a problem to solve: work it out, aim, launch, and your answers fight for you.</p>
     <form class="askbox" id="askForm">
       <textarea id="topic" rows="2" placeholder="Fractions, gravity, speed and distance, Newton's laws…" maxlength="200"></textarea>
       <div class="seg" id="age" title="Age"><button type="button" data-v="6-8">6–8</button><button type="button" class="on" data-v="9-11">9–11</button><button type="button" data-v="12-14">12–14</button></div>
@@ -169,12 +172,12 @@
       <div><b>3 · Learn by doing</b>Type the answer, sort, or aim and launch with real physics. Mistakes come back in the boss fight, so you learn them.</div>
     </div>
   </div>
-  <div class="lessons"><h2>Lessons</h2><div class="lgrid" id="lgrid"></div></div>
+  <div class="lessons"><h2>Lessons <span id="me" class="muted" style="font-size:15px;font-weight:600"></span></h2><div class="lgrid" id="lgrid"></div></div>
 </section>
 
 <section id="play" class="hidden">
   <div id="bar">
-    <a class="logo" href="/learn.html">Spa<span>wn</span><small>Learn</small></a>
+    <a class="logo" href="/learn.html">Quest<span>lab</span></a>
     <div class="title" id="ltitle"></div>
     <div id="dots"></div>
     <div class="stat" id="hearts">❤️❤️❤️❤️❤️</div>

@@ -1,4 +1,4 @@
-// Spawn Learn: type a topic → a researched lesson played as a 2D quest. F13 draws the cast (rigged and animated
+// Questlab: type a math or physics topic → a researched lesson played as a 2D quest. F13 draws the cast (rigged and animated
 // from its named vector parts), every guardian is a question, right answers attack, wrong ones hurt and come back
 // in the boss fight. Lessons are shareable links (#l=<id>).
 import { rig, still } from './rig.js';
@@ -14,6 +14,7 @@ function h(tag, props = {}, ...kids) {
   for (const k of kids.flat()) if (k != null && k !== false) el.append(k);
   return el;
 }
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
@@ -57,10 +58,24 @@ for (const c of CHIPS) $('chips').append(h('button', { class: 'chip', type: 'but
 $('askForm').onsubmit = (e) => { e.preventDefault(); const v = $('topic').value.trim(); if (v) create(v); };
 for (const b of $('age').querySelectorAll('button')) b.onclick = () => { age = b.dataset.v; for (const x of $('age').querySelectorAll('button')) x.classList.toggle('on', x === b); };
 $('topic').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('askForm').requestSubmit(); } };
+// Progress lives in this browser: best stars per lesson and total XP (a kid's own device).
+const PROG = 'questlab-progress';
+const progress = () => { try { return JSON.parse(localStorage.getItem(PROG)) || { lessons: {}, xp: 0 }; } catch { return { lessons: {}, xp: 0 }; } };
+function saveProgress(id, mastery, xp) {
+  const p = progress();
+  const stars = mastery >= 90 ? 3 : mastery >= 70 ? 2 : mastery >= 40 ? 1 : 0;
+  const was = p.lessons[id] || { stars: 0, best: 0, plays: 0 };
+  p.lessons[id] = { stars: Math.max(was.stars, stars), best: Math.max(was.best, mastery), plays: was.plays + 1 };
+  p.xp += xp;
+  try { localStorage.setItem(PROG, JSON.stringify(p)); } catch {}
+  return stars;
+}
+{ const p = progress(), n = Object.keys(p.lessons).length, st = Object.values(p.lessons).reduce((a, l) => a + l.stars, 0); if (n) $('me').textContent = `· you: ${st} ⭐ in ${n} lesson${n > 1 ? 's' : ''}, ${p.xp} XP`; }
 api('/api/lessons').then((rows) => {
   if (!rows.length) return $('lgrid').append(h('p', { class: 'muted' }, 'No lessons yet: pick a topic above.'));
   for (const r of rows) $('lgrid').append(h('div', { class: 'lcard', onclick: () => (location.hash = 'l=' + r.id) },
-    h('em', {}, `${r.level || 'lesson'} · ${r.n} challenges`), h('b', {}, r.title), h('span', {}, r.topic)));
+    h('em', {}, `${r.level || 'lesson'} · ${r.n} challenges`), h('b', {}, r.title), h('span', {}, r.topic),
+    h('span', { style: 'letter-spacing:2px' }, progress().lessons[r.id] ? '⭐'.repeat(progress().lessons[r.id].stars) + '☆'.repeat(3 - progress().lessons[r.id].stars) : '☆☆☆')));
 }).catch(() => {});
 
 function show(id) { for (const s of ['home', 'play']) $(s).classList.toggle('hidden', s !== id); $('report').classList.add('hidden'); }
@@ -127,7 +142,7 @@ function placeholder(color) {
 
 async function build(step) {
   $('ltitle').textContent = L.title;
-  document.title = `${L.title} · Spawn Learn`;
+  document.title = `${L.title} · Questlab`;
   $('cast').classList.remove('hidden');
   $('cast').replaceChildren();
   phase = 'build';
@@ -167,7 +182,7 @@ function reset() {
   $('panel').replaceChildren();
   $('report').classList.add('hidden');
   for (const k of Object.keys(art)) delete art[k];
-  run = null; ents = []; shots = []; bits = []; floats = []; aim = null;
+  run = null; ents = []; shots = []; bits = []; floats = []; aim = null; bubbles = [];
 }
 
 function intro() {
@@ -269,12 +284,15 @@ function ask(i, e) {
     const btns = opts.map(({ o, j }, n) => h('button', { class: 'opt', type: 'button', onclick: () => pick(n) }, h('kbd', {}, 'ABCD'[n]), h('span', {}, o)));
     const pick = (n) => { if (btns[n].disabled) return; const ok = opts[n].j === ch.answer; btns[n].classList.add(ok ? 'right' : 'wrong'); if (!ok) btns[opts.findIndex((x) => x.j === ch.answer)].classList.add('right'); done(ok, { answer: ch.options[ch.answer] }); };
     list.append(...btns); card.append(list);
+    setBubbles(e, opts.map(({ o }, n) => ({ label: 'ABCD'[n], text: o, onPick: () => pick(n), right: opts[n].j === ch.answer })));
+    card.append(h('p', { class: 'muted', style: 'margin:0' }, '🎯 Tip: shoot the right bubble in the world!'));
     answerKeys = (k) => { const n = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k.toLowerCase()); if (n >= 0 && n < btns.length) pick(n); };
   } else if (ch.type === 'truefalse') {
     const row = h('div', { class: 'tf' });
     const btns = [true, false].map((v) => h('button', { class: 'opt', type: 'button', onclick: () => pick(v) }, v ? '✓ True' : '✗ False'));
     const pick = (v) => { const ok = v === ch.answer; btns[v ? 0 : 1].classList.add(ok ? 'right' : 'wrong'); if (!ok) btns[ch.answer ? 0 : 1].classList.add('right'); done(ok, { answer: ch.answer ? 'True' : 'False' }); };
     row.append(...btns); card.append(row);
+    setBubbles(e, [true, false].map((v) => ({ label: v ? '✓' : '✗', text: v ? 'True' : 'False', onPick: () => pick(v), right: v === ch.answer })));
     answerKeys = (k) => { if (/^[t1]$/i.test(k)) pick(true); if (/^[f2]$/i.test(k)) pick(false); };
   } else if (ch.type === 'order') {
     let pool = shuffle(ch.items);
@@ -300,13 +318,15 @@ function ask(i, e) {
       done(ok, { answer: `${fmt(ch.answer)}${ch.unit}` });
     };
     inp.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } };
-    card.append(h('div', { class: 'numrow' }, inp, ch.unit ? h('span', { class: 'unit' }, ch.unit) : null), runBtn);
+    const mic = h('button', { class: 'mic', type: 'button', title: 'Hold and say your answer' }, '🎙');
+    mic.onpointerdown = () => micStart(mic, (text) => { const v = wordsToNum(text); if (v == null) return toast(`Heard “${text}”: say just the number`); inp.value = fmt(v); submit(); });
+    card.append(h('div', { class: 'numrow' }, inp, ch.unit ? h('span', { class: 'unit' }, ch.unit) : null, mic), runBtn);
     setTimeout(() => inp.focus(), 50);
   } else if (ch.type === 'launch') {
     const mid = Math.round((ch.min + ch.max) / 2 + (ch.max - ch.min) * 0.2 * (Math.random() < 0.5 ? -1 : 1));
     const val = h('b', { class: 'lval' }, `${mid}${ch.unit}`);
     const sl = h('input', { type: 'range', class: 'slider', min: ch.min, max: ch.max, step: 1, value: mid });
-    aim = { ch, e, value: mid };
+    aim = { ch, e, value: mid, set: (v) => { v = Math.round(Math.min(ch.max, Math.max(ch.min, v))); aim.value = v; sl.value = v; val.textContent = `${v}${ch.unit}`; }, go: () => submit() };
     sl.oninput = () => { aim.value = +sl.value; val.textContent = `${sl.value}${ch.unit}`; };
     const runBtn = h('button', { class: 'run', type: 'button', onclick: () => submit() }, '🚀 Launch', h('small', {}, '↵'));
     submit = () => {
@@ -318,7 +338,7 @@ function ask(i, e) {
     };
     sl.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } };
     card.append(h('div', { class: 'launch' }, h('span', {}, ch.param === 'angle' ? '📐 Angle' : '💪 Power'), val), sl,
-      h('p', { class: 'muted', style: 'margin:0' }, 'Drag the slider: the dotted line shows how you aim. Then launch!'), runBtn);
+      h('p', { class: 'muted', style: 'margin:0' }, '🏹 Pull back from your hero in the world and let go (or use the slider). The dots show your aim!'), runBtn);
     setTimeout(() => sl.focus(), 50);
   } else {
     const ta = h('textarea', { spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', placeholder: ch.code ? 'Write your answer…' : 'Type your answer…', rows: 3 });
@@ -345,6 +365,7 @@ function ask(i, e) {
 
 function resolve(i, e, ok, extra, card, fb) {
   aim = null;
+  popBubbles(ok);
   if (!run.first.has(i)) run.first.set(i, ok);
   const boss = e.kind === 'boss';
   if (ok) {
@@ -407,6 +428,86 @@ function hud() {
   $('dots').replaceChildren(...dots);
 }
 
+// ---------- Answer bubbles: the options float in the world and the kid shoots one ----------
+let bubbles = [];
+function setBubbles(e, list) {
+  // Spread across the sky of the current view, above the hero's and the guardian's heads.
+  const view0 = hero.target - W * 0.26, x0 = view0 + W * 0.08, x1 = view0 + W * 0.92, n = list.length;
+  const cols = n > 2 && (x1 - x0) / n < 200 ? 2 : n, rows = Math.ceil(n / cols);
+  const top = e.kind === 'boss' ? GROUND - 470 : GROUND - 400;
+  bubbles = list.map((b, k) => {
+    const c = k % cols, r = Math.floor(k / cols);
+    return { ...b, x: x0 + ((c + 0.5) / cols) * (x1 - x0), y: top + r * 96 + (rows === 1 ? 40 : 0), w: Math.min(280, (x1 - x0) / cols - 18), h: 78, ph: k * 1.7, pop: 0 };
+  });
+}
+function popBubbles(ok) {
+  const hit = bubbles.find((b) => b.chosen) || null;
+  for (const b of bubbles) {
+    if (b === hit) burst(b.x, b.y, b.right ? '#4ade80' : '#ff6b6b', 20);
+    b.pop = 0.001;
+  }
+  if (!hit && ok) { const r = bubbles.find((b) => b.right); if (r) burst(r.x, r.y, '#4ade80', 14); }
+}
+function wrapText(text, maxW, font) {
+  g.font = font;
+  const words = text.split(/\s+/), lines = [];
+  let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line);
+  if (lines.length > 2) { lines.length = 2; lines[1] = lines[1].replace(/.{0,2}$/, '…'); }
+  return lines;
+}
+
+// ---------- Voice answers (Gradium ASR): hold the mic and say the number ----------
+let rec = null;
+async function micStart(btn, onText) {
+  if (rec) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+    const ctx = new AudioContext({ sampleRate: 24000 });
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+    proc.onaudioprocess = (ev) => chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    src.connect(proc); proc.connect(ctx.destination);
+    rec = { stream, ctx, proc, chunks, btn, onText };
+    speaking?.pause();
+    btn.classList.add('on');
+  } catch { toast('Allow the microphone to answer by voice'); }
+}
+async function micStop() {
+  if (!rec) return;
+  const { stream, ctx, proc, chunks, btn, onText } = rec;
+  rec = null;
+  btn.classList.remove('on');
+  proc.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close();
+  const n = chunks.reduce((a, c) => a + c.length, 0);
+  if (n < 24000 * 0.3) return toast('Hold the 🎙 while you talk');
+  const pcm = new Int16Array(n);
+  let o = 0;
+  for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[o++] = Math.max(-1, Math.min(1, c[i])) * 0x7fff;
+  toast('🎙 Listening…', 4000);
+  try {
+    const r = await fetch('/api/listen', { method: 'POST', body: pcm.buffer }).then((x) => x.json());
+    if (!r.text) return toast("Didn't catch that, try again");
+    toast(`🎙 “${r.text}”`);
+    onText(r.text);
+  } catch { toast("Didn't catch that, try again"); }
+}
+addEventListener('pointerup', micStop);
+const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+function wordsToNum(text) {
+  const t = text.toLowerCase().replace(/[^a-z0-9.,/\s-]/g, ' ');
+  const d = parseNum(t.match(/-?\d+([.,/]\d+)?/)?.[0] ?? '');
+  if (d != null) return d;
+  let total = 0, cur = 0, seen = false, neg = /\b(minus|negative)\b/.test(t);
+  for (const w of t.split(/[\s-]+/)) {
+    if (w in NUMW) { cur += NUMW[w]; seen = true; }
+    else if (w === 'hundred') { cur = (cur || 1) * 100; seen = true; }
+    else if (w === 'thousand') { total += (cur || 1) * 1000; cur = 0; seen = true; }
+    else if (w === 'half' && seen) { cur += 0.5; }
+  }
+  return seen ? (neg ? -1 : 1) * (total + cur) : null;
+}
+
 // Kids type numbers many ways: "0.75", "0,75", "3/4", "1 1/2", "12 m".
 function parseNum(s) {
   s = String(s).trim().replace(',', '.').replace(/[^\d.\/\s-]/g, ' ').trim();
@@ -443,13 +544,15 @@ function report(won) {
   const firstRight = run.order.filter((i) => run.first.get(i) === true).length;
   const mastery = Math.round((firstRight / n) * 100);
   const mins = Math.max(1, Math.round((performance.now() - run.startT) / 60000));
+  const stars = run.order.length === L.challenges.length ? saveProgress(L.id, mastery, run.xp) : null;
   api('/api/score', { game: 'L-' + L.id, title: L.title, idea: L.topic, session, player: 'You', score: run.xp }).catch(() => {});
   const concepts = new Map();
   for (const i of run.order) { const c = L.challenges[i].concept || 'General'; const v = concepts.get(c) || [0, 0]; v[1]++; if (run.first.get(i)) v[0]++; concepts.set(c, v); }
   const answerOf = (ch) => (ch.type === 'choice' ? ch.options[ch.answer] : ch.type === 'truefalse' ? (ch.answer ? 'True' : 'False') : ch.type === 'order' ? ch.items.join(' → ') : ch.answer);
   const missed = run.order.filter((i) => run.first.get(i) !== true);
-  $('rbox').replaceChildren(
+  fill($('rbox'), 
     h('h2', {}, won ? `🏆 ${L.title}: complete!` : '💫 Knocked out!'),
+    stars != null && won ? h('div', { style: 'font-size:40px;letter-spacing:6px' }, '⭐'.repeat(stars) + '☆'.repeat(3 - stars)) : null,
     h('p', { class: 'muted', style: 'margin:0' }, won ? L.outro : `${L.boss.name} wins this round. Review the explanations below and try again: mistakes are how this works.`),
     h('div', { class: 'big' },
       h('div', {}, h('b', {}, `${mastery}%`), h('span', {}, 'mastery (right first time)')),
@@ -538,6 +641,8 @@ function step(dt) {
   shots = shots.filter((s) => !s.hit);
   for (const b of bits) { b.t += dt; b.vy += 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   bits = bits.filter((b) => b.t < b.life);
+  for (const b of bubbles) if (b.pop) b.pop += dt;
+  bubbles = bubbles.filter((b) => !b.pop || b.pop < 0.4);
   for (const f of floats) f.t += dt;
   floats = floats.filter((f) => f.t < 1.4);
   shake = Math.max(0, shake - dt);
@@ -645,6 +750,33 @@ function render() {
     // Target ring on the guardian.
     g.strokeStyle = L.accent; g.lineWidth = 4; g.setLineDash([10, 8]); g.beginPath(); g.arc(aim.e.x, GROUND - 100, 60 + Math.sin(T * 4) * 4, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
   }
+  // Answer bubbles.
+  for (const b of bubbles) {
+    const a = b.pop ? Math.max(0, 1 - b.pop / 0.35) : 1;
+    if (a <= 0) continue;
+    const sc = b.pop ? 1 + b.pop * 1.5 : b.hover ? 1.06 : 1;
+    const y = b.y + Math.sin(T * 2.2 + b.ph) * 8;
+    g.save(); g.globalAlpha = a; g.translate(b.x, y); g.scale(sc, sc);
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+    g.fillStyle = b.hover ? '#fffbea' : '#ffffff';
+    g.beginPath(); g.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 22); g.fill();
+    g.shadowColor = 'transparent';
+    g.lineWidth = 5; g.strokeStyle = b.hover ? L.accent : '#1e1e2e22'; g.stroke();
+    g.fillStyle = L.accent; g.beginPath(); g.arc(-b.w / 2 + 30, 0, 18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1a1600'; g.font = '800 20px "Bricolage Grotesque", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(b.label, -b.w / 2 + 30, 1);
+    const lines = wrapText(b.text, b.w - 72, '700 19px "Bricolage Grotesque", sans-serif');
+    g.fillStyle = '#1e1e2e'; g.textAlign = 'left';
+    lines.forEach((ln, k) => g.fillText(ln, -b.w / 2 + 56, (k - (lines.length - 1) / 2) * 22));
+    g.restore();
+  }
+  g.textBaseline = 'alphabetic';
+  // Slingshot band while the kid pulls back.
+  if (sling && aim) {
+    const hx = hero.x + 50, hy = GROUND - 120;
+    g.strokeStyle = '#ffffffcc'; g.lineWidth = 5; g.beginPath(); g.moveTo(hx, hy); g.lineTo(sling.x, sling.y); g.stroke();
+    g.fillStyle = L.accent; g.beginPath(); g.arc(sling.x, sling.y, 14, 0, Math.PI * 2); g.fill();
+  }
   // Particles.
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const b of bits) { g.globalAlpha = 1 - b.t / b.life; g.fillStyle = b.color; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill(); }
@@ -671,6 +803,32 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// ---------- Stage input: shoot bubbles, pull the slingshot ----------
+let sling = null;
+const toWorld = (ev) => { const r = cv.getBoundingClientRect(); return { x: ((ev.clientX - r.left) * dpr) / S + camX, y: ((ev.clientY - r.top) * dpr) / S }; };
+const bubbleAt = (p) => bubbles.find((b) => !b.pop && Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.h / 2 + 10);
+cv.addEventListener('pointermove', (ev) => {
+  const p = toWorld(ev);
+  for (const b of bubbles) b.hover = false;
+  const b = phase === 'ask' && bubbleAt(p);
+  if (b) b.hover = true;
+  cv.style.cursor = b ? 'pointer' : aim && phase === 'ask' ? 'grab' : 'default';
+  if (sling && aim) {
+    sling = p;
+    const dx = hero.x + 50 - p.x, dy = p.y - (GROUND - 120), len = Math.hypot(dx, dy);
+    if (aim.ch.param === 'angle') { if (len > 20) aim.set((Math.atan2(dy, Math.max(1, dx)) * 180) / Math.PI); }
+    else aim.set(aim.ch.min + (Math.min(260, len) / 260) * (aim.ch.max - aim.ch.min));
+  }
+});
+cv.addEventListener('pointerdown', (ev) => {
+  if (phase !== 'ask') return;
+  const p = toWorld(ev);
+  const b = bubbleAt(p);
+  if (b) { b.chosen = true; hero.kick = 1; b.onPick(); return; }
+  if (aim) { sling = p; cv.setPointerCapture(ev.pointerId); cv.style.cursor = 'grabbing'; }
+});
+cv.addEventListener('pointerup', () => { if (sling && aim) { sling = null; aim.go(); } sling = null; });
 
 // ---------- Controls ----------
 addEventListener('keydown', (e) => {
