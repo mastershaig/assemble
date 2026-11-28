@@ -222,7 +222,7 @@ async function playtest(st) {
       const codes = ['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp'];
       for (let t = 0; t < 12; t++) {
         input.pressed = true;
-        pointer.ndc.set(Math.random() * 1.2 - 0.6, Math.random() * 0.8 - 0.2); pointer.down = t % 2 === 0;
+        pointer.ndc.set(Math.random() * 1.2 - 0.6, Math.random() * 0.8 - 0.2); pointer.down = t % 4 === 0;
         if (pointer.down) game.click?.(pointer.ndc);
         const code = codes[t % codes.length]; keys.add(code); setTimeout(() => keys.delete(code), 200);
         await new Promise((r) => setTimeout(r, 260));
@@ -311,7 +311,7 @@ async function apply(role, d, card) {
     const uniq = [...new Map((tpl[role]?.parts || []).map((p) => [p.name + p.motion, p])).values()].slice(0, 5);
     const bonesTxt = uniq.length ? uniq.map((p) => h('span', { textContent: `🦴 ${p.name} → ${p.motion}` })) : [h('span', { textContent: '3D volume' })];
     const glb = role !== 'scene' ? h('button', { type: 'button', className: 'glb', textContent: '⬇ GLB', title: 'Download as a rigged, animated GLB', onclick: () => exportGLB(tpl[role], spec[role]?.name || role).catch((e) => toast('⚠ ' + e.message)) }) : null;
-    card.querySelector('.rigs').replaceChildren(...(role === 'scene' ? [h('span', { textContent: 'backdrop' })] : bonesTxt), glb);
+    card.querySelector('.rigs').replaceChildren(...(role === 'scene' ? [h('span', { textContent: 'backdrop' })] : bonesTxt), ...(glb ? [glb] : []));
   }
 }
 
@@ -441,7 +441,18 @@ function newGame() {
   const ents = [];
   // Ground runners get a procedural stride; flyers without wings get a body wave; scenery stays still.
   const gaitFor = (role) => (role === 'prop' || role === 'pickup' || spec.genre === 'stacker' ? null : W.fly ? (tpl[role].hasFlap ? 'fly' : 'swim') : 'run');
+  // Live-entity budget: beyond it, spawns get a cheap invisible stand-in so generated code keeps working
+  // but the scene can't explode into hundreds of full 3D characters.
+  const MAX_LIVE = 90;
+  let live = 0;
   const add = (role, x, y, z = 0) => {
+    if (!tpl[role] || (live >= MAX_LIVE && role !== 'hero')) {
+      const o = new THREE.Group(); o.position.set(x, y, z);
+      const e = { role, inst: { object: o, movers: [], body: o, phase: 0 }, x, y, z, vy: 0, alive: true, w: 1, h: 1, seed: 0, ph: 0, last: new THREE.Vector3(x, y, z), born: 1, ghostEnt: true };
+      ents.push(e); live++;
+      return e;
+    }
+    live++;
     const inst = instance(tpl[role], gaitFor(role));
     inst.object.position.set(x, y, z);
     inst.object.traverse((o) => { if (o.isMesh) o.castShadow = role === 'hero' || role === 'enemy'; });
@@ -504,7 +515,8 @@ function newGame() {
   // Deaths tumble and sink instead of vanishing; enemies pop in when they spawn; hits flash white.
   const dying = [];
   const kill = (e) => {
-    e.alive = false;
+    if (!e.alive) return;
+    e.alive = false; live--;
     if (e.role === 'enemy' || e.role === 'hero') { e.dieT = 0; e.dieSpin = (Math.random() - 0.5) * 6; dying.push(e); }
     else scene.remove(e.inst.object);
   };
@@ -619,7 +631,7 @@ function newGame() {
     if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed) * (mod?.stride ? mod.stride() : 1);
     const live = !S.paused && !S.over;
     for (const e of ents) {
-      if (!e.alive || e.role === 'prop' || e.role === 'pickup') continue;
+      if (!e.alive || e.ghostEnt || e.role === 'prop' || e.role === 'pickup') continue;
       const o = e.inst.object;
       // Effort comes from how fast this character really moves (scrolling games: the world moves under them).
       let effort = 1;
@@ -654,7 +666,10 @@ function newGame() {
     if (snapNext) { const f = snapNext; snapNext = null; f(grabFrame()); }
   };
 
+  let pruneT = 0;
   function step(dt) {
+    // Forget dead entities once a second so per-frame loops stay short in long games.
+    if ((pruneT += dt) > 1) { pruneT = 0; for (let i = ents.length - 1; i >= 0; i--) if (!ents[i].alive) ents.splice(i, 1); }
     if (mod) { S.t += dt; try { mod.step(dt); } catch (e) { S.paused = true; codeError(e); } input.pressed = false; fx(dt, 0); return; }
     S.t += dt;
     S.speed += dt * 0.1;
