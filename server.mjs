@@ -11,6 +11,7 @@ import * as clickhouse from './lib/clickhouse.mjs';
 import * as designer from './lib/designer.mjs';
 import * as gmedia from './lib/gemini-media.mjs';
 import * as coder from './lib/coder.mjs';
+import * as learn from './lib/lesson.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -232,6 +233,38 @@ http.createServer(async (req, res) => {
       const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
+    }
+    // ---------- Spawn Learn ----------
+    const loadLesson = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'lessons', id + '.json'), 'utf8')) : null);
+    if (req.method === 'POST' && req.url === '/api/lesson') {
+      const { topic, age } = JSON.parse(await readBody());
+      if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) return json(400, { error: 'Name a topic to learn' });
+      const L = await learn.lesson(topic.trim(), ['6-8', '9-11', '12-14'].includes(age) ? age : '9-11').catch((e) => ({ error: e.message }));
+      if (L.error) return json(502, L);
+      L.id = createHash('sha1').update(JSON.stringify(L) + Date.now()).digest('base64url').slice(0, 10);
+      await mkdir(join(CACHE, 'lessons'), { recursive: true });
+      await writeFile(join(CACHE, 'lessons', L.id + '.json'), JSON.stringify(L));
+      return json(200, L);
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/lesson?')) {
+      const L = await loadLesson(new URL(req.url, 'http://x').searchParams.get('id')).catch(() => null);
+      return L ? json(200, L) : json(404, { error: 'No such lesson' });
+    }
+    if (req.method === 'GET' && req.url === '/api/lessons') {
+      const dir = join(CACHE, 'lessons');
+      const names = await readdir(dir).catch(() => []);
+      const rows = await Promise.all(names.filter((n) => n.endsWith('.json')).map(async (n) => {
+        const L = JSON.parse(await readFile(join(dir, n), 'utf8'));
+        return { id: L.id, title: L.title, topic: L.topic, tagline: L.tagline, level: L.level, n: L.challenges.length, t: (await stat(join(dir, n))).mtimeMs };
+      }));
+      return json(200, rows.sort((a, b) => b.t - a.t).slice(0, 60));
+    }
+    if (req.method === 'POST' && req.url === '/api/grade') {
+      const { id, i, answer } = JSON.parse(await readBody());
+      const L = await loadLesson(id).catch(() => null);
+      const ch = L?.challenges?.[i];
+      if (!ch || ch.type !== 'type' || typeof answer !== 'string' || answer.length > 500) return json(400, { error: 'bad answer' });
+      return json(200, await learn.grade(ch, answer).catch((e) => ({ error: e.message })));
     }
     // ---------- Custom game code (ideas no template covers) ----------
     const loadSpec = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8')) : null);
