@@ -805,6 +805,8 @@ addEventListener('keydown', (e) => { if (!e.target.closest?.('input, textarea'))
 $('game').addEventListener('pointerdown', ready);
 function startGame() {
   show('play');
+  userPaused = false; $('pause').textContent = '⏸';
+  requestAnimationFrame(applyDevice);
   howTo();
   frozen = document.activeElement === $('chatIn') ? 1 : 0;
   $('stage').classList.toggle('frozen', frozen > 0);
@@ -832,9 +834,49 @@ $('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatIn').valu
 
 function send(text) { if (!spec) create(text); else chatEdit(text); }
 
+// ---------- Pixelfork-style studio controls ----------
+let mode = 'build';
+for (const b of $('mode').querySelectorAll('button')) b.onclick = () => { mode = b.dataset.m; for (const x of $('mode').querySelectorAll('button')) x.classList.toggle('on', x === b); $('chatIn').placeholder = mode === 'plan' ? 'Plan with Spawn… ask questions or brainstorm changes (nothing changes until you Build)' : 'Ask Spawn… “make it night”, “enemies are dragons”, “turn it into a racer”'; };
+let userPaused = false;
+$('pause').onclick = () => { if (!game || game.waiting || game.S.over) return; userPaused = !userPaused; freeze(userPaused); $('pause').textContent = userPaused ? '▶' : '⏸'; };
+$('fs').onclick = () => $('stage').requestFullscreen?.();
+let device = 'desktop';
+function applyDevice() {
+  const pv = $('preview'), st = $('stage');
+  const H = pv.clientHeight - 70, W = pv.clientWidth - 28;
+  st.style.width = device === 'phone' ? `${Math.min(W, H * 9 / 16)}px` : device === 'tablet' ? `${Math.min(W, H * 3 / 4)}px` : '100%';
+}
+for (const b of $('devices').querySelectorAll('button')) b.onclick = () => { device = b.dataset.d; for (const x of $('devices').querySelectorAll('button')) x.classList.toggle('on', x === b); applyDevice(); };
+addEventListener('resize', applyDevice);
+$('mechBtn').onclick = () => {
+  if (!spec) return;
+  const open = $('mech').classList.toggle('hidden') === false;
+  if (!open) return;
+  const set = (id, v) => { $(id).value = v; $(id + 'V').textContent = v; };
+  set('mSpeed', spec.speed || 2); set('mGoal', spec.goal || 12); set('mLives', spec.lives || 3);
+};
+for (const id of ['mSpeed', 'mGoal', 'mLives']) $(id).oninput = () => ($(id + 'V').textContent = $(id).value);
+$('mApply').onclick = () => {
+  spec.speed = +$('mSpeed').value; spec.goal = +$('mGoal').value; spec.lives = +$('mLives').value;
+  $('mech').classList.add('hidden');
+  api('/api/save', { spec }).catch(() => {});
+  chatMsg('ai', `Mechanics updated: speed ${spec.speed}, goal ${spec.goal}, lives ${spec.lives}.`);
+  startGame();
+};
+
 // Chat → Gemini turns it into edits → F13 redraws, Gemini repaints, Lyria re-scores, the rules change, live.
 async function chatEdit(text) {
   chatMsg('me', text);
+  if (mode === 'plan') {
+    // Plan: discuss first. Gemini answers and proposes changes; nothing is applied.
+    const m = chatMsg('ai', '…');
+    try {
+      const r = await api('/api/edit', { spec, request: `PLAN MODE: do not change anything yet. Answer or brainstorm briefly, and suggest concrete changes the player could ask for. ${text}` });
+      const ideas = (r.edits || []).map((e) => e.type === 'redraw' ? `redraw the ${e.role} as ${e.name}` : e.type === 'set' ? `set ${e.key} to ${e.value}` : e.type === 'music' ? `new music: ${e.brief}` : e.type).slice(0, 4);
+      m.textContent = (r.reply || 'Here is a plan.') + (ideas.length ? `\n\nSuggested: ${ideas.join(' · ')}\nSwitch to Build to apply.` : '');
+    } catch (x) { m.textContent = '⚠ ' + x.message; }
+    return;
+  }
   const st = steps();
   const s1 = st.add('Planning the change (Gemini)');
   freeze(true);
@@ -935,7 +977,7 @@ $('newGame').onclick = () => { location.hash = ''; spec = null; game?.stop(); mu
 $('restart').onclick = () => spec && startGame();
 $('logo').onclick = () => $('newGame').click();
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) { music?.pause(); speaking?.pause(); } else playMusic(); };
-$('share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('🔗 Link copied — anyone can play your game'); } catch { toast(location.href, 5000); } };
+$('share').onclick = async () => { if (!spec) return; await api('/api/save', { spec }).catch(() => {}); const url = `${location.origin}/#g=${spec.id}`; try { await navigator.clipboard.writeText(url); toast('🌐 Published · link copied — anyone can play it'); } catch { toast(url, 5000); } chatMsg('ai', `Published! Share this link: ${url}`); };
 
 // One showcase per template, pre-generated so they open instantly.
 const FEATURED = [
