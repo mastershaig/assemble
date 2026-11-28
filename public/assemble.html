@@ -64,6 +64,34 @@
   .player .bar { display:flex; gap:8px; justify-content:flex-end; padding:10px; border-top:1px solid #ddd; }
   .player .bar .btn { background:#fff; color:#111; border-color:#ccc; }
   .note { font-size:12px; color:var(--muted); }
+  .page { cursor:zoom-in; }
+  .editbox { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:10px; margin:0 0 12px; }
+  .elog { display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; margin-bottom:6px; }
+  .elog:empty { display:none; }
+  .elog div { font-size:14px; padding:6px 10px; border-radius:10px; max-width:85%; }
+  .elog .me { align-self:flex-end; background:var(--accent); color:var(--accent-ink); }
+  .elog .ai { align-self:flex-start; background:var(--bg); }
+  .eform { display:flex; gap:8px; flex-wrap:wrap; }
+  .eform input { flex:1; min-width:220px; border:1px solid var(--line); border-radius:10px; padding:9px 12px; background:var(--bg); }
+  #emic.on { background:#c92a2a; color:#fff; border-color:#c92a2a; }
+  .partsbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 6px; }
+  .partsbar b { font-size:13px; margin-right:4px; }
+  .partsbar span { font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--paper); cursor:default; }
+  .partsbar span:hover, .partsbar span.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .partsbar code { font-size:11px; opacity:.7; margin-left:4px; }
+  .vparts { display:flex; flex-wrap:wrap; gap:5px; padding:0 16px 8px; background:#fff; }
+  .vparts span { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid #ddd; color:#999; background:#fff; }
+  .vparts span.built { color:#111; border-color:#bbb; }
+  .vparts span.now { background:#ffcc00; color:#111; border-color:#e0b400; font-weight:700; }
+  #stagewrap { overflow:hidden; touch-action:none; position:relative; }
+  #zwrap { transform-origin:0 0; }
+  .zoom { position:fixed; inset:0; z-index:20; background:#111e; display:flex; flex-direction:column; }
+  .zview { flex:1; overflow:hidden; position:relative; touch-action:none; cursor:grab; }
+  .zview:active { cursor:grabbing; }
+  .zcontent { position:absolute; left:0; top:0; transform-origin:0 0; background:#fff; box-shadow:0 10px 40px #0008; }
+  .zcontent svg { display:block; width:100%; height:100%; }
+  .zbar { display:flex; gap:8px; align-items:center; padding:10px 14px; background:#1b1b1b; flex-wrap:wrap; }
+  .zbar .btn { background:#2a2a2a; color:#fff; border-color:#444; }
   .stagewrap { perspective:1100px; background:#fff; padding:10px 10px 0; }
   .stage3d { transform-style:preserve-3d; transition:transform .25s ease-out; }
   #stage3 { width:100%; height:min(58vh, 520px); cursor:grab; }
@@ -102,6 +130,8 @@
     <div class="or">or describe it (F13 Espresso draws it part by part)</div>
     <form class="ask" id="ask"><label class="sr" for="desc">Describe the furniture</label><input id="desc" maxlength="300" placeholder="A bookshelf with two side panels, three shelves, a back panel and a top"><button class="pri">Make the manual</button></form>
     <div class="chips" id="chips"></div>
+    <div class="or">or try something absurd: F13 draws it, Assemble writes the manual with a straight face</div>
+    <div class="chips" id="absurd"></div>
     <div class="three">
       <div><b>Parts and hardware</b>Every piece becomes its own vector drawing, with counts, screws, dowels and the tools you need.</div>
       <div><b>Steps that make sense</b>Gemini plans a real assembly order. Each step shows what's built so far and the next part arriving with an arrow.</div>
@@ -117,13 +147,20 @@
       <div class="acts"><button class="pri" id="play">▶ Watch the video</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn" id="new">✨ New</button></div>
     </div>
     <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Gemini manual-style line art → vector parts</figcaption></figure></div>
+    <div class="editbox">
+      <div class="elog" id="elog" aria-live="polite"></div>
+      <form class="eform" id="eform"><label class="sr" for="ein">Change the manual</label><input id="ein" maxlength="400" placeholder="Change it: “merge steps 2 and 3”, “use 8 screws”, “call it SNÖFLINGA”, “make the legs metal”…" autocomplete="off"><button class="btn" type="button" id="emic" title="Hold to speak (Gradium)">🎙</button><button class="pri">Change</button><button class="btn" type="button" id="regen" title="Make a different version">↻ Regenerate</button></form>
+    </div>
+    <div class="partsbar" id="partsbar"></div>
+    <p class="note" style="margin:0 0 10px">Click any page to zoom. Hover a part name to highlight it on every page.</p>
     <div class="pages" id="pages"></div>
   </section>
 </main>
 <div class="player hidden" id="player" role="dialog" aria-label="Assembly video">
   <div class="box">
-    <div class="stagewrap"><div id="stage" class="stage3d"></div><div id="stage3" class="hidden" aria-label="3D model, drag to rotate"></div></div>
+    <div class="stagewrap" id="stagewrap"><div id="zwrap"><div id="stage" class="stage3d"></div></div><div id="stage3" class="hidden" aria-label="3D model, drag to rotate"></div></div>
     <div class="caption" aria-live="polite"><b id="capStep"></b><span id="capText"></span></div>
+    <div class="vparts" id="vparts" aria-label="Named parts"></div>
     <div class="timeline"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><div class="marks" id="marks"></div></div>
     <div class="bar">
       <button class="btn" id="prev" title="Previous step (←)">⏮</button>
@@ -133,10 +170,14 @@
       <span style="margin-left:auto"></span>
       <button class="btn" id="speed" title="Speed">1×</button>
       <button class="btn" id="tilt3d" title="True 3D model (drag to orbit 360°)" aria-pressed="false">3D</button><button class="btn hidden" id="spin" title="Auto-rotate 360°" aria-pressed="true">⟳ 360°</button>
-      <button class="btn" id="voice" title="Voice narration" aria-pressed="false">🔇</button>
+      <button class="btn" id="labels" title="Show the named parts" aria-pressed="true">🏷 Parts</button><button class="btn" id="voice" title="Voice narration" aria-pressed="false">🔇</button>
       <button class="btn" id="close">Close</button>
     </div>
   </div>
+</div>
+<div class="zoom hidden" id="zoom" role="dialog" aria-label="Page zoom">
+  <div class="zview" id="zview"><div class="zcontent" id="zcontent"></div></div>
+  <div class="zbar"><button class="btn" id="zprev" title="Previous page">←</button><button class="btn" id="zout" title="Zoom out">−</button><button class="btn" id="zreset" title="Fit">Fit</button><button class="btn" id="zin" title="Zoom in">+</button><button class="btn" id="znext" title="Next page">→</button><span class="note" style="color:#ddd !important">scroll or pinch to zoom · drag to move · double-click to zoom</span><button class="btn" id="zclose" style="margin-left:auto">Close</button></div>
 </div>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }

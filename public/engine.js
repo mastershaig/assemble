@@ -49,12 +49,13 @@ export async function f13Groups(plan, step, { style = 'technical patent-style li
     const ring = simplify(trace(mask, r.bw, r.bh), 1.2, 120);
     if (ring.length < 3) continue;
     groups[r.g].polys.push(ring.map(([x, y]) => [(r.mx + x + 0.5) * k, (r.my + y + 0.5) * k]));
-    groups[r.g].solid.push(r.px.length * k * k < 6);
+    // Only compact specks are filled; thin parts (legs, rails, edges) keep an outline so line weight stays even.
+    groups[r.g].solid.push(r.bw * k < 2.2 && r.bh * k < 2.2);
   }
   A.groups.forEach((g, i) => { const r = g.regions.sort((a, b) => b.px.length - a.px.length)[0]; const p = deepest(r, W, H, lab); groups[i].ax = p.x * k; groups[i].ay = p.y * k; });
   // Draw order: biggest first (white fills hide lines behind smaller parts on top).
   const order = [...A.regions].sort((a, b) => b.px.length - a.px.length).map((r) => r.g).filter((g, i, a) => a.indexOf(g) === i);
-  s3.done(`${groups.length} numbered parts`);
+  s3.done(`${groups.length} vector parts`);
   return order.map((i) => groups[i]).filter((g) => g.polys.length);
 }
 

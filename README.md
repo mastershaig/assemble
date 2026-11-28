@@ -22,7 +22,13 @@ parts ──► Gemini: assembly order, inventory counts, hardware (type, size, 
 
 **Furniture knowledge base.** `lib/furniture-kb.json` describes how 14 furniture types are really assembled (pieces, hardware, tools, step pattern, safety notes); five entries are verified against IKEA's printed manuals (LACK, MARIUS, KALLAX, BILLY, BEKVÄM). The photo is first matched to a type, and the plan follows that type's pattern. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs, including an out-of-sample product.
 
-**Video explainer with a true 3D view.** ▶ Watch the video plays the steps with captions (and optional Gradium narration); pause, step back and forth, scrub, change speed. The 3D button asks Gemini to rebuild the piece from boxes and cylinders in centimetres, and three.js plays the same assembly in 3D: drag to orbit 360°, or let it auto-rotate.
+**Edit by chat or voice.** Type or hold 🎙 and say a change ("merge steps 2 and 3", "use 8 screws", "call it SNÖFLINGA", "make the legs metal"): Gemini turns it into edits on the manual, or a new F13 drawing when the object itself changes. ↻ Regenerate makes a different version.
+
+**F13's parts on screen.** The parts bar lists F13's `data-part` names; hovering one highlights that part in blue on every page. Pages open in a zoom viewer (scroll or pinch, drag, double-click). In the video, the parts arriving in each step carry their F13 names.
+
+**Assemble anything.** Absurd prompts (a time machine, a throne for a cat, a rocket for hamsters) get a straight-faced manual with a Swedish name.
+
+**Video explainer with a true 3D view.** ▶ Watch the video builds the piece from scratch, step by step, with captions (and optional Gradium narration); pause, step back and forth, scrub, change speed. The 3D button asks Gemini to rebuild the piece from boxes and cylinders in centimetres, and three.js plays the same assembly in 3D: drag to orbit 360°, or let it auto-rotate.
 
 The parts engine (`public/engine.js`) is shared with **FIG.1**, which turns the same parts into numbered patent figures with an exploded view, DXF export and a visual prior-art check (`/fig1`, described below).
 

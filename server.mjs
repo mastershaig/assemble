@@ -248,12 +248,16 @@ http.createServer(async (req, res) => {
       }
       if (what === 'assembly') {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad assembly' });
-        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null).catch((e) => ({ error: e.message })));
+        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null, Number.isInteger(j.variant) ? Math.min(99, Math.max(0, j.variant)) : 0).catch((e) => ({ error: e.message })));
       }
       if (what === 'model3d') {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad model request' });
         const img = typeof j.image === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(j.image) && j.image.length < 3_500_000 ? j.image : null;
         return json(200, await patent.model3d(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null, img).catch((e) => ({ error: e.message })));
+      }
+      if (what === 'edit') {
+        if (!j.manual || typeof j.manual !== 'object' || !str(j.request, 500) || JSON.stringify(j.manual).length > 20000) return json(400, { error: 'bad edit' });
+        return json(200, await patent.editManual(j.manual, j.request).catch((e) => ({ error: e.message })));
       }
       if (what === 'locate') {
         if (!str(j.image, 3_500_000) || !Array.isArray(j.parts)) return json(400, { error: 'bad locate' });
