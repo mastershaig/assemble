@@ -34,7 +34,7 @@ export async function f13Groups(plan, step, { style = 'technical patent-style li
   const s2 = step('F13 Espresso draws each part as a separate named vector shape');
   const d = await api('/api/generate', { prompt: `${plan.object}: ${plan.parts.join(', ')}; ${style}, each part a separate named shape, no text, no background`, subject: plan.object });
   s2.done();
-  const s3 = step('Tracing the parts into black patent line art');
+  const s3 = step('Tracing each part into clean black line art');
   let A = await analyse(d.svg, { wMm: FIGBOX.w, hMm: FIGBOX.h, res: RES });
   if (A.groups.length < 3) {
     const d2 = await api('/api/generate', { prompt: `${plan.object}, exploded technical drawing showing separately: ${plan.parts.join(', ')}. Flat vector, each part its own named shape, no text`, subject: plan.object });

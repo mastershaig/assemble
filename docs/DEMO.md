@@ -1,27 +1,27 @@
-# FIG.1: demo, video and pitch
+# Assemble: demo, video and pitch
 
-**One line:** upload a photo of your invention (or describe it) and get numbered patent figures as real vectors, a live exploded view, CAD (DXF), and the closest existing patents with their drawings compared to yours.
+**One line:** take a photo of any piece of furniture and get a wordless, IKEA-style assembly manual with an animated build, in about 30 seconds.
 
-Before recording: open http://localhost:5173 and run each sample once (📷 Stapler, 📷 Corkscrew, 📷 Garlic press, and the "Snap mousetrap" description) so every step is cached and instant.
+Before recording: open http://localhost:5173 and run 📷 Side table, ✏️ Stool sketch and the "Bookshelf" description once each so everything is cached.
 
-## 2-minute video (submission)
+## 2-minute video
 
-1. **Problem (15 s).** "Patent drawings follow strict rules and cost inventors hundreds of dollars, and you still don't know if your idea is already patented."
-2. **Photo in (20 s).** Drop the stapler photo. Show the checklist: Gemini reads the photo, redraws it as patent line art, locates the parts, and each part is vectorised separately.
-3. **Figures (20 s).** Your photo → line art → FIG. 1 sheet with numerals 10–22 in clean columns, inside US sheet margins. "Every part is its own vector."
-4. **Exploded view (15 s).** Drag the slider (or ▶ Animate): parts lift apart along dash-dot alignment lines. FIG. 2 is ready.
-5. **Prior art (25 s).** Scroll the panel: real Google Patents results with their own drawings, e.g. US 6,244,491 "Hand held stapler", 85% similar, with shared and different features. Type a new search ("stapler anvil") to show it searches all patents.
-6. **Export (10 s).** ⬇ CAD (DXF), open it in any CAD viewer to show one layer per part, then 🖨 Print / PDF.
-7. **F13 from words (10 s).** Click "Snap mousetrap": F13 Espresso draws it from the description as named parts, with the same figures and exploded view.
-8. **Close (5 s).** "F13 draws the parts, Gemini sees and writes, Tavily searches every patent. FIG. 1 in a minute."
+1. **Problem (15 s).** Show a bad photocopied manual. "Small furniture brands ship products with instructions like this, and every text manual must be translated."
+2. **Photo in (20 s).** Drop the side table photo. Checklist: Gemini reads it, redraws it as manual line art, finds every part, each part becomes a vector drawing, Gemini plans the assembly.
+3. **The manual (30 s).** Scroll the pages: NATTBORD cover with people and tools, inventory with counts and hardware (dowels, screws, bolts), steps 1–4 with arrows (top comes down, four legs come in, the drawer slides in), finished page.
+4. **▶ Play (20 s).** The assembly animates step by step.
+5. **Words in (15 s).** Click "Bookshelf": F13 Espresso draws it part by part and the manual (BOKSUND) appears.
+6. **Sketch in (10 s).** The stool sketch becomes a 5-step manual.
+7. **Same engine, patents (5 s).** Flash /fig1: the same parts become numbered patent figures with an exploded view and prior art.
+8. **Close (5 s).** "Wordless manuals for any product, from one photo."
 
-## 5-minute finalist pitch
+## 5-minute pitch
 
-1. **Story (45 s).** A solo inventor with a prototype and a phone. Drawings cost $75–150 per page; a missed prior-art patent costs much more.
-2. **Live demo (2 min).** The judges' own object: take a photo of something on the table, run it, export the DXF.
-3. **Why it's different (45 s).** Parts, not pixels: every part is a vector group (from F13's named parts or from Gemini's part boxes), which makes numerals, the exploded view and CAD layers possible. Prior art is checked visually against real patent drawings.
-4. **Who pays (30 s).** Solo inventors and startups before they hire an attorney; patent illustrators as a first-draft tool; IP firms for quick prior-art screening.
-5. **Next (30 s).** More views per invention (front, side, section), claim-aware numbering, EPO and PCT sheet formats, STEP export.
+1. **Story (45 s).** Flat-pack and DIY sellers, makers, small brands: manuals are slow, expensive and need translation.
+2. **Live demo (2 min).** Photograph a chair or table in the room and build its manual live.
+3. **Why it works (45 s).** Parts, not pixels: every part is its own vector (from F13's named parts or Gemini's part boxes), so we can count it, order it, move it on an arrow and animate it.
+4. **Who pays (30 s).** Marketplace sellers, furniture brands, manufacturers shipping to many countries, and patent drafters (FIG.1 on the same engine).
+5. **Next (30 s).** Multiple views per step, exact hardware positions from CAD, QR code on the box linking to the animated version.
 
 ## Submission checklist
 

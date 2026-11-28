@@ -1,4 +1,50 @@
-# FIG.1: photo in, patent figures out
+# Assemble: photo in, assembly manual out
+
+**Big Berlin Hack · F13 track.** Upload a photo or sketch of a piece of furniture, or describe it in words. Assemble splits it into separate vector parts, works out the order they go together, and draws a **wordless IKEA-style manual**: a cover, a parts inventory with counts and hardware (screws, dowels, bolts), numbered steps where the next part arrives with an arrow while the rest of the piece is shown faintly, a finished page, and an **animated assembly**. Print it as PDF.
+
+Tested end to end on real images in `public/samples/` (public domain / CC0): a modern side table photo, an antique bookcase photo, and two line sketches (stool, Windsor chair), plus text descriptions (bookshelf, bedside table, bar stool…).
+
+## Why it matters
+
+Small furniture and DIY brands, flat-pack sellers on marketplaces and makers ship products with poor or no instructions; good manuals take technical illustrators days, and every text-based manual has to be translated for every market. Wordless manuals avoid translation entirely, which is why IKEA uses them.
+
+## How it works
+
+```
+photo / sketch ──► Gemini vision: object + parts ─┐
+               ──► Gemini image: manual-style line art (same view) ─┴─► Gemini vision: where each part is
+                                                                       ─► every pixel → its part → ImageTracer vectors per part
+words ──► Gemini: parts ──► F13 Espresso: SVG with a name on every part ──► per-part outlines
+parts ──► Gemini: assembly order, inventory counts, hardware (type, size, count), tools, people
+      ──► pages: cover · inventory + hardware · step N = built parts (grey) + next parts (black) flying in on arrows · done
+      ──► ▶ Play: the same steps animated
+```
+
+The parts engine (`public/engine.js`) is shared with **FIG.1**, which turns the same parts into numbered patent figures with an exploded view, DXF export and a visual prior-art check (`/fig1`, described below).
+
+## Partner technologies
+
+| Partner | What it does | Code |
+|---|---|---|
+| **F13 Espresso** | Draws furniture (and inventions) from words as SVG with named parts: the part structure behind steps, inventory and exploded views | `server.mjs` (`callF13`), `public/engine.js`, `public/diagram.js` |
+| **Google Gemini** | Reads photos, redraws them as clean line art, locates parts, plans assembly order and hardware; in FIG.1 also compares patent drawings and writes the figure text | `lib/patent.mjs` |
+| **Tavily** | Prior-art search across Google Patents (FIG.1) | `lib/patent.mjs` |
+| **Gradium** | Voice in Touch Diagrams (same repo) | `lib/gradium.mjs` |
+| **Aikido** | Security scanning; findings fixed (sanitised SVG parsing, CSP with script hashes, restricted image proxy, request limits) | `server.mjs` |
+
+## Run it
+
+```
+cp .env.example .env      # fill in the keys you have
+node --env-file=.env server.mjs
+open http://localhost:5173          # Assemble   ·  /fig1 patent figures  ·  /touch tactile diagrams  ·  /studio game studio
+```
+
+Answers from F13, Gemini and Tavily are cached under `cache/`; a sample that ran once replays instantly. Add `--import ./lib/doh.mjs` on networks with broken system DNS.
+
+---
+
+# FIG.1: photo in, patent figures out (same engine)
 
 **Big Berlin Hack · F13 track.** Upload a photo or sketch of an invention, or just describe it in words. FIG.1 makes **patent figures as real vectors**: black-line drawings within US patent sheet margins, every part numbered 10, 12, 14… with lead lines, a **live exploded view**, **CAD export (DXF, one layer per part)**, and a **visual prior-art check across all patents** on Google Patents.
 
