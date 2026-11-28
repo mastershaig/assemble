@@ -38,16 +38,18 @@ export class Relief {
  * shape: THREE.Shape (SVG coords). relief: shared Relief. scale: overall drawing size (for roundness).
  * Returns a BufferGeometry with front+back pillow surfaces; uv = raw SVG coords (for photo projection).
  */
-export function inflateShape(shape, relief, scale, puff = 0.11) {
-  const { shape: outer, holes } = shape.extractPoints(16);
+export function inflateShape(shape, relief, scale, puff = 0.11, detail = 18) {
+  const { shape: outer, holes } = shape.extractPoints(detail >= 14 ? 12 : 5);
   if (outer.length < 3) return null;
   const rings = [outer, ...holes];
   const bb = new THREE.Box2().setFromPoints(outer);
   const size = bb.getSize(new THREE.Vector2());
   const span = Math.max(size.x, size.y);
   if (span <= 0) return null;
-  // Interior samples on a grid, plus the outline itself.
-  const step = Math.max(span / 22, scale / 220); // finer interior mesh → smoother shading
+  // Interior samples on a grid, plus the outline itself. Tiny details get no interior (they stay flat decals);
+  // bigger shapes get a mesh fine enough for smooth shading, with a cap so complex drawings stay fast.
+  const tiny = span < scale * (detail >= 14 ? 0.035 : 0.08);
+  const step = tiny ? Infinity : Math.max(span / detail, scale / (detail * 9));
   const pts = [];
   for (const r of rings) for (const p of r) pts.push([p.x, p.y]);
   const nb = pts.length;
@@ -65,12 +67,10 @@ export function inflateShape(shape, relief, scale, puff = 0.11) {
   }
   if (!tris.length) return null;
   // Height: rounded profile from distance to the outline, sitting on the relief beneath.
-  const dist = pts.map(([x, y], i) => {
-    if (i < nb) return 0;
-    let d = Infinity;
-    for (const r of rings) for (let k = 0; k < r.length; k++) d = Math.min(d, segDist(x, y, r[k], r[(k + 1) % r.length]));
-    return d;
-  });
+  // Long outlines are subsampled for the distance test (accurate enough, far cheaper).
+  const thin = rings.map((r) => { const k = Math.max(1, Math.ceil(r.length / 90)); return r.filter((_, i) => i % k === 0); });
+  const edgeDist = (x, y) => { let d = Infinity; for (const r of thin) for (let k = 0; k < r.length; k++) d = Math.min(d, segDist(x, y, r[k], r[(k + 1) % r.length])); return d; };
+  const dist = pts.map(([x, y], i) => (i < nb ? 0 : edgeDist(x, y)));
   const dmax = Math.max(...dist) || 1;
   const H = Math.min(dmax * 1.1, scale * puff);
   const base = pts.map(([x, y]) => relief.at(x, y));
@@ -82,8 +82,7 @@ export function inflateShape(shape, relief, scale, puff = 0.11) {
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const x = r.box.min.x + i * r.sx, y = r.box.min.y + j * r.sy;
     if (!inside(x, y, outer) || holes.some((h) => inside(x, y, h))) continue;
-    let d = Infinity;
-    for (const ring of rings) for (let k = 0; k < ring.length; k++) d = Math.min(d, segDist(x, y, ring[k], ring[(k + 1) % ring.length]));
+    const d = edgeDist(x, y);
     const zz = r.h[j * n + i] * 0.98 + H * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, d / dmax)) ** 2));
     if (zz > r.h[j * n + i]) r.h[j * n + i] = zz;
   }

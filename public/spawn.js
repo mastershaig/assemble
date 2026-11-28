@@ -187,6 +187,7 @@ async function assemble(st) {
     await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 8000))]);
   } finally { clearInterval(tick); }
   $('bStatus').textContent = `Drawn, extruded to 3D and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+  if (spec.genre === 'custom') await playtest(st);
   chatMsg('ai', `Your game is live! Photoreal skins pop in as F13 finishes them. Ask me to change anything.`);
   suggestions();
   setTimeout(startGame, 700);
@@ -203,8 +204,46 @@ async function loadCustom(st) {
     s?.done();
   } catch (e) { s?.fail(e.message); throw e; }
 }
+// Automated playtest: run the coded game hidden behind the build screen with simulated input, capture
+// screenshots and errors, let Gemini vision judge them, and let the coder fix what it finds (up to 2 rounds).
+let testing = null;
+async function playtest(st) {
+  for (let round = 1; round <= 2; round++) {
+    const s = st.add(round === 1 ? 'Playtesting the game (Gemini vision)' : 'Playtesting again after the fix');
+    const errors = [], shots = [];
+    const wasMuted = muted; muted = true;
+    testing = errors;
+    try {
+      requestAnimationFrame(resize);
+      game?.stop();
+      game = newGame();
+      game.waiting = false; game.pause(false);
+      const snap = () => new Promise((ok) => { snapNext = (img) => { shots.push(img); ok(); }; });
+      const codes = ['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp'];
+      for (let t = 0; t < 12; t++) {
+        input.pressed = true;
+        pointer.ndc.set(Math.random() * 1.2 - 0.6, Math.random() * 0.8 - 0.2); pointer.down = t % 2 === 0;
+        if (pointer.down) game.click?.(pointer.ndc);
+        const code = codes[t % codes.length]; keys.add(code); setTimeout(() => keys.delete(code), 200);
+        await new Promise((r) => setTimeout(r, 260));
+        if (t === 4 || t === 11) await snap();
+      }
+      pointer.down = false;
+      game.stop();
+      const r = await api('/api/playtest', { id: spec.id, shots, errors });
+      if (r.ok) { s.done('passed'); break; }
+      s.fail(`${r.problems.length} issue${r.problems.length === 1 ? '' : 's'} → fixed`);
+      chatMsg('ai', `Playtest found: ${r.problems.join('; ')}. I fixed the code.`);
+      const m = await import(`/gen/${spec.id}.js?v=${Date.now()}`);
+      GENRES.custom = (G) => m.default(G, THREE);
+    } catch (e) { s.fail(e.message); break; }
+    finally { testing = null; muted = wasMuted; }
+  }
+}
+
 // Pixelfork-style "Fix with AI": a crash in generated code goes back to Gemini, then the game reloads.
 async function codeError(err) {
+  if (testing) { if (testing.length < 5) testing.push(String(err?.message || err)); return; } // collected by the playtest
   if (!spec || spec.genre !== 'custom' || codeError.busy) return;
   codeError.busy = true;
   game?.stop();
@@ -233,7 +272,7 @@ async function paint(role, prompt, card) {
     if (!d.photo || spec?.[role]?.prompt !== prompt) return;
     await apply(role, d, card);
     // Characters become solid 3D: F13 also draws a front view, and the two silhouettes carve a visual hull.
-    if (role === 'hero' || role === 'enemy') solidify(role, prompt, d.photo, card).catch(() => {});
+    // (Two-view visual hulls looked blocky at affordable resolutions, so characters keep the crisp rigged model.)
   }).catch(() => {});
 }
 
@@ -263,7 +302,8 @@ async function apply(role, d, card) {
     tpl.scene = tex;
     game?.setBackdrop(tex);
   } else {
-    tpl[role] = buildModel(d.svg, HEIGHT[role], { photo });
+    // Heroes and enemies get full detail; scenery, pickups and projectiles are drawn many times, so they stay light.
+    tpl[role] = buildModel(d.svg, HEIGHT[role], { photo, detail: role === 'hero' || role === 'enemy' ? 18 : 6 });
     game?.swap(role);
   }
   if (card) {
@@ -276,8 +316,9 @@ async function apply(role, d, card) {
 }
 
 // ---------- 3D engine ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, preserveDrawingBuffer: true }); // keeps the frame readable for library thumbnails
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const basePixelRatio = Math.min(devicePixelRatio, 1.5);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -294,6 +335,8 @@ function resize() {
 new ResizeObserver(resize).observe($('stage'));
 
 let game = null;
+let snapNext = null; // one-shot: grab the next rendered frame (no preserveDrawingBuffer cost)
+function grabFrame(w = 480) { const c = $('game'), k = document.createElement('canvas'); k.width = w; k.height = Math.round(w * c.height / c.width); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', 0.75); }
 const input = { held: false, pressed: false };
 const press = () => { input.held = true; input.pressed = true; };
 addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code) && !e.target.closest?.('input')) { e.preventDefault(); if (!e.repeat) press(); } });
@@ -336,6 +379,7 @@ function groundTexture(color) {
 
 function newGame() {
   game?.stop();
+  renderer.setPixelRatio(basePixelRatio); renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   const W = { sky: spec.sky || { top: '#3b5bdb', bottom: '#a5d8ff' }, ground: spec.ground || '#5c940d', accent: spec.accent || '#ffd43b', mood: spec.mood, fly: spec.genre === 'flyer' };
   const floorY = W.fly ? -4 : 0;
@@ -353,14 +397,14 @@ function newGame() {
   const sun = new THREE.DirectionalLight(dark ? '#cdd8ff' : '#fff4e0', dark ? 1.6 : 2.6);
   sun.position.set(-6, 14, 10); sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 14, bottom: -8, near: 1, far: 50 });
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005;
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight('#ffffff', dark ? 2.2 : 1.6); rim.position.set(6, 6, -12); scene.add(rim);
   const accentRim = new THREE.DirectionalLight(W.accent, 0.8); accentRim.position.set(-10, 3, -8); scene.add(accentRim);
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2($('stage').clientWidth || innerWidth, $('stage').clientHeight || innerHeight), dark ? 0.8 : 0.4, 0.6, dark ? 0.6 : 0.85));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(($('stage').clientWidth || innerWidth) / 2, ($('stage').clientHeight || innerHeight) / 2), dark ? 0.8 : 0.4, 0.6, dark ? 0.6 : 0.85));
   composer.addPass(new OutputPass());
   resize();
 
@@ -400,7 +444,7 @@ function newGame() {
   const add = (role, x, y, z = 0) => {
     const inst = instance(tpl[role], gaitFor(role));
     inst.object.position.set(x, y, z);
-    inst.object.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    inst.object.traverse((o) => { if (o.isMesh) o.castShadow = role === 'hero' || role === 'enemy'; });
     scene.add(inst.object);
     const e = { role, inst, x, y, z, vy: 0, alive: true, w: tpl[role].width, h: tpl[role].height, seed: Math.random() * 6, ph: Math.random() * 6, last: new THREE.Vector3(x, y, z), born: role === 'enemy' ? 0 : 1 };
     ents.push(e);
@@ -557,9 +601,20 @@ function newGame() {
 
   const clock = new THREE.Clock();
   let raf = 0;
+  // Adaptive quality: if this machine can't hold ~45 fps, step down resolution, then glow, then shadows.
+  let ema = 1 / 60, tier = 0, judgeAt = 2.5;
+  const degrade = () => {
+    tier++;
+    if (tier === 1) { renderer.setPixelRatio(1); resize(); }
+    else if (tier === 2) { composer.passes[1].enabled = false; }
+    else if (tier === 3) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); }); }
+    else if (tier === 4) { renderer.setPixelRatio(0.75); resize(); }
+  };
   const loop = () => {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.033, clock.getDelta());
+    const raw = clock.getDelta();
+    const dt = Math.min(0.033, raw);
+    if (!S.paused && raw < 0.5) { ema += (raw - ema) * 0.05; if (S.t > judgeAt && ema > 1 / 45 && tier < 4) { degrade(); judgeAt = S.t + 1.5; } }
     if (!S.paused && !S.over) step(dt);
     if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed) * (mod?.stride ? mod.stride() : 1);
     const live = !S.paused && !S.over;
@@ -591,11 +646,12 @@ function newGame() {
     }
     const sh = S.shake > 0 ? (S.shake -= dt) * 0.6 : 0;
     S.shakeY = (Math.random() - 0.5) * sh;
-    if (mod) { try { mod.camera?.(dt); } catch (e) { S.paused = true; codeError(e); } composer.render(); return; }
+    if (mod) { try { mod.camera?.(dt); } catch (e) { S.paused = true; codeError(e); } composer.render(); if (snapNext) { const f = snapNext; snapNext = null; f(grabFrame()); } return; }
     const fy = (hero.y - (W.fly ? 4 : 0)) * 0.25;
     camera.position.set(1.5 + (Math.random() - 0.5) * sh, 3.8 + fy + (Math.random() - 0.5) * sh, 15);
     camera.lookAt(1.5, 2.4 + fy * 1.2, 0);
     composer.render();
+    if (snapNext) { const f = snapNext; snapNext = null; f(grabFrame()); }
   };
 
   function step(dt) {
@@ -759,6 +815,7 @@ function newGame() {
     if (mod) hint(mod.hint || '');
   }
 
+  window.__dbg = { renderer, composer, scene, camera, ents }; // performance diagnostics from the console
   loop();
   const ctl = {
     click: (ndc) => mod?.click?.(ndc),
@@ -854,7 +911,7 @@ function ready() {
   game.waiting = false;
   // Grab a screenshot for the game library a few seconds in.
   const sid = spec.id;
-  setTimeout(() => { try { if (spec?.id !== sid) return; const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * $('game').height / $('game').width); c.getContext('2d').drawImage($('game'), 0, 0, c.width, c.height); api('/api/thumb', { id: sid, img: c.toDataURL('image/jpeg', 0.78) }).catch(() => {}); } catch {} }, 3500);
+  setTimeout(() => { if (spec?.id === sid) snapNext = (img) => api('/api/thumb', { id: sid, img }).catch(() => {}); }, 3500);
   game.pause(frozen > 0);
   $('how').classList.add('fade');
   say(spec.intro);

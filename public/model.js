@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { Relief, inflateShape } from './inflate.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const MOTIONS = [
   ['spin', /\b(wheel|tire|tyre|propeller|rotor|fan|gear|cog|turbine)s?\b/i],
@@ -33,7 +34,7 @@ function nameUp(node, root) {
  * photo: optional THREE.Texture of Espresso's photo, which sits exactly in the drawing's viewBox frame:
  * it is projected onto the front of every part, so the shape stays vector (and animated) while the skin is real.
  */
-export function buildModel(svgText, height, { thickness = 0.14, photo = null, inflate = true } = {}) {
+export function buildModel(svgText, height, { thickness = 0.14, photo = null, inflate = true, detail = 18 } = {}) {
   const data = new SVGLoader().parse(svgText);
   const root = data.xml;
   const all = new THREE.Box2();
@@ -64,7 +65,7 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
   });
   const total = data.paths.length;
   // Rounded 3D volume: every filled shape is inflated and stacked on what lies beneath it.
-  const relief = inflate ? new Relief(all, 128) : null;
+  const relief = inflate ? new Relief(all, 96) : null;
   const span = Math.max(size.x, size.y);
   const parts = [];
   const mat = (color, opacity) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
@@ -97,11 +98,13 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
   };
+  // Performance: every part is collected and merged into ONE skinned mesh per character (one draw call),
+  // with per-vertex colours for flat vector paths and the photo skin shared by all.
+  const pending = [];
   const addSkinned = (geo, material, bi, pivot, reach) => {
     skinGeo(geo, bi, pivot, reach);
-    const m = new THREE.SkinnedMesh(geo, material);
-    m.castShadow = true; m.frustumCulled = false;
-    inner.add(m); skinned.push(m);
+    if (Array.isArray(material)) { const m = new THREE.SkinnedMesh(geo, material); m.castShadow = true; m.frustumCulled = false; inner.add(m); skinned.push(m); return; }
+    pending.push({ geo, material });
   };
   for (const g of groups.values()) {
     const named = !g.name.startsWith('_');
@@ -125,7 +128,7 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
       if (st.fill && st.fill !== 'none' && relief) {
         for (const shape of SVGLoader.createShapes(path)) {
           // With a photo skin, a gentle relief keeps the photo crisp; flat-colour vectors get fuller volume.
-          const geo = inflateShape(shape, relief, span, skin ? 0.045 : 0.1);
+          const geo = inflateShape(shape, relief, span, skin ? 0.045 : 0.1, detail);
           if (!geo) continue;
           addSkinned(geo, skin || mat(path.color, st.fillOpacity ?? 1), bi, pivot, reach);
         }
@@ -155,6 +158,25 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
       holder.userData.rootX = bc.x;
       parts.push({ name: g.name, motion });
     }
+  }
+  if (pending.length) {
+    const flat = pending.map(({ geo, material }) => {
+      let g = geo.index ? geo.toNonIndexed() : geo;
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      const n = g.attributes.position.count, col = new Float32Array(n * 3);
+      const c = skin && material === skin ? new THREE.Color(1, 1, 1) : (material.color || new THREE.Color(1, 1, 1));
+      for (let k = 0; k < n; k++) col.set([c.r, c.g, c.b], k * 3);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      for (const key of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight'].includes(key)) g.deleteAttribute(key);
+      return g;
+    });
+    const merged = mergeGeometries(flat, false);
+    const mat = skin ? skin : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide });
+    if (skin) mat.vertexColors = true; // strokes keep their colour; photo-skinned fills are white × photo
+    const m = new THREE.SkinnedMesh(merged, mat);
+    m.castShadow = true; m.frustumCulled = false;
+    inner.add(m); skinned.push(m);
   }
   const skeleton = new THREE.Skeleton(bones);
   object.updateMatrixWorld(true);

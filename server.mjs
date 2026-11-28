@@ -243,6 +243,16 @@ http.createServer(async (req, res) => {
         return json(200, { ok: true, bytes: n });
       } catch (e) { return json(502, { error: e.message }); }
     }
+    if (req.method === 'POST' && req.url === '/api/playtest') {
+      const { id, shots, errors } = JSON.parse(await readBody());
+      const spec = await loadSpec(id).catch(() => null);
+      if (!spec || !Array.isArray(shots) || !shots.every((x) => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,') && x.length < 700_000)) return json(400, { error: 'bad playtest' });
+      try {
+        const r = await coder.review(spec, shots, (errors || []).map(String).slice(0, 5));
+        if (!r.ok) await coder.fix(spec, `Not a crash: an automated playtest (screenshots reviewed by a QA tester) found these problems, fix them all: ${r.problems.join('; ')}`);
+        return json(200, { ...r, fixed: !r.ok });
+      } catch (e) { return json(502, { error: e.message }); }
+    }
     if (req.method === 'GET' && req.url.startsWith('/gen/')) {
       const id = req.url.slice(5).split('?')[0].replace(/\.js$/, '');
       const code = await coder.file(id);
