@@ -1,9 +1,9 @@
 // Dive/Shatter server: static files + /api/generate proxy to F13 Espresso.
 // Env (.env): F13_API_KEY, F13_API_URL (chat/completions endpoint), F13_MODEL, PORT, NO_CACHE
 import http from 'node:http';
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
+import { access, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { MOCKS, MOCK_CHAIN } from './mocks.mjs';
 import * as gradium from './lib/gradium.mjs';
 import * as tavily from './lib/tavily.mjs';
@@ -28,7 +28,7 @@ function securityHeaders(html) {
   return {
     'Content-Security-Policy': [
       "default-src 'self'",
-      `script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com ${hashes.join(' ')}`,
+      `script-src 'self' ${CDN_SCRIPTS.join(' ')} ${hashes.join(' ')}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src https://fonts.gstatic.com",
       "img-src 'self' data: blob:",
@@ -41,9 +41,46 @@ function securityHeaders(html) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
   };
 }
+// Only the exact CDN packages the pages load (not all of jsDelivr), so the CSP cannot be bypassed via other packages.
+const CDN_SCRIPTS = [
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/', 'https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/',
+  'https://cdn.jsdelivr.net/npm/matter-js@0.19.0/', 'https://cdn.jsdelivr.net/npm/poly-decomp@0.3.0/',
+  'https://cdn.jsdelivr.net/npm/d3-delaunay@6.0.4/', 'https://cdn.jsdelivr.net/npm/delaunator@5.0.0/', 'https://cdn.jsdelivr.net/npm/robust-predicates@3.0.0/',
+  'https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/',
+];
+// Non-HTML responses (JSON, images, audio, generated modules) get a CSP that allows nothing.
+const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+// Request body caps: small JSON by default, larger only where images or audio are uploaded.
 const MAX_BODY = 6 * 1024 * 1024; // ~80 s of 24 kHz speech
+const KB = 1024;
+function bodyLimit(url) {
+  if (url === '/api/listen') return MAX_BODY;
+  if (url.startsWith('/api/patent/')) return 4 * KB * KB;
+  if (url === '/api/playtest') return 2.5 * KB * KB;
+  if (url === '/api/thumb') return 700 * KB;
+  return 256 * KB;
+}
+const httpError = (code, message) => Object.assign(new Error(message), { status: code });
+
+// Simple in-memory per-IP rate limit for the routes that call paid AI APIs.
+const RATE_MAX = +process.env.RATE_LIMIT || 120; // requests per minute per IP
+const RATE_WINDOW = 60_000;
+const hits = new Map();
+function rateLimited(req) {
+  const ip = (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+  const now = Date.now();
+  const h = hits.get(ip);
+  if (!h || now - h.start > RATE_WINDOW) { hits.set(ip, { start: now, n: 1 }); return false; }
+  return ++h.n > RATE_MAX;
+}
+setInterval(() => { const now = Date.now(); for (const [ip, h] of hits) if (now - h.start > RATE_WINDOW) hits.delete(ip); }, RATE_WINDOW).unref();
+const newId = () => randomBytes(8).toString('base64url').slice(0, 10);
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
 // Espresso allows 2 requests/second per email: space out request starts.
 let starts = [];
@@ -214,19 +251,30 @@ http.createServer(async (req, res) => {
   if (process.env.LOG_REQ && req.url.startsWith('/api')) console.log(new Date().toISOString().slice(11, 23), req.method, req.url);
   try {
     const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
-    for (const [k, v] of Object.entries(securityHeaders())) if (k !== 'Content-Security-Policy') res.setHeader(k, v);
+    for (const [k, v] of Object.entries(securityHeaders())) res.setHeader(k, k === 'Content-Security-Policy' ? API_CSP : v);
+    const limit = bodyLimit(req.url);
     const readBody = async () => {
+      if (+req.headers['content-length'] > limit) throw httpError(413, 'Body too large');
       const parts = []; let n = 0;
-      for await (const c of req) { n += c.length; if (n > MAX_BODY) throw Object.assign(new Error('Body too large'), { code: 413 }); parts.push(c); }
+      for await (const c of req) { n += c.length; if (n > limit) throw httpError(413, 'Body too large'); parts.push(c); }
       return Buffer.concat(parts);
     };
+    // Bodies are untrusted: invalid JSON is a 400, and only a plain JSON object is accepted.
+    const readJson = async () => {
+      let v;
+      try { v = JSON.parse((await readBody()).toString('utf8') || '{}'); } catch (e) { if (e.status) throw e; throw httpError(400, 'Invalid JSON'); }
+      if (!isObj(v)) throw httpError(400, 'Expected a JSON object');
+      return v;
+    };
+    const expensive = (req.method === 'POST' && req.url.startsWith('/api/')) || req.url.startsWith('/api/patimg?');
+    if (expensive && rateLimited(req)) { res.setHeader('Retry-After', '60'); return json(429, { error: 'Too many requests, please wait a minute' }); }
     // ---------- Spawn ----------
     if (req.method === 'POST' && req.url === '/api/design') {
-      const { idea } = JSON.parse(await readBody());
+      const { idea } = await readJson();
       if (typeof idea !== 'string' || !idea.trim() || idea.length > 300) return json(400, { error: 'Describe a game in a sentence' });
       const spec = await designer.design(idea.trim()).catch((e) => ({ error: e.message }));
       if (spec.error) return json(502, spec);
-      spec.id = createHash('sha1').update(JSON.stringify(spec) + Date.now()).digest('base64url').slice(0, 10);
+      spec.id = newId();
       await mkdir(join(CACHE, 'games'), { recursive: true });
       await writeFile(join(CACHE, 'games', spec.id + '.json'), JSON.stringify(spec));
       return json(200, spec);
@@ -238,7 +286,7 @@ http.createServer(async (req, res) => {
     }
     // ---------- FIG.1 (patent figures + prior art) ----------
     if (req.method === 'POST' && req.url.startsWith('/api/patent/')) {
-      const j = JSON.parse(await readBody());
+      const j = await readJson();
       const what = req.url.slice(12);
       const str = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= n;
       if (what === 'plan') { if (!str(j.description, 1500)) return json(400, { error: 'Describe the invention' }); return json(200, await patent.plan(j.description.trim()).catch((e) => ({ error: e.message }))); }
@@ -283,12 +331,12 @@ http.createServer(async (req, res) => {
     }
     // ---------- Touch (tactile + talking diagrams) ----------
     if (req.method === 'POST' && req.url === '/api/partlist') {
-      const { topic } = JSON.parse(await readBody());
+      const { topic } = await readJson();
       if (typeof topic !== 'string' || topic.length > 160) return json(400, { error: 'bad topic' });
       return json(200, { parts: await touch.partList(topic.trim()).catch(() => []) });
     }
     if (req.method === 'POST' && req.url === '/api/describe') {
-      const { topic, parts } = JSON.parse(await readBody());
+      const { topic, parts } = await readJson();
       const ok = typeof topic === 'string' && topic.length < 160 && Array.isArray(parts) && parts.length <= 40 && parts.every((x) => typeof x === 'string' && x.length < 60);
       if (!ok) return json(400, { error: 'bad describe request' });
       return json(200, await touch.describe(topic.trim(), parts).catch((e) => ({ error: e.message })));
@@ -296,11 +344,11 @@ http.createServer(async (req, res) => {
     // ---------- Spawn Learn ----------
     const loadLesson = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'lessons', id + '.json'), 'utf8')) : null);
     if (req.method === 'POST' && req.url === '/api/lesson') {
-      const { topic, age } = JSON.parse(await readBody());
+      const { topic, age } = await readJson();
       if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) return json(400, { error: 'Name a topic to learn' });
       const L = await learn.lesson(topic.trim(), ['6-8', '9-11', '12-14'].includes(age) ? age : '9-11').catch((e) => ({ error: e.message }));
       if (L.error) return json(502, L);
-      L.id = createHash('sha1').update(JSON.stringify(L) + Date.now()).digest('base64url').slice(0, 10);
+      L.id = newId();
       await mkdir(join(CACHE, 'lessons'), { recursive: true });
       await writeFile(join(CACHE, 'lessons', L.id + '.json'), JSON.stringify(L));
       return json(200, L);
@@ -319,7 +367,8 @@ http.createServer(async (req, res) => {
       return json(200, rows.sort((a, b) => b.t - a.t).slice(0, 60));
     }
     if (req.method === 'POST' && req.url === '/api/grade') {
-      const { id, i, answer } = JSON.parse(await readBody());
+      const { id, i, answer } = await readJson();
+      if (!Number.isInteger(i) || i < 0 || i > 50) return json(400, { error: 'bad answer' });
       const L = await loadLesson(id).catch(() => null);
       const ch = L?.challenges?.[i];
       if (!ch || ch.type !== 'type' || typeof answer !== 'string' || answer.length > 500) return json(400, { error: 'bad answer' });
@@ -328,7 +377,7 @@ http.createServer(async (req, res) => {
     // ---------- Custom game code (ideas no template covers) ----------
     const loadSpec = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8')) : null);
     if (req.method === 'POST' && (req.url === '/api/code' || req.url === '/api/codefix')) {
-      const { id, error } = JSON.parse(await readBody());
+      const { id, error } = await readJson();
       const spec = await loadSpec(id).catch(() => null);
       if (!spec) return json(404, { error: 'No such game' });
       try {
@@ -337,7 +386,7 @@ http.createServer(async (req, res) => {
       } catch (e) { return json(502, { error: e.message }); }
     }
     if (req.method === 'POST' && req.url === '/api/playtest') {
-      const { id, shots, errors } = JSON.parse(await readBody());
+      const { id, shots, errors } = await readJson();
       const spec = await loadSpec(id).catch(() => null);
       if (!spec || !Array.isArray(shots) || !shots.every((x) => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,') && x.length < 700_000)) return json(400, { error: 'bad playtest' });
       try {
@@ -369,7 +418,7 @@ http.createServer(async (req, res) => {
       return json(200, rows.filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 80));
     }
     if (req.method === 'POST' && req.url === '/api/thumb') {
-      const { id, img } = JSON.parse(await readBody());
+      const { id, img } = await readJson();
       if (!/^[\w-]{6,20}$/.test(id || '') || typeof img !== 'string' || !img.startsWith('data:image/jpeg;base64,') || img.length > 600_000) return json(400, { error: 'bad thumb' });
       await mkdir(join(CACHE, 'thumbs'), { recursive: true });
       await writeFile(join(CACHE, 'thumbs', id + '.jpg'), Buffer.from(img.split(',')[1], 'base64'));
@@ -382,25 +431,27 @@ http.createServer(async (req, res) => {
       catch { return json(404, { error: 'not found' }); }
     }
     if (req.method === 'POST' && req.url === '/api/edit') {
-      const { spec, request } = JSON.parse(await readBody());
-      if (!spec || typeof request !== 'string' || request.length > 500) return json(400, { error: 'bad edit' });
+      const { spec, request } = await readJson();
+      if (!isObj(spec) || JSON.stringify(spec).length > 20000 || typeof request !== 'string' || request.length > 500) return json(400, { error: 'bad edit' });
       return json(200, await designer.edit(spec, request).catch((e) => ({ error: e.message })));
     }
     if (req.method === 'POST' && req.url === '/api/save') {
-      const { spec } = JSON.parse(await readBody());
-      if (!spec || !/^[\w-]{6,20}$/.test(spec.id || '')) return json(400, { error: 'bad spec' });
+      const { spec } = await readJson();
+      if (!isObj(spec) || typeof spec.id !== 'string' || !/^[\w-]{6,20}$/.test(spec.id)) return json(400, { error: 'bad spec' });
       const body = JSON.stringify(spec);
       if (body.length > 20000) return json(413, { error: 'too large' });
-      await writeFile(join(CACHE, 'games', spec.id + '.json'), body);
+      const file = join(CACHE, 'games', spec.id + '.json');
+      if (!(await access(file).then(() => true, () => false))) return json(404, { error: 'No such game' }); // only existing games can be saved
+      await writeFile(file, body);
       return json(200, { ok: true });
     }
     if (req.method === 'POST' && req.url === '/api/morph') {
-      const { spec, request } = JSON.parse(await readBody());
-      if (!spec || typeof request !== 'string' || request.length > 200) return json(400, { error: 'bad morph' });
+      const { spec, request } = await readJson();
+      if (!isObj(spec) || JSON.stringify(spec).length > 20000 || typeof request !== 'string' || request.length > 200) return json(400, { error: 'bad morph' });
       return json(200, await designer.morph(spec, request).catch((e) => ({ error: e.message })));
     }
     if (req.method === 'POST' && req.url === '/api/media') {
-      const { kind, subject } = JSON.parse(await readBody());
+      const { kind, subject } = await readJson();
       if (typeof subject !== 'string' || subject.length > 400) return json(400, { error: 'bad media request' });
       return json(200, { url: await gmedia.media(kind, subject).catch((e) => { console.log('media', kind, e.message); return null; }) });
     }
@@ -412,12 +463,12 @@ http.createServer(async (req, res) => {
       return res.end(buf);
     }
     if (req.method === 'POST' && req.url === '/api/fact') {
-      const { subject } = JSON.parse(await readBody());
+      const { subject } = await readJson();
       if (typeof subject !== 'string' || subject.length > 200) return json(400, { error: 'bad subject' });
       return json(200, (await tavily.fact(subject).catch(() => null)) || {});
     }
     if (req.method === 'POST' && req.url === '/api/score') {
-      const j = JSON.parse(await readBody());
+      const j = await readJson();
       const ok = typeof j.game === 'string' && j.game.length < 24 && Number.isInteger(j.score) && j.score >= 0 && j.score < 1e6;
       if (!ok) return json(400, { error: 'bad score' });
       const row = { game: j.game, title: String(j.title || '').slice(0, 60), idea: String(j.idea || '').slice(0, 300), session: String(j.session || '').slice(0, 64), player: String(j.player || 'Player').slice(0, 20), score: j.score, morphs: Math.min(255, +j.morphs || 0) };
@@ -425,14 +476,14 @@ http.createServer(async (req, res) => {
       return json(200, await clickhouse.scores(j.game).catch((e) => ({ error: e.message })));
     }
     if (req.method === 'GET' && req.url.startsWith('/api/scores?')) {
-      return json(200, await clickhouse.scores(new URL(req.url, 'http://x').searchParams.get('game') || '').catch((e) => ({ error: e.message })));
+      return json(200, await clickhouse.scores((new URL(req.url, 'http://x').searchParams.get('game') || '').slice(0, 24)).catch((e) => ({ error: e.message })));
     }
     if (req.method === 'POST' && req.url === '/api/listen') {
       const text = await gradium.transcribe(await readBody()).catch((e) => ({ error: e.message }));
       return text?.error ? json(502, text) : json(200, { text });
     }
     if (req.method === 'POST' && req.url === '/api/journey') {
-      const j = JSON.parse(await readBody());
+      const j = await readJson();
       const strs = (a) => Array.isArray(a) && a.length <= 30 && a.every((x) => typeof x === 'string' && x.length <= 300);
       if (typeof j.session !== 'string' || j.session.length > 64 || !strs(j.path) || !strs(j.requests)) return json(400, { error: 'bad journey' });
       return json(200, await clickhouse.record(j).catch((e) => ({ error: e.message })));
@@ -441,21 +492,23 @@ http.createServer(async (req, res) => {
       return json(200, await clickhouse.leaderboard().catch((e) => ({ error: e.message, rows: [] })));
     }
     if (req.method === 'GET' && req.url.startsWith('/api/replay?')) {
-      const path = new URL(req.url, 'http://x').searchParams.get('path').split('>');
-      return json(200, { requests: await clickhouse.replay(path).catch(() => null) });
+      const raw = new URL(req.url, 'http://x').searchParams.get('path') || '';
+      if (!raw || raw.length > 4000) return json(400, { error: 'bad path' });
+      return json(200, { requests: await clickhouse.replay(raw.split('>').slice(0, 30)).catch(() => null) });
     }
     if (req.method === 'POST' && req.url === '/api/voice') {
-      let body = '';
-      for await (const c of req) body += c;
-      const wav = await voice(JSON.parse(body || '{}').text).catch(() => null);
+      const { text } = await readJson();
+      if (typeof text !== 'string' || text.length > 2000) return json(400, { error: 'bad text' });
+      const wav = await voice(text).catch(() => null);
       if (!wav) { res.writeHead(204); return res.end(); }
       res.writeHead(200, { 'Content-Type': 'audio/wav' });
       return res.end(wav);
     }
     if (req.method === 'POST' && (req.url === '/api/generate' || req.url === '/api/dive')) {
-      let body = '';
-      for await (const c of req) body += c;
-      const { prompt = '', subject, depth, photo, part, parent = {} } = JSON.parse(body || '{}');
+      const { prompt = '', subject, depth, photo, part, parent = {} } = await readJson();
+      const okStr = (s, n) => s === undefined || (typeof s === 'string' && s.length <= n);
+      if (!okStr(prompt, 2000) || !okStr(subject, 2000) || !isObj(parent) || JSON.stringify(parent).length > 20000 || (depth != null && !Number.isInteger(depth))) return json(400, { error: 'bad request' });
+      if (req.url === '/api/dive' && (typeof part !== 'string' || !part || part.length > 200)) return json(400, { error: 'bad part' });
       let out;
       try {
         if (req.url === '/api/dive' && process.env.F13_API_KEY) out = await diveInto(part, parent, photo);
@@ -472,14 +525,22 @@ http.createServer(async (req, res) => {
       return res.end(JSON.stringify(out));
     }
     const ROUTES = { '/': '/assemble.html', '/assemble': '/assemble.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
-    const urlPath = req.url.split('?')[0];
-    const path = normalize(ROUTES[urlPath] || urlPath);
-    const file = await readFile(join(ROOT, path));
-    const type = TYPES[extname(path)] || 'application/octet-stream';
+    // Static files: only GET/HEAD, only known file types, never outside public/, never dotfiles or _private folders (public/_eval).
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Method not allowed' });
+    let urlPath;
+    try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch { return json(400, { error: 'Bad URL' }); }
+    const rel = normalize('/' + (ROUTES[urlPath] || urlPath)).replace(/\\/g, '/');
+    const full = resolve(ROOT, '.' + rel);
+    const type = TYPES[extname(full).toLowerCase()];
+    if (urlPath.includes('\0') || !full.startsWith(ROOT + sep) || rel.split('/').some((s) => s.startsWith('.') || s.startsWith('_')) || !type) return json(404, { error: 'Not found' });
+    const file = await readFile(full);
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(type === 'text/html' && securityHeaders(file.toString())) });
-    res.end(file);
+    res.end(req.method === 'HEAD' ? undefined : file);
   } catch (e) {
-    res.writeHead(e.code === 'ENOENT' ? 404 : e.code === 413 ? 413 : 500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: String(e.message || e) }));
+    const code = e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : e.status || 500;
+    if (code === 500) console.error('Server error on', req.method, req.url.split('?')[0], e); // details stay in the server log
+    if (res.headersSent) return res.end();
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: code === 404 ? 'Not found' : code === 500 ? 'Internal server error' : e.message }));
   }
 }).listen(PORT, () => clickhouse.init().then(clickhouse.initScores).catch((e) => console.log('ClickHouse:', e.message)) && console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'} · Gemini ${process.env.GEMINI_API_KEY ? 'ON' : 'off'} · Gradium ${process.env.GRADIUM_API_KEY ? 'ON' : 'off'} · Tavily ${process.env.TAVILY_API_KEY ? 'ON' : 'off'})`));
