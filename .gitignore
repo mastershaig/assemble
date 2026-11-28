@@ -5,3 +5,6 @@ node_modules/
 samples/*.json
 samples/*.png
 samples/city.svg
+
+# local evaluation data (copyrighted: IKEA photos and manuals), never commit
+public/_eval/

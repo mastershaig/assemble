@@ -61,7 +61,7 @@ async function fromFile(blob) {
   let plan, art;
   try {
     [plan, art] = await Promise.all([
-      api('/api/patent/photo', { image: photo }).then((p) => { s1.done(`${p.parts.length} parts`); return p; }),
+      api('/api/patent/photo', { image: photo, mode: 'manual' }).then((p) => { s1.done(`${p.parts.length} parts`); return p; }),
       api('/api/patent/lineart', { image: photo, style: 'manual' }).then((a) => { s2.done(); return a.image; }),
     ]);
   } catch (e) { s1.fail(); s2.fail(); return fail(e); }
@@ -87,8 +87,8 @@ async function build({ plan, groups, step, photo, art, sub }) {
   const left = groups.map((g, i) => i).filter((i) => !used.has(i));
   if (!steps.length) steps = groups.map((g, i) => i).sort((x, y) => groups[y].area - groups[x].area).map((i) => ({ add: [i], hardware: [], tool: 'none' }));
   else if (left.length) steps[steps.length - 1].add.push(...left);
-  const count = (i) => Math.max(1, Math.min(24, +((a.inventory || []).find((v) => idx(v.part) === i)?.count) || 1));
-  M = { plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts: groups.map((g, i) => count(i)), hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1 };
+  const count = (i) => { const v = (a.inventory || []).find((x) => idx(x.part) === i); if (v && +v.count === 0) return 0; return Math.max(1, Math.min(24, +v?.count || 1)); };
+  M = { plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts: groups.map((g, i) => count(i)), hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, notes: (a.notes || []).map(String).slice(0, 4) };
   let tx = 0, ty = 0, tw = 0; for (const g of groups) { tx += g.cx * g.area; ty += g.cy * g.area; tw += g.area; }
   M.center = { x: tx / tw, y: ty / tw };
   pages();
@@ -161,6 +161,14 @@ function glyph(type, x, y, k = 1) {
   if (t.includes('hammer')) return g('<path d="M4 4h10v4H4z" fill="#000"/><path d="M10 8v10" stroke-width="2"/>');
   return g('<circle cx="10" cy="10" r="6"/>');
 }
+// IKEA-style info pictograms: soft surface, two people, anchor to wall, check stability.
+function note(kind, x, y) {
+  const t = String(kind).toLowerCase(), box = `<rect x="${x}" y="${y}" width="26" height="26" rx="3" fill="none" stroke="#000" stroke-width="0.6"/>`;
+  if (t.includes('soft')) return box + `<g transform="translate(${x + 3} ${y + 6})"><path d="M0 14h20" stroke="#000" stroke-width="1.2"/><path d="M1 13c3-3 15-3 18 0" fill="none" stroke="#000" stroke-width="1"/><rect x="5" y="4" width="10" height="6" fill="#000"/></g>`;
+  if (t.includes('two') || t.includes('people')) return box + person(x + 3, y + 3) + person(x + 13, y + 3);
+  if (t.includes('wall') || t.includes('anchor')) return box + `<g transform="translate(${x + 3} ${y + 3})" fill="none" stroke="#000" stroke-width="1.1"><path d="M2 0v20"/><rect x="6" y="3" width="9" height="15"/><path d="M2 5h4M2 15h4"/></g>`;
+  return box + `<g transform="translate(${x + 3} ${y + 3})" fill="none" stroke="#000" stroke-width="1.1"><path d="M10 2l9 16H1z"/><path d="M10 8v5M10 15v1"/></g>`;
+}
 const person = (x, y) => `<g transform="translate(${x} ${y})" fill="#000"><circle cx="6" cy="4" r="3.2"/><path d="M1.5 20v-8a4.5 4.5 0 0 1 9 0v8z"/></g>`;
 const page = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.w} ${PAGE.h}" width="${PAGE.w}mm" height="${PAGE.h}mm"><rect width="${PAGE.w}" height="${PAGE.h}" fill="#fff"/>${body}</svg>`;
 const T = (x, y, txt, size, w = 800, anchor = 'start') => `<text x="${x}" y="${y}" font-family="Noto Sans, Arial, sans-serif" font-size="${size}" font-weight="${w}" text-anchor="${anchor}" fill="#000">${String(txt).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`;
@@ -168,21 +176,23 @@ const T = (x, y, txt, size, w = 800, anchor = 'start') => `<text x="${x}" y="${y
 function pages() {
   const { groups, steps } = M;
   const all = groups.map((g, i) => i);
+  const inventory = all.filter((i) => M.counts[i] > 0);
   const out = [];
   // Cover: name, the finished piece, people and tools needed.
   let cover = T(16, 34, M.title, 22) + scene(all, [], { x: 18, y: 50, w: 174, h: 170 });
   cover += person(18, 250); if (M.people > 1) cover += person(32, 250);
   M.tools.forEach((t, k) => { cover += glyph(t, 60 + k * 26, 250, 1.1); });
+  M.notes.forEach((n, k) => { cover += note(n, 196 - (k + 1) * 30, 246); });
   cover += `<line x1="16" y1="280" x2="194" y2="280" stroke="#000" stroke-width="0.4"/>` + T(16, 288, 'Drawn with F13 Espresso · Assemble', 4, 400);
   out.push(page(cover));
   // Inventory: every part with its count, then hardware.
   let inv = '';
   const cols = 3, cw = 58, ch = 50;
-  all.forEach((i, k) => {
+  inventory.forEach((i, k) => {
     const x = 14 + (k % cols) * (cw + 5), y = 18 + Math.floor(k / cols) * (ch + 6);
     inv += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="3" fill="none" stroke="#000" stroke-width="0.4"/>` + partAlone(i, { x: x + 6, y: y + 5, w: cw - 12, h: ch - 18 }) + T(x + 5, y + ch - 4, `${M.counts[i]}x`, 7) + T(x + cw - 4, y + ch - 4, String(100231 + k * 17), 3.6, 400, 'end');
   });
-  const hy = 18 + Math.ceil(all.length / cols) * (ch + 6) + 4;
+  const hy = 18 + Math.ceil(inventory.length / cols) * (ch + 6) + 4;
   M.hardware.forEach((h, k) => {
     const x = 14 + (k % 3) * 63, y = hy + Math.floor(k / 3) * 34;
     inv += `<rect x="${x}" y="${y}" width="58" height="28" rx="3" fill="none" stroke="#000" stroke-width="0.4"/>` + glyph(h.type, x + 5, y + 4, 1) + T(x + 30, y + 15, `${h.count}x`, 7) + T(x + 30, y + 23, h.size || '', 3.6, 400);
@@ -206,26 +216,76 @@ function pages() {
   $('pages').replaceChildren(...out.map((svg, k) => { const d = el('div', { className: 'page', role: 'img', ariaLabel: k === 0 ? 'Cover' : k === 1 ? 'Parts and hardware' : k === out.length - 1 ? 'Finished' : `Step ${k - 1}` }); d.innerHTML = svg; return d; }));
 }
 
-// ---------- Animated assembly ----------
-let anim = 0;
+// ---------- Video player: play / pause, step back and forth, scrub, captions, voice, 3D tilt ----------
+const MOVE = 1.7, HOLD = 1.9, STEP = MOVE + HOLD; // seconds per step: parts move in, then hold
+let vid = { t: 0, playing: false, speed: 1, tilt: true, voice: false, last: 0, said: -1 };
+let raf = 0;
+const total = () => M.steps.length * STEP + 1.5;
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function caption(n) {
+  const st = M.steps[n]; if (!st) return 'Done. Enjoy it!';
+  if (st.say) return st.say;
+  const names = st.add.map((i) => M.groups[i].name).join(', '), hw = (st.hardware || []).map((h) => `${h.count} ${h.type}${h.count > 1 ? 's' : ''}`).join(' and ');
+  return `Add the ${names}${hw ? ` with ${hw}` : ''}${st.tool && st.tool !== 'none' ? ` using the ${st.tool}` : ''}.`;
+}
+function frame() {
+  const { steps } = M, n = Math.min(steps.length, Math.floor(vid.t / STEP)), local = vid.t - n * STEP;
+  const box = { x: 10, y: 8, w: 190, h: 150 };
+  const built = steps.slice(0, n).flatMap((s) => s.add);
+  let svg;
+  if (n >= steps.length) svg = scene(M.groups.map((g, i) => i), [], box);
+  else svg = scene(built, steps[n].add, box, ease(local / MOVE));
+  // A soft floor shadow gives the drawing depth; the 3D tilt slowly orbits the camera.
+  $('stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 170" width="100%"><defs><radialGradient id="fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="105" cy="160" rx="80" ry="7" fill="url(#fl)"/>${svg}</svg>`;
+  $('stage').style.transform = vid.tilt ? `rotateX(${8 + 3 * Math.sin(vid.t * 0.5)}deg) rotateY(${-14 * Math.sin(vid.t * 0.35)}deg)` : 'none';
+  $('capStep').textContent = n < steps.length ? n + 1 : '✓';
+  $('capText').textContent = caption(n);
+  $('scrub').value = Math.round((vid.t / total()) * 1000);
+  const f = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  $('clock').textContent = `${f(vid.t)} / ${f(total())} · step ${Math.min(n + 1, steps.length)} of ${steps.length}`;
+  if (vid.voice && vid.said !== n && vid.playing) { vid.said = n; speak(caption(n)); }
+}
+function tick(now) {
+  const dt = Math.min(0.1, (now - (vid.last || now)) / 1000); vid.last = now;
+  if (vid.playing) { vid.t = Math.min(total(), vid.t + dt * vid.speed); if (vid.t >= total()) setPlaying(false); }
+  frame();
+  raf = requestAnimationFrame(tick);
+}
+function setPlaying(on) { vid.playing = on; $('pp').textContent = on ? '⏸' : '▶'; if (!on) stopVoice(); }
+function seek(t) { vid.t = Math.max(0, Math.min(total(), t)); vid.said = -1; frame(); }
+function stepTo(d) { const n = Math.floor(vid.t / STEP); const into = vid.t - n * STEP; seek((d < 0 && into > 0.6 ? n : n + d) * STEP); }
 function play() {
   $('player').classList.remove('hidden');
-  const { steps } = M; const box = { x: 10, y: 22, w: 190, h: 150 };
-  let n = 0, t0 = performance.now(); const built = [];
-  cancelAnimationFrame(anim);
-  const frame = (now) => {
-    const st = steps[n], p = Math.min(1, (now - t0) / 1300), e = 1 - Math.pow(1 - p, 3);
-    $('stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 180" width="100%">${T(10, 16, n + 1, 12)}${scene([...built], st.add, box, e)}</svg>`;
-    $('stageNote').textContent = `Step ${n + 1} of ${steps.length}`;
-    if (p < 1 || now - t0 < 1900) { anim = requestAnimationFrame(frame); return; }
-    built.push(...st.add); n++; t0 = now;
-    if (n < steps.length) anim = requestAnimationFrame(frame);
-    else { $('stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 180" width="100%">${scene(M.groups.map((g, i) => i), [], box)}</svg>`; $('stageNote').textContent = 'Done ✓'; }
-  };
-  anim = requestAnimationFrame(frame);
+  $('marks').replaceChildren(...M.steps.map((s, k) => el('i', { style: `left:${((k * STEP) / total()) * 100}%` })));
+  vid.t = 0; vid.said = -1; vid.last = 0; setPlaying(true);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  $('pp').focus();
 }
+// Voice: Gradium via /api/voice (browser speech as a fallback).
+let audio = null; const voices = new Map();
+function speak(text) {
+  stopVoice();
+  if (!voices.has(text)) voices.set(text, fetch('/api/voice', { method: 'POST', body: JSON.stringify({ text }) }).then((r) => (r.status === 200 ? r.blob() : null)).then((b) => b && URL.createObjectURL(b)).catch(() => null));
+  voices.get(text).then((url) => { if (!vid.voice || !vid.playing) return; if (url) { audio = new Audio(url); audio.playbackRate = Math.min(1.3, vid.speed); audio.play().catch(() => {}); } else speechSynthesis.speak(new SpeechSynthesisUtterance(text)); });
+}
+function stopVoice() { audio?.pause(); speechSynthesis.cancel(); }
 $('play').onclick = () => M && play();
-$('replay').onclick = () => M && play();
-$('close').onclick = () => { cancelAnimationFrame(anim); $('player').classList.add('hidden'); };
+$('pp').onclick = () => { if (vid.t >= total()) seek(0); setPlaying(!vid.playing); };
+$('prev').onclick = () => stepTo(-1);
+$('next').onclick = () => stepTo(1);
+$('scrub').oninput = () => { setPlaying(false); seek((+$('scrub').value / 1000) * total()); };
+$('speed').onclick = () => { vid.speed = vid.speed === 1 ? 1.5 : vid.speed === 1.5 ? 0.5 : 1; $('speed').textContent = `${vid.speed}×`; };
+$('tilt3d').onclick = () => { vid.tilt = !vid.tilt; $('tilt3d').setAttribute('aria-pressed', vid.tilt); };
+$('voice').onclick = () => { vid.voice = !vid.voice; vid.said = -1; $('voice').setAttribute('aria-pressed', vid.voice); $('voice').textContent = vid.voice ? '🔊' : '🔇'; if (!vid.voice) stopVoice(); };
+$('close').onclick = () => { setPlaying(false); cancelAnimationFrame(raf); $('player').classList.add('hidden'); };
+addEventListener('keydown', (e) => {
+  if ($('player').classList.contains('hidden') || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.id !== 'scrub') return;
+  if (e.key === ' ') { e.preventDefault(); $('pp').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepTo(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepTo(1); }
+  else if (e.key === 'j') seek(vid.t - 3);
+  else if (e.key === 'l') seek(vid.t + 3);
+  else if (e.key === 'Escape') $('close').click();
+});
 
 window.__man = () => M;

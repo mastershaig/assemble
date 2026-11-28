@@ -64,6 +64,18 @@
   .player .bar { display:flex; gap:8px; justify-content:flex-end; padding:10px; border-top:1px solid #ddd; }
   .player .bar .btn { background:#fff; color:#111; border-color:#ccc; }
   .note { font-size:12px; color:var(--muted); }
+  .stagewrap { perspective:1100px; background:#fff; padding:10px 10px 0; }
+  .stage3d { transform-style:preserve-3d; transition:transform .25s ease-out; }
+  .stage3d svg { display:block; margin:0 auto; max-height:min(58vh, 520px); width:auto; max-width:100%; }
+  .caption { display:flex; gap:10px; align-items:baseline; padding:10px 16px; background:#fff; color:#111; border-top:1px solid #e5e5e5; min-height:52px; font-size:17px; }
+  .caption b { font-size:22px; font-weight:800; min-width:28px; }
+  .timeline { position:relative; padding:6px 16px 0; background:#fff; }
+  .timeline input { width:100%; accent-color:#0058a3; margin:0; }
+  .marks { position:relative; height:8px; margin:0 8px; }
+  .marks i { position:absolute; top:0; width:2px; height:8px; background:#999; }
+  .player .bar { align-items:center; flex-wrap:wrap; }
+  .player .btn[aria-pressed="true"] { background:#0058a3; color:#fff; border-color:#0058a3; }
+  .player .note { color:#444 !important; font-variant-numeric:tabular-nums; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   @media (max-width: 900px) { .three { grid-template-columns:1fr; } }
   @media print {
@@ -100,13 +112,30 @@
   <section id="result" class="hidden">
     <div class="rhead">
       <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div></div>
-      <div class="acts"><button class="pri" id="play">▶ Play assembly</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn" id="new">✨ New</button></div>
+      <div class="acts"><button class="pri" id="play">▶ Watch the video</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn" id="new">✨ New</button></div>
     </div>
     <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Gemini manual-style line art → vector parts</figcaption></figure></div>
     <div class="pages" id="pages"></div>
   </section>
 </main>
-<div class="player hidden" id="player" role="dialog" aria-label="Assembly animation"><div class="box"><div id="stage"></div><div class="bar"><span class="note" id="stageNote" style="margin-right:auto;align-self:center;color:#555"></span><button class="btn" id="replay">↺ Replay</button><button class="btn" id="close">Close</button></div></div></div>
+<div class="player hidden" id="player" role="dialog" aria-label="Assembly video">
+  <div class="box">
+    <div class="stagewrap"><div id="stage" class="stage3d"></div></div>
+    <div class="caption" aria-live="polite"><b id="capStep"></b><span id="capText"></span></div>
+    <div class="timeline"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><div class="marks" id="marks"></div></div>
+    <div class="bar">
+      <button class="btn" id="prev" title="Previous step (←)">⏮</button>
+      <button class="btn" id="pp" title="Play / pause (space)">⏸</button>
+      <button class="btn" id="next" title="Next step (→)">⏭</button>
+      <span class="note" id="clock"></span>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="speed" title="Speed">1×</button>
+      <button class="btn" id="tilt3d" title="3D camera tilt" aria-pressed="true">3D</button>
+      <button class="btn" id="voice" title="Voice narration" aria-pressed="false">🔇</button>
+      <button class="btn" id="close">Close</button>
+    </div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
 <script type="module" src="assemble.js"></script>
 </body>
