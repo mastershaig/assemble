@@ -8,12 +8,11 @@ import { PUBLIC_ROOT, resolvePublicFile } from '../lib/static.mjs';
 const fakeRequest = (text, headers = {}) => ({ headers, async *[Symbol.asyncIterator]() { yield Buffer.from(text); } });
 
 test('body limits are small by default and larger only for uploads', () => {
-  assert.equal(bodyLimit('/api/manual/edit'), 4 * 1024 * 1024);
   assert.equal(bodyLimit('/api/vision/describe'), 4 * 1024 * 1024);
   assert.equal(bodyLimit('/api/manual/edit'), 4 * 1024 * 1024);
+  assert.equal(bodyLimit('/api/f13/draw'), 4 * 1024 * 1024);
   assert.equal(bodyLimit('/api/voice/listen'), 6 * 1024 * 1024);
   assert.equal(bodyLimit('/api/examples'), 12 * 1024 * 1024);
-  assert.equal(bodyLimit('/api/f13/draw'), 256 * 1024);
   assert.equal(bodyLimit('/api/voice/speak'), 256 * 1024);
 });
 

@@ -11,8 +11,8 @@ export function showResult(manual) {
   showScreen('result');
   showHeading(manual);
   showSources(manual);
-  // Photo manuals can be redrawn by F13 as clean, named vector parts (from Gemini's description of the photo).
-  setVisible('f13redraw', Boolean(manual.photo && manual.plan.description));
+  // When F13 could not draw the photo itself, it can still redraw it from Gemini's description of the photo.
+  setVisible('f13redraw', Boolean(manual.photo && manual.plan.description && drawnByGemini(manual)));
   showPartsBar(manual);
   window.scrollTo(0, 0);
 }
@@ -38,24 +38,28 @@ export function renderPages(manual) {
   }));
 }
 
-function showSources({ photo, art, extras }) {
+const drawnByGemini = (manual) => manual.groups.some((g) => g.kind === 'ink');
+
+function showSources(manual) {
+  const { photo, art, extras } = manual;
   const source = byId('source');
   setVisible('source', Boolean(photo));
   source.querySelectorAll('.extra').forEach((figure) => figure.remove());
   if (!photo) return;
-  for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'Manual-style line art made from the photo']]) {
+  byId('srcArt').querySelector('figcaption').textContent = drawnByGemini(manual) ? 'Line art → vector parts' : 'F13 drawing → named parts';
+  for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'The drawing made from the photo']]) {
     byId(id).querySelector('img')?.remove();
     byId(id).prepend(el('img', { src, alt }));
   }
   (extras || []).forEach((url, k) => source.append(el('figure', { className: 'extra' }, el('img', { src: url, alt: `Photo ${k + 2}` }), el('figcaption', { textContent: `Photo ${k + 2} (context)` }))));
 }
 
-// The named parts (F13's data-part names for drawings from words); hover one to highlight it on every page.
+// The parts (F13's names when F13 drew them); hover one to highlight it on every page.
 function showPartsBar(manual) {
-  const fromF13 = !manual.photo;
+  const fromF13 = !drawnByGemini(manual);
   const names = [...new Set(manual.groups.map((g) => g.name))];
   const chips = names.map((name) => {
-    const chip = el('span', { tabIndex: 0 }, name, fromF13 ? el('code', { textContent: 'data-part' }) : null);
+    const chip = el('span', { tabIndex: 0 }, name, manual.photo ? null : el('code', { textContent: 'data-part' }));
     const highlight = (on) => { manual.highlight = on ? name.toLowerCase() : null; renderPages(manual); chip.classList.toggle('on', on); };
     chip.onmouseenter = chip.onfocus = () => highlight(true);
     chip.onmouseleave = chip.onblur = () => highlight(false);

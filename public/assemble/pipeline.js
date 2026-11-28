@@ -1,6 +1,6 @@
-// Making a manual: photos (Gemini line art → per-part vectors) or words (F13 named parts), then Gemini plans the
-// assembly. Each function reports progress through addStep and returns the finished manual, or throws.
-import { api, vectorizeParts, f13Groups, geometry } from '../engine.js';
+// Making a manual: photos (F13 redraws the photo as named parts; Gemini line art → per-part vectors as a fallback) or
+// words (F13 named parts), then Gemini plans the assembly. Each function reports progress through addStep and returns the finished manual, or throws.
+import { api, vectorizeParts, f13Groups, f13PhotoGroups, geometry } from '../engine.js';
 import { cleanPartNames, assembleManual } from './assembly-plan.js';
 
 const drawingStyle = (variant) => `IKEA-style assembly instruction drawing, isometric 3/4 view, simple clean outlines${variant ? `, alternative design ${variant}` : ''}`;
@@ -14,11 +14,16 @@ export async function manualFromText(description, addStep, variant = 0) {
 
 export async function manualFromPhotos(urls, notes, addStep) {
   const [photo, ...extras] = urls;
-  const { plan, art } = await describeAndRedraw(photo, extras, notes, addStep);
+  const [plan, f13] = await Promise.all([describePhotos(photo, extras, notes, addStep), drawPhotoWithF13(photo, addStep)]);
+  const from = `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${notes ? ' and your notes' : ''}`;
+  if (f13) {
+    const art = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}`;
+    return planManual({ plan, groups: f13.groups, addStep, origin: { photo, art, context: notes, extras, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
+  }
+  const art = await redrawWithGemini(photo, addStep);
   const found = await locateParts(art, plan.parts, addStep);
   const groups = await tracked(addStep('Turning every part into its own vector drawing'), () => vectorizeParts(art, found), (g) => `${g.length} parts`);
-  const sub = `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${notes ? ' and your notes' : ''} · parts found by Gemini vision · vectorised in the browser`;
-  return planManual({ plan, groups, addStep, origin: { photo, art, context: notes, extras, sub } });
+  return planManual({ plan, groups, addStep, origin: { photo, art, context: notes, extras, sub: `${from} · parts found by Gemini vision · vectorised in the browser` } });
 }
 
 // Another assembly plan for the same drawing (photo manuals keep their parts on regenerate).
@@ -35,17 +40,27 @@ async function tracked(step, work, describe = () => undefined) {
   } catch (error) { step.fail(); throw error; }
 }
 
-// Gemini reads the photos and notes (object and parts) while it redraws the main photo as manual line art.
-async function describeAndRedraw(photo, extras, notes, addStep) {
-  const describing = addStep(`Gemini looks at ${photosLabel(extras.length + 1)}${notes ? ' and your notes' : ''}: object and parts`);
-  const redrawing = addStep('Gemini redraws it as a manual-style line drawing');
+// Gemini reads the photos and notes: the object, its pieces and the furniture type the plan should follow.
+function describePhotos(photo, extras, notes, addStep) {
+  const step = addStep(`Gemini looks at ${photosLabel(extras.length + 1)}${notes ? ' and your notes' : ''}: object and parts`);
+  return tracked(step, () => api('/api/vision/describe', { image: photo, extras, context: notes }), (p) => `${p.parts.length} parts`);
+}
+
+// F13 Espresso redraws the main photo as named vector parts; null (with the step marked failed) means: use Gemini.
+async function drawPhotoWithF13(photo, addStep) {
+  const step = addStep('F13 Espresso redraws your photo, every piece a separate named vector part');
   try {
-    const [plan, art] = await Promise.all([
-      api('/api/vision/describe', { image: photo, extras, context: notes }).then((p) => { describing.done(`${p.parts.length} parts`); return p; }),
-      api('/api/vision/lineart', { image: photo }).then((reply) => { redrawing.done(); return reply.image; }),
-    ]);
-    return { plan, art };
-  } catch (error) { describing.fail(); redrawing.fail(); throw error; }
+    const result = await f13PhotoGroups(photo);
+    if (result) step.done(`${result.groups.length} parts`); else step.fail();
+    return result;
+  } catch {
+    step.fail();
+    return null;
+  }
+}
+
+function redrawWithGemini(photo, addStep) {
+  return tracked(addStep('Gemini redraws it as a manual-style line drawing'), async () => (await api('/api/vision/lineart', { image: photo })).image);
 }
 
 // Optional: without part positions every black pixel still becomes part of the drawing.

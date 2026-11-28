@@ -49,8 +49,8 @@ export function partSvg(g, scale) {
   return g.polys.map((p, k) => `<path d="${polyPath(p)}" ${g.solid[k] ? 'fill="#000"' : outline}/>`).join('');
 }
 
-// ---------- From words: F13 draws named parts ----------
-const drawWithF13 = (prompt) => api('/api/f13/draw', { prompt });
+// ---------- F13 draws named parts, from words or from a photo ----------
+const drawWithF13 = (prompt, image) => api('/api/f13/draw', image ? { prompt, image } : { prompt });
 const analyseForFigure = (svg) => analyse(svg, { wMm: DRAWING_AREA_MM.w, hMm: DRAWING_AREA_MM.h, res: PX_PER_MM });
 
 export async function f13Groups(plan, step, { style }) {
@@ -63,6 +63,16 @@ export async function f13Groups(plan, step, { style }) {
   tracing.done(`${groups.length} vector parts`);
   return groups;
 }
+
+// F13 redraws the photo itself as named vector parts. Returns null when it found fewer than 3 parts (the caller then
+// falls back to Gemini line art).
+export async function f13PhotoGroups(photo) {
+  const drawing = await drawWithF13(PHOTO_REQUEST, photo);
+  const analysis = await analyseForFigure(drawing.svg);
+  if (analysis.groups.length < 3) return null;
+  return { groups: groupsFromAnalysis(analysis), svg: drawing.svg };
+}
+const PHOTO_REQUEST = 'this piece of furniture, every separate piece (panel, shelf, leg, rail, door, drawer, handle) as its own part';
 
 // Fewer than 3 parts usually means F13 drew one merged shape: ask once more for an exploded drawing, keep the better one.
 async function analyseWithExplodedFallback(svg, plan) {
