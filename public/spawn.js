@@ -12,7 +12,7 @@ const IDEAS = [
   'a skateboarding dog jumping over traffic cones',
 ];
 const ROLES = ['hero', 'enemy', 'pickup', 'scene'];
-const SIZE = { hero: 140, enemy: 110, pickup: 64 };
+const SIZE = { hero: 190, enemy: 150, pickup: 86 };
 
 let spec = null;        // current game design
 const art = {};         // role → { name (kaplay sprite), fw, fh, rig }
@@ -102,7 +102,7 @@ async function assemble() {
   });
   // The backdrop is a bonus: don't hold the game for it.
   await Promise.all(jobs.slice(0, 3));
-  await Promise.race([jobs[3], new Promise((r) => setTimeout(r, 4000))]);
+  await Promise.race([jobs[3], new Promise((r) => setTimeout(r, 8000))]);
   clearInterval(tick);
   $('bStatus').textContent = `Drawn and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
   $('playBtn').classList.remove('hidden');
@@ -118,6 +118,7 @@ async function paint(role, prompt, card) {
     const img = await still(d.svg);
     await loaded(k.loadSprite(name, img.src));
     art.scene = { name, fw: img.w, fh: img.h };
+    if (state && !state.over && !k.get('scene').length && !$('play').classList.contains('hidden')) addBackdrop();
     card?.querySelector('.art').replaceChildren(h('img', { src: img.src, style: 'max-width:100%;max-height:150px;border-radius:8px' }));
     return;
   }
@@ -125,7 +126,8 @@ async function paint(role, prompt, card) {
   await loaded(k.loadSprite(name, r.sheet, { sliceX: r.frames, anims: { go: { from: 0, to: r.frames - 1, loop: true, speed: 12 } } }));
   art[role] = { name, fw: r.fw, fh: r.fh, rig: r };
   if (card) {
-    const H = 130, W = Math.round(H * r.fw / r.fh);
+    let H = 130, W = Math.round(H * r.fw / r.fh);
+    if (W > 210) { H = Math.round(H * 210 / W); W = 210; }
     const box = h('div', { className: 'sprite', style: `width:${W}px;height:${H}px;max-width:100%;background-image:url(${r.sheet});background-size:${W * r.frames}px ${H}px` });
     let f = 0;
     const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); box.style.backgroundPosition = `${-W * (f = (f + 1) % r.frames)}px 0`; }, 90);
@@ -142,6 +144,14 @@ const hex = (c, f = [40, 40, 60]) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || 
 const scaleFor = (role) => SIZE[role] / art[role].fh;
 
 let state = null;
+// The backdrop can land after the game starts: it fades in whenever it's ready.
+function addBackdrop() {
+  const W = k.width(), H = k.height(), sky = hex(spec.scene?.sky, [30, 30, 60]);
+  const s = Math.max(W / art.scene.fw, H / art.scene.fh);
+  const bg = k.add([k.sprite(art.scene.name), k.pos(W / 2, H / 2), k.anchor('center'), k.scale(s), k.opacity(0), k.z(-10), 'scene']);
+  k.add([k.rect(W, H), k.pos(0, 0), k.color(...sky), k.opacity(0.42), k.z(-9)]);
+  k.tween(0, 1, 0.8, (v) => (bg.opacity = v));
+}
 function hud() {
   $('hScore').replaceChildren(String(state.score), h('small', { textContent: ` / ${spec.goal}` }));
   $('hLives').textContent = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
@@ -155,19 +165,24 @@ k.scene('play', () => {
   $('hTitle').textContent = spec.title;
   const sky = hex(spec.scene?.sky, [30, 30, 60]), ground = hex(spec.scene?.ground, [60, 50, 80]);
   k.setBackground(...sky);
-  if (art.scene) {
-    const s = Math.max(W / art.scene.fw, H / art.scene.fh);
-    k.add([k.sprite(art.scene.name), k.pos(W / 2, H / 2), k.anchor('center'), k.scale(s), k.opacity(0.45), k.z(-10), 'scene']);
-  }
+  if (art.scene) addBackdrop();
   const g = spec.genre;
   const sf = () => (0.8 + spec.speed * 0.25) * state.speed;
   state.speed = 0.75;
   k.loop(5, () => { state.speed = Math.min(2.2, state.speed + 0.1); });
 
-  const actor = (role, p, extra = []) => k.add([k.sprite(art[role].name, { anim: 'go' }), k.pos(p), k.anchor('center'), k.scale(scaleFor(role)), k.area({ scale: 0.72 }), role, ...extra]);
+  const actor = (role, p, extra = []) => {
+    const o = k.add([k.sprite(art[role].name, { anim: 'go' }), k.pos(p), k.anchor('center'), k.scale(scaleFor(role)), k.rotate(0), k.area({ scale: 0.72 }), role, ...extra]);
+    const seed = k.rand(0, 6);
+    o.onUpdate(() => { o.angle = Math.sin(k.time() * 3 + seed) * (role === 'pickup' ? 10 : 5); });
+    return o;
+  };
+  const squash = (o, base, sx, sy) => { o.scale = k.vec2(base * sx, base * sy); k.tween(o.scale, k.vec2(base), 0.25, (v) => (o.scale = v), k.easings.easeOutBack); };
+  const dust = (p) => { for (let i = 0; i < 6; i++) k.add([k.circle(k.rand(5, 10)), k.pos(p.add(k.rand(-30, 30), -6)), k.color(255, 255, 255), k.opacity(0.7), k.move(k.vec2(k.rand(-1, 1), -0.4).unit(), k.rand(40, 120)), k.lifespan(0.4, { fade: 0.3 }), k.z(5)]); };
+  const sparkle = (p, c = [255, 207, 63]) => { for (let i = 0; i < 12; i++) k.add([k.circle(k.rand(3, 7)), k.pos(p), k.color(...c), k.opacity(1), k.move(k.rand(0, 360), k.rand(150, 360)), k.lifespan(0.45, { fade: 0.35 }), k.z(15)]); };
   const pop = (p, text, color = [255, 255, 255]) => k.add([k.text(text, { size: 34 }), k.pos(p), k.anchor('center'), k.color(...color), k.move(k.UP, 90), k.opacity(1), k.lifespan(0.7, { fade: 0.4 }), k.z(20)]);
 
-  const gain = (p) => { state.score++; hud(); pop(p, '+1', [255, 207, 63]); if (state.score >= spec.goal) end(true); };
+  const gain = (p) => { state.score++; hud(); pop(p, '+1', [255, 207, 63]); sparkle(p); if (state.score >= spec.goal) end(true); };
   const hurt = () => {
     if (state.over || state.hurtT > k.time()) return;
     state.lives--; state.hurtT = k.time() + 1; hud(); k.shake(10);
@@ -180,12 +195,15 @@ k.scene('play', () => {
     const gy = H - 120;
     k.setGravity(2600);
     k.add([k.rect(W, 120), k.pos(0, gy), k.area(), k.body({ isStatic: true }), k.color(...ground), k.z(-5)]);
-    hero = k.add([k.sprite(art.hero.name, { anim: 'go' }), k.pos(230, gy - 200), k.anchor('bot'), k.scale(scaleFor('hero')), k.area({ scale: 0.7 }), k.body(), k.opacity(1), 'hero']);
-    const jump = () => { if (hero.isGrounded()) hero.jump(1150); };
+    hero = k.add([k.sprite(art.hero.name, { anim: 'go' }), k.pos(230, gy - 200), k.anchor('bot'), k.scale(scaleFor('hero')), k.rotate(0), k.area({ scale: 0.7 }), k.body(), k.opacity(1), 'hero']);
+    const base = scaleFor('hero');
+    const jump = () => { if (hero.isGrounded()) { hero.jump(1150); squash(hero, base, 0.8, 1.25); } };
+    hero.onGround(() => { squash(hero, base, 1.25, 0.8); dust(hero.pos); });
+    hero.onUpdate(() => { hero.angle = hero.isGrounded() ? 0 : Math.max(-14, Math.min(14, hero.vel.y * 0.012)); });
     k.onKeyPress(['space', 'up', 'w'], jump); k.onMousePress(jump);
     const spawnEnemy = () => {
       if (state.over) return;
-      k.add([k.sprite(art.enemy.name, { anim: 'go' }), k.pos(W + 120, gy), k.anchor('bot'), k.scale(scaleFor('enemy')), k.area({ scale: 0.65 }), k.move(k.LEFT, 430 * sf()), k.offscreen({ destroy: true, distance: 300 }), 'enemy']);
+      k.add([k.sprite(art.enemy.name, { anim: 'go' }), k.pos(W + 120, gy), k.anchor('bot'), k.scale(scaleFor('enemy')), k.area({ scale: 0.62 }), k.move(k.LEFT, 430 * sf()), k.offscreen({ destroy: true, distance: 300 }), 'enemy']);
       k.wait(k.rand(1.0, 2.0) / state.speed, spawnEnemy);
     };
     const spawnPickup = () => {
@@ -198,7 +216,10 @@ k.scene('play', () => {
   } else if (g === 'flappy') {
     k.setGravity(1700);
     hero = k.add([k.sprite(art.hero.name, { anim: 'go' }), k.pos(260, H / 2), k.anchor('center'), k.scale(scaleFor('hero')), k.area({ scale: 0.65 }), k.body(), k.opacity(1), 'hero']);
-    const flap = () => hero.jump(640);
+    const base = scaleFor('hero');
+    hero.use(k.rotate(0));
+    hero.onUpdate(() => { hero.angle = Math.max(-25, Math.min(40, hero.vel.y * 0.05)); });
+    const flap = () => { hero.jump(640); squash(hero, base, 0.85, 1.2); dust(hero.pos.add(-40, 30)); };
     k.onKeyPress(['space', 'up', 'w'], flap); k.onMousePress(flap);
     hero.onUpdate(() => { if (hero.pos.y > H + 40 || hero.pos.y < -60) { hurt(); hero.pos.y = H / 2; hero.vel = k.vec2(0, 0); } });
     const wave = () => {
@@ -228,7 +249,7 @@ k.scene('play', () => {
         const shots = state.power > k.time() ? [-0.25, 0, 0.25] : [0];
         for (const a of shots) k.add([k.circle(9), k.color(255, 207, 63), k.outline(3, k.rgb(255, 255, 255)), k.pos(hero.pos.x, hero.pos.y - 60), k.area(), k.move(k.vec2(a, -1).unit(), 950), k.offscreen({ destroy: true }), 'bullet']);
       });
-      k.onCollide('bullet', 'enemy', (b, e) => { k.destroy(b); k.destroy(e); k.addKaboom?.(e.pos); gain(e.pos); });
+      k.onCollide('bullet', 'enemy', (b, e) => { k.destroy(b); k.destroy(e); sparkle(e.pos, [255, 93, 143]); k.shake(3); gain(e.pos); });
       const wave = () => {
         if (state.over) return;
         const e = actor('enemy', k.vec2(k.rand(80, W - 80), -60), [k.move(k.DOWN, k.rand(110, 190) * sf()), k.offscreen({ destroy: true, distance: 200 })]);

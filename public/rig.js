@@ -38,7 +38,7 @@ const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload
 /**
  * Returns { sheet: dataURL, frames, fw, fh, parts: [{name, motion}], motion: 'walk'|'spin'|... }
  */
-export async function rig(svgText, { frames = 8, height = 180 } = {}) {
+export async function rig(svgText, { frames = 8, height = 300 } = {}) {
   const svg = parseSvg(svgText);
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-99999px;top:0;width:600px;height:600px;visibility:hidden';
@@ -73,7 +73,11 @@ export async function rig(svgText, { frames = 8, height = 180 } = {}) {
       const fromRoot = toRoot.inverse();
       const box = { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
       // Only roughly round things spin; a long "rim trim" or "landing gear" spinning looks broken.
-      if (motion === 'spin' && (b.width / b.height > 1.5 || b.height / b.width > 1.5)) { el.parentNode === wrap && wrap.replaceWith(el); seen.delete(el); continue; }
+      const tooRound = motion === 'spin' && (b.width / b.height > 1.5 || b.height / b.width > 1.5);
+      // Big parts ("chest and front leg") would tear the drawing apart when rotated: leave them still.
+      const rootBox = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(toRoot), rootO = new DOMPoint(b.x, b.y).matrixTransform(toRoot);
+      const share = Math.abs((rootBox.x - rootO.x) * (rootBox.y - rootO.y)) / (all.width * all.height);
+      if (tooRound || (motion !== 'spin' && (share > 0.2 || /\b(body|chest|torso|trunk|hull)\b/i.test(name)))) { wrap.replaceWith(el); seen.delete(el); continue; }
       // Pivot: legs/arms from the top, wheels at the center, wings/tails at the edge nearest the body.
       const c = new DOMPoint(center.x, center.y).matrixTransform(fromRoot);
       const pivot = motion === 'walk' ? { x: box.cx, y: box.y }
@@ -96,10 +100,10 @@ export async function rig(svgText, { frames = 8, height = 180 } = {}) {
       for (const p of parts) {
         const { x, y } = p.pivot;
         let t = '';
-        if (p.motion === 'walk') t = `rotate(${26 * s * (p.sign || 1)} ${x} ${y})`;
+        if (p.motion === 'walk') t = `rotate(${16 * s * (p.sign || 1)} ${x} ${y})`;
         else if (p.motion === 'spin') t = `rotate(${(360 * f) / frames} ${x} ${y})`;
-        else if (p.motion === 'flap') t = `rotate(${24 * s} ${x} ${y})`;
-        else if (p.motion === 'wag') t = `rotate(${14 * Math.sin(ph * 2)} ${x} ${y})`;
+        else if (p.motion === 'flap') t = `rotate(${18 * s} ${x} ${y})`;
+        else if (p.motion === 'wag') t = `rotate(${10 * Math.sin(ph * 2)} ${x} ${y})`;
         else if (p.motion === 'flicker') t = `translate(${x} ${y}) scale(${1 + 0.2 * Math.sin(ph * 3)}) translate(${-x} ${-y})`;
         p.wrap.setAttribute('transform', t);
       }
@@ -109,15 +113,37 @@ export async function rig(svgText, { frames = 8, height = 180 } = {}) {
         // Gentle bob for walkers (and squash for things with no movable parts) keeps everything alive.
         const bob = motion === 'walk' ? -Math.abs(s) * fh * 0.04 : motion === 'bob' ? s * fh * 0.03 : 0;
         const sq = motion === 'bob' ? 1 + 0.04 * s : 1;
+        const art = sticker(img, fw, fh);
         ctx.save();
         ctx.translate(f * fw + fw / 2, fh);
         ctx.scale(1 / sq, sq);
-        ctx.drawImage(img, -fw / 2, -fh + bob, fw, fh);
+        ctx.drawImage(art, -fw / 2, -fh + bob, fw, fh);
         ctx.restore();
       } finally { URL.revokeObjectURL(url); }
     }
     return { sheet: sheet.toDataURL('image/png'), frames, fw, fh, motion, parts: parts.map(({ name, motion }) => ({ name, motion })) };
   } finally { host.remove(); }
+}
+
+// Sticker look: a thick white outline and a soft shadow. It makes F13's varied styles read as one game
+// and lifts every character off a busy backdrop.
+function sticker(img, w, h) {
+  const t = Math.max(3, Math.round(h * 0.022));
+  const inset = t * 2;
+  const iw = w - inset * 2, ih = h - inset * 2;
+  const out = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const o = out.getContext('2d');
+  const sil = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const s = sil.getContext('2d');
+  for (let a = 0; a < 16; a++) s.drawImage(img, inset + Math.cos((a / 16) * Math.PI * 2) * t, inset + Math.sin((a / 16) * Math.PI * 2) * t, iw, ih);
+  s.globalCompositeOperation = 'source-in';
+  s.fillStyle = '#fff';
+  s.fillRect(0, 0, w, h);
+  o.shadowColor = 'rgba(0,0,0,.35)'; o.shadowBlur = t * 2; o.shadowOffsetY = t;
+  o.drawImage(sil, 0, 0);
+  o.shadowColor = 'transparent';
+  o.drawImage(img, inset, inset, iw, ih);
+  return out;
 }
 
 // A static, cropped image (for the backdrop).
