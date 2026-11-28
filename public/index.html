@@ -35,7 +35,7 @@
   /* Build */
   #build h2 { margin:0; font-size:clamp(40px,7vw,76px); letter-spacing:-2px; text-align:center; line-height:1; }
   #build .tag { color:var(--muted); font-size:20px; margin:0; text-align:center; }
-  .cards { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; width:min(1000px,100%); }
+  .cards { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; width:min(1180px,100%); }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:8px; min-height:250px; }
   .card .role { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
   .card .name { font-weight:800; font-size:18px; }
@@ -78,15 +78,18 @@
   @media (max-width:760px) { .cards { grid-template-columns:repeat(2, minmax(0,1fr)); } .card { min-height:200px; } }
 </style>
 <script type="importmap">
-{ "imports": { "kaplay": "https://cdn.jsdelivr.net/npm/kaplay@3001.0.19/dist/kaplay.mjs" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
 </script>
 </head>
 <body>
 <section class="screen" id="home">
   <h1>Spa<span>wn</span></h1>
-  <p class="sub">Say any game. Play it in 20 seconds. Change anything while you play.</p>
+  <p class="sub">Say any game. F13 draws it, we build it in 3D. Play in 20 seconds. Change anything while you play.</p>
   <form class="ask" id="askForm">
-    <input id="idea" placeholder="a cat escaping a robot vacuum in a kitchen" autocomplete="off" maxlength="300">
+    <input id="idea" placeholder="Endless runner on a sunny beach" autocomplete="off" maxlength="300">
     <button class="btn ghost" type="button" id="mic" title="Hold to talk">🎙</button>
     <button class="btn">Spawn ✨</button>
   </form>
