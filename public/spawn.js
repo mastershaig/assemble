@@ -223,7 +223,7 @@ async function apply(role, d, card) {
 }
 
 // ---------- 3D engine ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, preserveDrawingBuffer: true }); // keeps the frame readable for library thumbnails
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -799,6 +799,9 @@ function howTo() {
 function ready() {
   if (!game || !game.waiting) return;
   game.waiting = false;
+  // Grab a screenshot for the game library a few seconds in.
+  const sid = spec.id;
+  setTimeout(() => { try { if (spec?.id !== sid) return; const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * $('game').height / $('game').width); c.getContext('2d').drawImage($('game'), 0, 0, c.width, c.height); api('/api/thumb', { id: sid, img: c.toDataURL('image/jpeg', 0.78) }).catch(() => {}); } catch {} }, 3500);
   game.pause(frozen > 0);
   $('how').classList.add('fade');
   say(spec.intro);
@@ -972,10 +975,10 @@ addEventListener('pointerup', micStop);
 
 // ---------- Home / over ----------
 for (const t of IDEAS) $('chips').append(h('button', { className: 'chip', type: 'button', textContent: t, onclick: () => { $('idea').value = t; create(t); } }));
-$('askForm').onsubmit = (e) => { e.preventDefault(); create($('idea').value.trim() || IDEAS[0]); };
+$('askForm').onsubmit = (e) => { e.preventDefault(); const v = $('idea').value.trim() || IDEAS[0]; device = homeDevice; create(homeDim === '2d' ? `${v} (2D side-view game)` : v); };
 $('playBtn').onclick = startGame;
 $('again').onclick = startGame;
-$('newGame').onclick = () => { location.hash = ''; spec = null; game?.stop(); music?.pause(); show('home'); loadPopular(); };
+$('newGame').onclick = () => { location.hash = ''; spec = null; game?.stop(); music?.pause(); show('home'); featured(); };
 $('restart').onclick = () => spec && startGame();
 $('logo').onclick = () => $('newGame').click();
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) { music?.pause(); speaking?.pause(); } else playMusic(); };
@@ -994,10 +997,32 @@ const FEATURED = [
   ['CeCpSJV8Eo', '🦆 Carnival Duck Shoot', 'Duck Hunt'],
   ['md-_DgZEN3', '🥞 Pancake Stack', 'Stack'],
 ];
-function featured() {
-  $('featured').replaceChildren(h('h2', { textContent: 'Featured · one per hit-game template' }),
-    ...FEATURED.map(([id, title, like]) => h('a', { title: `like ${like}`, onclick: () => { location.hash = 'g=' + id; open(id); } }, title, h('small', { textContent: ` like ${like}` }))));
+// Landing library: featured showcases or every game made here, with screenshots.
+const GENRE_ICON = { lanes: '🏃', slicer: '🔪', hopper: '🐸', arena: '⚔️', flyer: '🚀', runner: '🦘', gallery: '🎯', stacker: '🧱' };
+const GENRE_NAME = { lanes: 'Track runner', slicer: 'Slicer', hopper: 'Hopper', arena: 'Arena survival', flyer: 'Flyer shooter', runner: 'Platform runner', gallery: 'FPS range', stacker: 'Stacker' };
+let library = [], libFilter = 'featured';
+async function featured() {
+  library = await api('/api/games').catch(() => []);
+  renderLibrary();
 }
+function renderLibrary() {
+  const q = $('gsearch').value.trim().toLowerCase();
+  const fids = FEATURED.map((f) => f[0]);
+  let rows = libFilter === 'featured' ? fids.map((id) => library.find((g) => g.id === id)).filter(Boolean) : library;
+  if (q) rows = rows.filter((g) => `${g.title} ${g.idea} ${g.genre}`.toLowerCase().includes(q));
+  $('ggrid').replaceChildren(...rows.map((g) => {
+    const like = FEATURED.find((f) => f[0] === g.id)?.[2];
+    const thumb = h('div', { className: 'gthumb', textContent: g.thumb ? '' : GENRE_ICON[g.genre] || '🎮' });
+    if (g.thumb) thumb.style.backgroundImage = `url(/thumbs/${g.id}.jpg?${Math.round(g.t)})`;
+    return h('div', { className: 'gcard', onclick: () => { location.hash = 'g=' + g.id; open(g.id); } }, thumb,
+      h('div', { className: 'gmeta' }, h('b', { textContent: g.title }), h('span', { textContent: `${GENRE_NAME[g.genre] || g.genre}${like ? ` · like ${like}` : ''}` })));
+  }));
+}
+for (const b of $('gtabs').querySelectorAll('button')) b.onclick = () => { libFilter = b.dataset.f; for (const x of $('gtabs').querySelectorAll('button')) x.classList.toggle('on', x === b); renderLibrary(); };
+$('gsearch').oninput = renderLibrary;
+let homeDevice = 'desktop', homeDim = '3d';
+for (const [id, set] of [['hDevice', (v) => (homeDevice = v)], ['hDim', (v) => (homeDim = v)]]) for (const b of $(id).querySelectorAll('button')) b.onclick = () => { set(b.dataset.v); for (const x of $(id).querySelectorAll('button')) x.classList.toggle('on', x === b); };
+$('idea').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('askForm').requestSubmit(); } });
 featured();
 
 async function loadPopular() {

@@ -2,7 +2,7 @@
 // Env (.env): F13_API_KEY, F13_API_URL (chat/completions endpoint), F13_MODEL, PORT, NO_CACHE
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { MOCKS, MOCK_CHAIN } from './mocks.mjs';
 import * as gradium from './lib/gradium.mjs';
@@ -230,6 +230,34 @@ http.createServer(async (req, res) => {
       const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
+    }
+    // ---------- Game library (landing page grid) ----------
+    if (req.method === 'GET' && req.url === '/api/games') {
+      const dir = join(CACHE, 'games');
+      const files = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith('.json'));
+      const rows = await Promise.all(files.map(async (f) => {
+        try {
+          const g = JSON.parse(await readFile(join(dir, f), 'utf8'));
+          if (!g.shot) return null; // games from before the coherent-cast designer
+          const st = await stat(join(dir, f));
+          const thumb = await stat(join(CACHE, 'thumbs', g.id + '.jpg')).then(() => true, () => false);
+          return { id: g.id, title: g.title, genre: g.genre, track: g.track, idea: g.idea, t: st.mtimeMs, thumb };
+        } catch { return null; }
+      }));
+      return json(200, rows.filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 80));
+    }
+    if (req.method === 'POST' && req.url === '/api/thumb') {
+      const { id, img } = JSON.parse(await readBody());
+      if (!/^[\w-]{6,20}$/.test(id || '') || typeof img !== 'string' || !img.startsWith('data:image/jpeg;base64,') || img.length > 600_000) return json(400, { error: 'bad thumb' });
+      await mkdir(join(CACHE, 'thumbs'), { recursive: true });
+      await writeFile(join(CACHE, 'thumbs', id + '.jpg'), Buffer.from(img.split(',')[1], 'base64'));
+      return json(200, { ok: true });
+    }
+    if (req.method === 'GET' && req.url.startsWith('/thumbs/')) {
+      const name = req.url.slice(8).split('?')[0];
+      if (!/^[\w-]{6,20}\.jpg$/.test(name)) return json(404, { error: 'not found' });
+      try { const buf = await readFile(join(CACHE, 'thumbs', name)); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-cache' }); return res.end(buf); }
+      catch { return json(404, { error: 'not found' }); }
     }
     if (req.method === 'POST' && req.url === '/api/edit') {
       const { spec, request } = JSON.parse(await readBody());
