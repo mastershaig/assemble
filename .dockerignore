@@ -1,0 +1,6 @@
+.git
+node_modules
+public/_eval
+.impeccable
+cache
+.env

@@ -1,0 +1,15 @@
+# Assemble behind the shared edge Caddy (HTTPS). Keys come from .env on the server; answers are cached in ../cache.
+services:
+  web:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    mem_limit: 512m
+    env_file: ../.env
+    volumes: ["../cache:/app/cache"]
+    networks: [edge]
+    labels:
+      caddy: assemble.178-104-39-197.sslip.io
+      caddy.reverse_proxy: "{{upstreams 8080}}"
+networks:
+  edge:
+    external: true
