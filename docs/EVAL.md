@@ -20,7 +20,15 @@ Method: we fed IKEA's own product photo (from ikea.com) for three classic produc
 | **BILLY** (AA-2289108) | 16 dowels, 12 cam lock bolts, 12 cam locks, 18 shelf pins, 2 screws, 2 wall brackets, nails · anchor to wall | matched *bookcase with adjustable shelves* · pieces match ✓ · **16 dowels ✓ · 12 cam locks ✓ · 2 screws ✓** · 2 brackets ✓ · nails ✓ · screwdriver + hammer ✓ · two people + anchor ✓ |
 | **BEKVÄM** (AA-2559719) | 2 side frames, 2 steps, handle rail · 8 screws, 3 bolts, 2 dowels, allen key | pieces match ✓ (top step, lower step, 2 side frames, rail) · 2 steps |
 
+**Caveat: round 2 is in-sample.** These five products are the ones whose manuals were used to write the verified knowledge-base entries, so this table shows the knowledge base is applied correctly, not how well it generalises. See the out-of-sample check below.
+
 The remaining gaps are the same in kind (hidden hardware for products outside the knowledge base, fewer sub-steps for complex units), and shrink as verified types are added.
+
+## Out-of-sample check: IKEA GLADOM tray table (not in the knowledge base)
+
+| IKEA official (AA-2544925) | Assemble |
+|---|---|
+| two leg frames joined crosswise + tray · 1 long screw + 3 short screws · allen key · ~3 steps · soft surface | leg frame + cross support bar + removable tray · **4 screws ✓ (1 + 3)** · **allen key ✓** · soft surface ✓ · 2 steps · misses that the legs are two frames crossed |
 
 ## What it gets right
 

@@ -250,6 +250,11 @@ http.createServer(async (req, res) => {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad assembly' });
         return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null).catch((e) => ({ error: e.message })));
       }
+      if (what === 'model3d') {
+        if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad model request' });
+        const img = typeof j.image === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(j.image) && j.image.length < 3_500_000 ? j.image : null;
+        return json(200, await patent.model3d(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null, img).catch((e) => ({ error: e.message })));
+      }
       if (what === 'locate') {
         if (!str(j.image, 3_500_000) || !Array.isArray(j.parts)) return json(400, { error: 'bad locate' });
         return json(200, await patent.locate(j.image, j.parts.map(String).slice(0, 14)).catch((e) => ({ error: e.message })));

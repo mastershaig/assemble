@@ -20,6 +20,10 @@ parts ──► Gemini: assembly order, inventory counts, hardware (type, size, 
       ──► ▶ Play: the same steps animated
 ```
 
+**Furniture knowledge base.** `lib/furniture-kb.json` describes how 14 furniture types are really assembled (pieces, hardware, tools, step pattern, safety notes); five entries are verified against IKEA's printed manuals (LACK, MARIUS, KALLAX, BILLY, BEKVÄM). The photo is first matched to a type, and the plan follows that type's pattern. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs, including an out-of-sample product.
+
+**Video explainer with a true 3D view.** ▶ Watch the video plays the steps with captions (and optional Gradium narration); pause, step back and forth, scrub, change speed. The 3D button asks Gemini to rebuild the piece from boxes and cylinders in centimetres, and three.js plays the same assembly in 3D: drag to orbit 360°, or let it auto-rotate.
+
 The parts engine (`public/engine.js`) is shared with **FIG.1**, which turns the same parts into numbered patent figures with an exploded view, DXF export and a visual prior-art check (`/fig1`, described below).
 
 ## Partner technologies

@@ -91,7 +91,7 @@ async function build({ plan, groups, step, photo, art, sub }) {
   // Identical pieces are drawn separately (four legs) but listed once in the inventory with their count.
   const counts = groups.map((g, i) => count(i)), firstOf = new Map();
   groups.forEach((g, i) => { const k = g.name.toLowerCase(); if (firstOf.has(k)) { counts[firstOf.get(k)] = Math.max(counts[firstOf.get(k)], counts[i] > 1 ? counts[i] : 0) || counts[firstOf.get(k)]; counts[i] = 0; } else firstOf.set(k, i); });
-  M = { plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
+  M = { photo, plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
   let tx = 0, ty = 0, tw = 0; for (const g of groups) { tx += g.cx * g.area; ty += g.cy * g.area; tw += g.area; }
   M.center = { x: tx / tw, y: ty / tw };
   pages();
@@ -221,7 +221,7 @@ function pages() {
 
 // ---------- Video player: play / pause, step back and forth, scrub, captions, voice, 3D tilt ----------
 const MOVE = 1.7, HOLD = 1.9, STEP = MOVE + HOLD; // seconds per step: parts move in, then hold
-let vid = { t: 0, playing: false, speed: 1, tilt: true, voice: false, last: 0, said: -1 };
+let vid = { t: 0, playing: false, speed: 1, tilt: true, voice: false, last: 0, said: -1, d3: false };
 let raf = 0;
 const total = () => M.steps.length * STEP + 1.5;
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -240,6 +240,7 @@ function frame() {
   else svg = scene(built, steps[n].add, box, ease(local / MOVE));
   // A soft floor shadow gives the drawing depth; the 3D tilt slowly orbits the camera.
   $('stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 170" width="100%"><defs><radialGradient id="fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="105" cy="160" rx="80" ry="7" fill="url(#fl)"/>${svg}</svg>`;
+  if (vid.d3 && G3) frame3d(n, n < steps.length ? ease(local / MOVE) : 1);
   $('stage').style.transform = vid.tilt ? `rotateX(${8 + 3 * Math.sin(vid.t * 0.5)}deg) rotateY(${-14 * Math.sin(vid.t * 0.35)}deg)` : 'none';
   $('capStep').textContent = n < steps.length ? n + 1 : '✓';
   $('capText').textContent = caption(n);
@@ -278,7 +279,17 @@ $('prev').onclick = () => stepTo(-1);
 $('next').onclick = () => stepTo(1);
 $('scrub').oninput = () => { setPlaying(false); seek((+$('scrub').value / 1000) * total()); };
 $('speed').onclick = () => { vid.speed = vid.speed === 1 ? 1.5 : vid.speed === 1.5 ? 0.5 : 1; $('speed').textContent = `${vid.speed}×`; };
-$('tilt3d').onclick = () => { vid.tilt = !vid.tilt; $('tilt3d').setAttribute('aria-pressed', vid.tilt); };
+$('tilt3d').onclick = async () => {
+  if (vid.d3) { vid.d3 = false; } else {
+    $('tilt3d').textContent = '3D…';
+    try { await init3d(); vid.d3 = true; } catch (e) { $('capText').textContent = `3D model unavailable: ${e.message}`; }
+    $('tilt3d').textContent = '3D';
+  }
+  $('tilt3d').setAttribute('aria-pressed', vid.d3);
+  $('stage').classList.toggle('hidden', vid.d3); $('stage3').classList.toggle('hidden', !vid.d3); $('spin').classList.toggle('hidden', !vid.d3);
+  if (vid.d3) { G3.resize(); frame(); }
+};
+$('spin').onclick = () => { if (!G3) return; G3.controls.autoRotate = !G3.controls.autoRotate; $('spin').setAttribute('aria-pressed', G3.controls.autoRotate); };
 $('voice').onclick = () => { vid.voice = !vid.voice; vid.said = -1; $('voice').setAttribute('aria-pressed', vid.voice); $('voice').textContent = vid.voice ? '🔊' : '🔇'; if (!vid.voice) stopVoice(); };
 $('close').onclick = () => { setPlaying(false); cancelAnimationFrame(raf); $('player').classList.add('hidden'); };
 addEventListener('keydown', (e) => {
@@ -291,4 +302,72 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') $('close').click();
 });
 
+// ---------- True 3D: Gemini rebuilds the piece from boxes and cylinders (cm); three.js plays the same steps ----------
+let G3 = null;
+async function init3d() {
+  if (G3 && G3.manual === M) return;
+  const names = [...new Set(M.groups.map((g) => g.name))];
+  const r = await api('/api/patent/model3d', { object: M.plan.object, parts: names, category: M.category, image: M.photo || undefined });
+  if (!Array.isArray(r.parts) || !r.parts.length) throw new Error('no 3D parts');
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  if (G3) { G3.renderer.dispose(); $('stage3').replaceChildren(); }
+  const box = $('stage3');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0xffffff);
+  box.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d4cc, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1.2, 2.4, 1.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.16 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  // Step of every named part, so the 3D pieces arrive in the same order as the manual.
+  const stepOf = new Map(); M.steps.forEach((st, k) => st.add.forEach((i) => { const nm = M.groups[i].name.toLowerCase(); if (!stepOf.has(nm)) stepOf.set(nm, k); }));
+  const findStep = (part) => { const p = String(part).toLowerCase(); if (stepOf.has(p)) return stepOf.get(p); for (const [k, v] of stepOf) if (k.includes(p) || p.includes(k)) return v; return M.steps.length - 1; };
+  const items = [];
+  const cm = 0.01;
+  for (const q of r.parts) {
+    const isCyl = q.shape === 'cylinder';
+    const sz = (q.size || []).map(Number);
+    const geo = isCyl ? new THREE.CylinderGeometry(Math.max(0.3, sz[0] || 1.5) * cm, Math.max(0.3, sz[0] || 1.5) * cm, Math.max(0.5, sz[1] || 40) * cm, 20) : new THREE.BoxGeometry(Math.max(0.3, sz[0] || 10) * cm, Math.max(0.3, sz[1] || 2) * cm, Math.max(0.3, sz[2] || 10) * cm);
+    const mat = new THREE.MeshStandardMaterial({ color: /^#[0-9a-f]{6}$/i.test(q.color || '') ? q.color : '#e9e4da', roughness: 0.75, transparent: true });
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true }));
+    mesh.add(edges);
+    const rot = (q.rot || [0, 0, 0]).map((d) => (Number(d) || 0) * Math.PI / 180); mesh.rotation.set(rot[0], rot[1], rot[2]);
+    const pos = (q.pos || [0, 0, 0]).map((v) => (Number(v) || 0) * cm);
+    const final = new THREE.Vector3(pos[0], pos[1], pos[2]);
+    mesh.position.copy(final); scene.add(mesh);
+    items.push({ mesh, edges, final, step: findStep(q.part) });
+  }
+  const bb = new THREE.Box3(); items.forEach((it) => bb.expandByObject(it.mesh));
+  const center = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()).length();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+  camera.position.set(center.x + size * 1.1, center.y + size * 0.8, center.z + size * 1.5);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(center); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2; controls.update();
+  const resize = () => { const w = box.clientWidth || 760, h = box.clientHeight || 420; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize);
+  G3 = { manual: M, THREE, renderer, scene, camera, controls, items, center, size, resize };
+}
+function frame3d(n, e) {
+  const { items, size, controls, renderer, scene, camera, THREE } = G3;
+  // Where the arriving pieces come from: away from what is already built, and from above.
+  const built = items.filter((it) => it.step < n);
+  const base = built.length ? built.reduce((a, it) => a.add(it.final), new THREE.Vector3()).multiplyScalar(1 / built.length) : G3.center.clone().setY(0);
+  for (const it of items) {
+    let op = 1;
+    it.mesh.position.copy(it.final);
+    if (it.step > n) op = 0.07;
+    else if (it.step === n) {
+      const dir = it.final.clone().sub(base); dir.y = Math.max(dir.y, 0) + size * 0.25; if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0);
+      dir.normalize(); it.mesh.position.addScaledVector(dir, size * 0.45 * (1 - e));
+    }
+    it.mesh.material.opacity = op; it.edges.material.opacity = op < 1 ? 0.15 : 1; it.mesh.castShadow = op === 1;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
 window.__man = () => M;
+window.__g3 = () => G3;
