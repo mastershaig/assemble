@@ -3,6 +3,8 @@
 /* global Matter, decomp */
 import { parseSvg } from './rig.js';
 import { piecesFrom, raster } from './parts.js';
+// Text with bold segments, built as DOM nodes (no HTML parsing): rich(node, 'plain', ['bold'], 'plain').
+const rich = (node, ...segs) => { node.replaceChildren(...segs.map((s) => (Array.isArray(s) ? Object.assign(document.createElement('b'), { textContent: s[0] }) : s))); return node; };
 
 const { Engine, Bodies, Body, Composite, Vertices, Sleeping, Events, Common, Bounds } = Matter;
 Common.setDecomp(decomp);
@@ -81,7 +83,7 @@ function stepper() {
   $('steps').replaceChildren();
   return (label) => {
     const t0 = performance.now(), row = document.createElement('div');
-    row.className = 'step'; row.innerHTML = '<i></i><span></span><small></small>'; row.querySelector('span').textContent = label;
+    row.className = 'step'; row.append(document.createElement('i'), document.createElement('span'), document.createElement('small')); row.querySelector('span').textContent = label;
     $('steps').append(row);
     return { done: (n) => { row.classList.add('done'); row.querySelector('small').textContent = n ?? `${((performance.now() - t0) / 1000).toFixed(1)}s`; }, fail: () => row.classList.add('fail') };
   };
@@ -368,11 +370,11 @@ function result() {
   const other = planet === 'moon' ? PLANETS.jupiter : PLANETS.moon;
   const ratio = P.g / other.g;
   const box = $('result');
-  box.innerHTML = '';
+  box.replaceChildren();
   const h2 = document.createElement('h2'); h2.textContent = `You smashed ${pc}% of ${thing}`;
   const st = document.createElement('div'); st.className = 'stars'; st.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   const fact = document.createElement('div'); fact.className = 'fact';
-  fact.innerHTML = `<b>Physics:</b> your longest shot flew <b>${bestRange.toFixed(1)} m</b> on ${P.name} (gravity ${P.g} m/s²). On ${other.name} gravity is ${other.g} m/s², so the very same throw would fly about <b>${ratio.toFixed(1)}×</b> as far: range = speed² × sin(2·angle) ÷ gravity.`;
+  rich(fact, ['Physics:'], ' your longest shot flew ', [`${bestRange.toFixed(1)} m`], ` on ${P.name} (gravity ${P.g} m/s²). On ${other.name} gravity is ${other.g} m/s², so the very same throw would fly about `, [`${ratio.toFixed(1)}×`], ' as far: range = speed² × sin(2·angle) ÷ gravity.');
   const btns = document.createElement('div'); btns.className = 'btns';
   const mk = (label, fn, pri) => { const b = document.createElement('button'); b.textContent = label; if (pri) b.className = 'pri'; b.onclick = () => { box.classList.add('hidden'); fn(); }; btns.append(b); };
   mk(`${other.icon} Try it on ${other.name}`, () => { setPlanet(Object.keys(PLANETS).find((k) => PLANETS[k] === other)); rebuild(); }, true);

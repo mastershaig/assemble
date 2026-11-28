@@ -2,6 +2,7 @@
 // order, inventory and hardware → a wordless IKEA-style manual (cover, inventory, numbered steps with arrows, done)
 // and an animated assembly.
 import { api, el, load, shrink, vectorizeParts, f13Groups, geometry, partSvg } from './engine.js';
+import { setSvg } from './rig.js';
 
 const $ = (id) => document.getElementById(id);
 if (/^#g=/.test(location.hash)) location.replace('/studio' + location.hash); // old Spawn studio share links
@@ -148,7 +149,7 @@ function fitZoom() {
 function openZoom(k) {
   zpage = Math.max(0, Math.min(M.pages.length - 1, k));
   $('zoom').classList.remove('hidden');
-  $('zcontent').innerHTML = M.pages[zpage];
+  setSvg($('zcontent'), M.pages[zpage]);
   zp ||= panZoom($('zview'), $('zcontent'), { min: 0.5, max: 12 });
   fitZoom();
 }
@@ -301,7 +302,7 @@ function pages() {
   let fin = scene(all, [], { x: 18, y: 40, w: 174, h: 200 }, 0, { hi: M.hi }) + `<circle cx="105" cy="262" r="12" fill="none" stroke="#000" stroke-width="1.6"/><path d="M99 262l4.5 4.5L112 257" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   out.push(page(fin));
   M.pages = out;
-  $('pages').replaceChildren(...out.map((svg, k) => { const d = el('div', { className: 'page', role: 'button', tabIndex: 0, onclick: () => openZoom(k), onkeydown: (e) => { if (e.key === 'Enter') openZoom(k); }, ariaLabel: k === 0 ? 'Cover' : k === out.length - 1 ? 'Finished' : 'Manual page' }); d.innerHTML = svg; return d; }));
+  $('pages').replaceChildren(...out.map((svg, k) => { const d = el('div', { className: 'page', role: 'button', tabIndex: 0, onclick: () => openZoom(k), onkeydown: (e) => { if (e.key === 'Enter') openZoom(k); }, ariaLabel: k === 0 ? 'Cover' : k === out.length - 1 ? 'Finished' : 'Manual page' }); setSvg(d, svg); return d; }));
 }
 
 // ---------- Video player: play / pause, step back and forth, scrub, captions, voice, 3D tilt ----------
@@ -326,7 +327,7 @@ function frame() {
   else svg = scene(built, steps[n].add, box, ease(local / MOVE), { labels: vid.labels, ghosts: false, animateFirst: true });
   vpartsUpdate(n, built);
   // A soft floor shadow gives the drawing depth; the 3D tilt slowly orbits the camera.
-  $('stage').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 170" width="100%"><defs><radialGradient id="fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="105" cy="160" rx="80" ry="7" fill="url(#fl)"/>${svg}</svg>`;
+  setSvg($('stage'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 170" width="100%"><defs><radialGradient id="fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="105" cy="160" rx="80" ry="7" fill="url(#fl)"/>${svg}</svg>`);
   if (vid.d3 && G3) frame3d(n, n < steps.length ? ease(local / MOVE) : 1);
   $('stage').style.transform = vid.tilt ? `rotateX(${8 + 3 * Math.sin(vid.t * 0.5)}deg) rotateY(${-14 * Math.sin(vid.t * 0.35)}deg)` : 'none';
   $('capStep').textContent = n < steps.length ? n + 1 : '✓';

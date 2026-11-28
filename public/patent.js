@@ -4,6 +4,8 @@
 //  · Description → F13 Espresso draws the invention as named vector parts → the same figures.
 // Both: prior art from Google Patents (Tavily) compared visually by Gemini, and the drawing text of the application.
 import { api, el, load, shrink, vectorizeParts, f13Groups, RES, FIGBOX } from './engine.js';
+import { setSvg } from './rig.js';
+const safeHref = (u) => (/^https:\/\/patents\.google\.com\//.test(u || '') ? u : '#');
 
 const $ = (id) => document.getElementById(id);
 // Old Spawn studio share links (/#g=…) still open the studio.
@@ -160,11 +162,11 @@ function sheet(n, total, content) {
 function render() {
   P.svg1 = sheet(1, 2, figure(0, 1));
   P.svg2 = sheet(2, 2, figure(explode, 2));
-  $('sheet1').innerHTML = P.svg1;
-  $('sheet2').innerHTML = P.svg2;
+  setSvg($('sheet1'), P.svg1);
+  setSvg($('sheet2'), P.svg2);
   $('nums').replaceChildren(...P.order.map((gi) => P.groups[gi]).flatMap((g) => [el('span', { className: 'num', textContent: g.n }), el('span', { textContent: g.name.toLowerCase() })]));
 }
-$('ex').oninput = () => { explode = +$('ex').value / 100; $('exv').textContent = `${$('ex').value}%`; if (P) { P.svg2 = sheet(2, 2, figure(explode, 2)); $('sheet2').innerHTML = P.svg2; } };
+$('ex').oninput = () => { explode = +$('ex').value / 100; $('exv').textContent = `${$('ex').value}%`; if (P) { P.svg2 = sheet(2, 2, figure(explode, 2)); setSvg($('sheet2'), P.svg2); } };
 $('play').onclick = () => {
   const t0 = performance.now();
   const tick = (t) => { const p = Math.min(1, (t - t0) / 1800), v = Math.round(100 * (p < 0.5 ? p * 2 : 2 - p * 2) * 0.9); $('ex').value = p < 1 ? v : 45; $('ex').oninput(); if (p < 1) requestAnimationFrame(tick); };
@@ -214,8 +216,8 @@ async function priorArt(query) {
     const meter = el('div', { className: 'meter' }, el('i', { style: 'width:0' }));
     const tags = el('div', { className: 'tags', textContent: 'Comparing drawings…' });
     const card = el('div', { className: 'pa' },
-      el('a', { href: it.url, target: '_blank', rel: 'noopener' }, el('img', { src: `/api/patimg?u=${encodeURIComponent(it.img)}`, alt: `Drawing from ${it.number}`, loading: 'lazy' })),
-      el('div', {}, el('b', {}, el('a', { href: it.url, target: '_blank', rel: 'noopener', textContent: it.number })), el('small', { textContent: `${(it.date || '').slice(0, 4)} · ${it.title}` }), meter, tags));
+      el('a', { href: safeHref(it.url), target: '_blank', rel: 'noopener' }, el('img', { src: `/api/patimg?u=${encodeURIComponent(it.img)}`, alt: `Drawing from ${it.number}`, loading: 'lazy' })),
+      el('div', {}, el('b', {}, el('a', { href: safeHref(it.url), target: '_blank', rel: 'noopener', textContent: it.number })), el('small', { textContent: `${(it.date || '').slice(0, 4)} · ${it.title}` }), meter, tags));
     return { it, card, meter, tags };
   });
   const summary = el('div', { className: 'summary', textContent: 'Gemini is comparing your FIG. 1 with these drawings…' });

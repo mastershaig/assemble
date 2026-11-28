@@ -2,6 +2,7 @@
 // labels and a braille key (for swell paper or an embosser) and (2) a talking diagram that names the part under a finger.
 import { trace, simplify } from './parts.js';
 import { analyse as analyseDrawing, deepest } from './diagram.js';
+import { setSvg } from './rig.js';
 
 const $ = (id) => document.getElementById(id);
 // Old Spawn studio share links (/#g=…) still open the studio.
@@ -203,7 +204,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function show() {
   $('result').classList.remove('hidden');
   $('rtitle').textContent = D.info.title || D.topic;
-  $('sheet').innerHTML = D.svg;
+  setSvg($('sheet'), D.svg);
   $('summary').textContent = D.info.summary || `A diagram of ${D.topic} with ${D.groups.length} labeled parts.`;
   const rank = [...D.groups].sort((a, b) => (a.letter || '~').localeCompare(b.letter || '~'));
   $('key').replaceChildren(...rank.map((g) => el('li', {}, el('span', { className: 'k', textContent: g.letter || '–' }), el('span', { className: 'br', textContent: unicode(g.label), ariaHidden: 'true' }), el('span', { textContent: g.label }))));

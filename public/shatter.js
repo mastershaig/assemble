@@ -1,4 +1,5 @@
 // Shatter — F13 draws it as vectors, we break it into its real parts, you rebuild it.
+import { cleanSvg } from './rig.js';
 const { Engine, Bodies, Body, Composite } = Matter;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -66,12 +67,7 @@ function sanitize(svgText) {
   const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
   const root = doc.documentElement;
   if (root.nodeName.toLowerCase() !== 'svg') throw new Error('Response was not an SVG');
-  for (const bad of root.querySelectorAll('script, foreignObject, iframe')) bad.remove();
-  for (const el of [root, ...root.querySelectorAll('*')]) {
-    for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name) || (/href$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
-    }
-  }
+  cleanSvg(root);
   return document.importNode(root, true);
 }
 

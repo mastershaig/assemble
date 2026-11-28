@@ -24,7 +24,8 @@ async function api(path, body) {
 let toastT = 0;
 function toast(t, ms = 2400) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const session = Math.random().toString(36).slice(2, 12);
+const session = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const safeHref = (u) => (/^https?:\/\//i.test(u || '') ? u : '#'); // lesson sources come from web search
 
 // ---------- Voice (Gradium) + sound ----------
 let muted = false, speaking = null;
@@ -195,7 +196,7 @@ function intro() {
       L.concepts.length ? h('div', { class: 'tagrow' }, L.concepts.map((c) => h('span', { class: 'tag', title: c.summary }, c.name))) : null,
       h('button', { class: 'next', onclick: () => start() }, '▶ Start the quest'),
     ));
-  const sources = L.sources?.length ? h('div', { class: 'src' }, 'Sources:', L.sources.slice(0, 4).map((s) => h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.site))) : null;
+  const sources = L.sources?.length ? h('div', { class: 'src' }, 'Sources:', L.sources.slice(0, 4).map((s) => h('a', { href: safeHref(s.url), target: '_blank', rel: 'noopener' }, s.site))) : null;
   if (sources) $('panel').append(sources);
   phase = 'intro';
   hero = { x: 0, y: 0, walk: false, flash: 0, kick: 0 };
@@ -563,7 +564,7 @@ function report(won) {
       const ch = L.challenges[i], st = run.first.get(i);
       return h('details', {}, h('summary', {}, `${st === true ? '✅' : st === false ? '❌' : '⏭️'} ${ch.q}`), h('p', {}, h('b', {}, 'Answer: '), answerOf(ch)), h('p', {}, ch.explain));
     })),
-    L.sources?.length ? h('div', { class: 'src' }, 'Learn more:', L.sources.slice(0, 5).map((s) => h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.site))) : null,
+    L.sources?.length ? h('div', { class: 'src' }, 'Learn more:', L.sources.slice(0, 5).map((s) => h('a', { href: safeHref(s.url), target: '_blank', rel: 'noopener' }, s.site))) : null,
     h('div', { class: 'btns' },
       missed.length ? h('button', { class: 'pri', onclick: () => { $('report').classList.add('hidden'); start(missed); } }, `🔁 Practice my ${missed.length} mistake${missed.length > 1 ? 's' : ''}`) : null,
       h('button', { class: missed.length ? '' : 'pri', onclick: () => { $('report').classList.add('hidden'); start(); } }, '▶ Play again'),

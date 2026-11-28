@@ -3,6 +3,8 @@
 // (steel braces = distance constraints, anchors = stronger foundations) on a budget until it survives.
 /* global Matter, decomp */
 import { piecesFrom } from './parts.js';
+// Text with bold segments, built as DOM nodes (no HTML parsing): rich(node, 'plain', ['bold'], 'plain').
+const rich = (node, ...segs) => { node.replaceChildren(...segs.map((s) => (Array.isArray(s) ? Object.assign(document.createElement('b'), { textContent: s[0] }) : s))); return node; };
 
 const { Engine, Bodies, Body, Composite, Constraint, Vertices, Query, Common } = Matter;
 Common.setDecomp(decomp);
@@ -68,7 +70,7 @@ function stepper() {
   $('steps').replaceChildren();
   return (label) => {
     const t0 = performance.now(), row = document.createElement('div');
-    row.className = 'step'; row.innerHTML = '<i></i><span></span><small></small>'; row.querySelector('span').textContent = label;
+    row.className = 'step'; row.append(document.createElement('i'), document.createElement('span'), document.createElement('small')); row.querySelector('span').textContent = label;
     $('steps').append(row);
     return { done: (n) => { row.classList.add('done'); row.querySelector('small').textContent = n ?? `${((performance.now() - t0) / 1000).toFixed(1)}s`; }, fail: () => row.classList.add('fail') };
   };
@@ -236,7 +238,7 @@ function cogAndBase() {
 function verdict() {
   const pc = standing(), passed = pc >= 85 && mag >= LEVELS[level];
   const { y, b0, b1 } = cogAndBase();
-  const box = $('result'); box.innerHTML = '';
+  const box = $('result'); box.replaceChildren();
   const h2 = document.createElement('h2');
   h2.textContent = pc >= 85 ? `✅ It survived magnitude ${mag.toFixed(1)}!` : `💥 It collapsed: ${pc}% still standing`;
   box.append(h2);
@@ -246,15 +248,15 @@ function verdict() {
     const why = document.createElement('div'); why.className = 'why';
     const j = firstBreak, a = nameOf(j.a), b = nameOf(j.b), high = (GROUND - j.at.y) > MAXH * 0.55;
     const tip = j.kind === 'ground'
-      ? `The first thing to fail was where <b>${a}</b> meets the ground. Bolt it down with a ⚓ <b>foundation anchor</b>, or run a diagonal 🔩 brace from the ground up to it.`
+      ? ['The first thing to fail was where ', [a], ' meets the ground. Bolt it down with a ⚓ ', ['foundation anchor'], ', or run a diagonal 🔩 brace from the ground up to it.']
       : high
-        ? `It failed high up, where <b>${a}</b> meets <b>${b}</b>. Tall parts sway the most at the top. A diagonal 🔩 <b>brace</b> from lower down makes a triangle, and triangles can't change shape.`
-        : `The weakest link was the joint between <b>${a}</b> and <b>${b}</b>. Tie them together with a 🔩 <b>brace</b> across that joint.`;
-    why.innerHTML = `<b>First failure:</b> ${tip}`;
+        ? ['It failed high up, where ', [a], ' meets ', [b], '. Tall parts sway the most at the top. A diagonal 🔩 ', ['brace'], " from lower down makes a triangle, and triangles can't change shape."]
+        : ['The weakest link was the joint between ', [a], ' and ', [b], '. Tie them together with a 🔩 ', ['brace'], ' across that joint.'];
+    rich(why, ['First failure:'], ' ', ...tip);
     box.append(why);
   }
   facts.className = 'fact';
-  facts.innerHTML = `<b>Physics:</b> its centre of gravity sits <b>${hM} m</b> up over a base <b>${bM} m</b> wide. Earthquakes push the ground sideways; the higher the mass and the narrower the base, the bigger the sway. Engineers lower the mass, widen the base and add diagonal bracing.`;
+  rich(facts, ['Physics:'], ' its centre of gravity sits ', [`${hM} m`], ' up over a base ', [`${bM} m`], ` wide. Earthquakes push the ground sideways; the higher the mass and the narrower the base, the bigger the sway. Engineers lower the mass, widen the base and add diagonal bracing.`);
   box.append(facts);
   const btns = document.createElement('div'); btns.className = 'btns';
   const mk = (label, fn, pri) => { const b = document.createElement('button'); b.textContent = label; if (pri) b.className = 'pri'; b.onclick = () => { box.classList.add('hidden'); fn(); }; btns.append(b); };
