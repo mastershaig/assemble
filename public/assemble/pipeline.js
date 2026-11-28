@@ -23,7 +23,7 @@ export async function manualFromPhotos(urls, notes, addStep) {
   const art = f13 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}` : null;
   const common = { photo, context: notes, extras, research };
   if (pieces) {
-    const sub = `${from} · ${pieces.length} real pieces in 3D${f13 ? ' · cover drawn by F13 Espresso' : ''}`;
+    const sub = `${from} · ${pieces.length} real pieces in 3D${f13 ? ' · F13 Espresso drew your photo' : ''}`;
     return planManual({ plan, groups: piecesToGroups(pieces), addStep, origin: { ...common, art, pieces, coverGroups: f13?.groups, sub } });
   }
   if (f13) return planManual({ plan, groups: f13.groups, addStep, origin: { ...common, art, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
