@@ -6,7 +6,7 @@ import { partName, raster, trace, simplify } from './parts.js';
 const $ = (id) => document.getElementById(id);
 const CHIPS = ['a plant cell', 'the human heart', 'the water cycle', 'a flower', 'the solar system', 'a volcano', 'the human eye', 'an insect', 'the human skeleton', 'a leaf'];
 const RES = 4; // px per mm when analysing the drawing
-const AREA = { x: 8, y: 22, w: 188, h: 180 }; // diagram area on the A4 sheet (mm)
+const AREA = { x: 8, y: 22, w: 174, h: 180 }; // diagram area on the A4 sheet (mm)
 
 async function api(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -205,7 +205,12 @@ function buildSheet() {
   const mm = (x, y) => [ox + x * k, oy + y * k];
   // Key letters in order of size; the biggest part (usually the outline/container) stays plain.
   const rank = groups.map((g, i) => i).sort((a, b) => groups[b].area - groups[a].area);
-  rank.forEach((gi, n) => { const g = groups[gi]; g.letter = LETTERS[n] || '?'; g.pattern = n === 0 ? null : ORDER[(n - 1) % ORDER.length]; });
+  // Only as many parts as the braille key can hold get a letter (tactile guidelines favor fewer labels anyway);
+  // the rest stay in the drawing and in the talking diagram.
+  let room = 205 - 30, fit = 0;
+  for (const gi of rank) { const h = wrapBraille(groups[gi].label, 13).length * 10 + 5.5; if (room - h < 8 && fit) break; room -= h; fit++; }
+  rank.forEach((gi, n) => { const g = groups[gi]; g.letter = n < fit ? LETTERS[n] : ''; g.pattern = n === 0 || n >= fit ? null : ORDER[(n - 1) % ORDER.length]; });
+  const extra = rank.length - fit;
   let body = '';
   // Shapes, biggest first so smaller parts sit on top (white fill hides the texture beneath).
   for (const r of [...regions].sort((a, b) => b.px.length - a.px.length)) {
@@ -222,7 +227,7 @@ function buildSheet() {
   // Braille letter on each part: inside if there is room, else a leader line to the margin.
   const slots = { left: [], right: [] };
   let labels = '';
-  for (const gi of rank) {
+  for (const gi of rank.slice(0, fit)) {
     const g = groups[gi];
     const r = g.regions.sort((a, b) => b.px.length - a.px.length)[0];
     const p = deepest(r, W, H, lab);
@@ -231,7 +236,7 @@ function buildSheet() {
       labels += `<rect x="${(px - 3.6).toFixed(2)}" y="${(py - 4.6).toFixed(2)}" width="7.2" height="9.2" rx="1.6" fill="#fff" stroke="#000" stroke-width="0.35"/><g fill="#000">${brailleSvg(g.letter, px - 1.25, py - 2.5)}</g>`;
     } else {
       const side = px < ox + (W * k) / 2 ? 'left' : 'right';
-      const sx = side === 'left' ? 4 : 197;
+      const sx = side === 'left' ? 4 : 180;
       let sy = Math.min(200, Math.max(26, py));
       while (slots[side].some((y) => Math.abs(y - sy) < 11)) sy += 11;
       slots[side].push(sy);
@@ -242,19 +247,20 @@ function buildSheet() {
   // Title (braille + small print for the sighted teacher) and the key.
   const title = (D.info.title || D.topic).toLowerCase().replace(/[^a-z0-9 -]/g, '').slice(0, 28);
   let key = `<g fill="#000">${brailleSvg(title, 10, 8)}</g><text x="10" y="19" font-size="3.4" font-family="Arial" fill="#555">${esc(D.info.title || D.topic)}</text>`;
-  key += `<line x1="203" y1="8" x2="203" y2="202" stroke="#000" stroke-width="0.4"/><g fill="#000">${brailleSvg('key', 208, 10)}</g><text x="208" y="21" font-size="3.2" font-family="Arial" fill="#555">Key</text>`;
+  key += `<line x1="188" y1="8" x2="188" y2="202" stroke="#000" stroke-width="0.4"/><g fill="#000">${brailleSvg('key', 193, 10)}</g><text x="193" y="21" font-size="3.2" font-family="Arial" fill="#555">Key</text>`;
   // Each key row: braille letter, texture swatch, braille word (wrapped at 10 cells), small print for the teacher.
   let y = 30;
-  for (const gi of rank) {
-    const g = groups[gi], lines = wrapBraille(g.label, 10);
+  for (const gi of rank.slice(0, fit)) {
+    const g = groups[gi], lines = wrapBraille(g.label, 13);
     if (y + lines.length * 10 + 4 > 205) break;
-    key += `<g fill="#000">${brailleSvg(g.letter, 208, y)}</g>`;
-    key += g.pattern ? `<rect x="215" y="${y - 1}" width="8" height="7" fill="url(#p-${g.pattern})" stroke="#000" stroke-width="0.4"/>` : `<rect x="215" y="${y - 1}" width="8" height="7" fill="#fff" stroke="#000" stroke-width="0.4"/>`;
-    lines.forEach((ln, i) => { key += `<g fill="#000">${brailleSvg(ln, 228, y + i * 10)}</g>`; });
+    key += `<g fill="#000">${brailleSvg(g.letter, 193, y)}</g>`;
+    key += g.pattern ? `<rect x="200" y="${y - 1}" width="8" height="7" fill="url(#p-${g.pattern})" stroke="#000" stroke-width="0.4"/>` : `<rect x="200" y="${y - 1}" width="8" height="7" fill="#fff" stroke="#000" stroke-width="0.4"/>`;
+    lines.forEach((ln, i) => { key += `<g fill="#000">${brailleSvg(ln, 213, y + i * 10)}</g>`; });
     y += lines.length * 10;
-    key += `<text x="208" y="${y + 0.5}" font-size="2.9" font-family="Arial" fill="#555">${g.letter} = ${esc(g.label)}</text>`;
+    key += `<text x="193" y="${y + 0.5}" font-size="2.9" font-family="Arial" fill="#555">${g.letter} = ${esc(g.label)}</text>`;
     y += 5.5;
   }
+  if (extra > 0) key += `<text x="193" y="${Math.min(207, y + 2)}" font-size="2.8" font-family="Arial" fill="#555">+${extra} smaller parts: see the talking diagram</text>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" width="297mm" height="210mm" role="img" aria-label="${esc(`Tactile diagram: ${D.info.title || D.topic}`)}"><defs>${Object.values(PATTERNS).join('')}</defs><rect width="297" height="210" fill="#fff"/>${body}${labels}${key}</svg>`;
   D.svg = svg;
 }
@@ -272,8 +278,8 @@ function show() {
   $('rtitle').textContent = D.info.title || D.topic;
   $('sheet').innerHTML = D.svg;
   $('summary').textContent = D.info.summary || `A diagram of ${D.topic} with ${D.groups.length} labeled parts.`;
-  const rank = [...D.groups].sort((a, b) => a.letter.localeCompare(b.letter));
-  $('key').replaceChildren(...rank.map((g) => el('li', {}, el('span', { className: 'k', textContent: g.letter }), el('span', { className: 'br', textContent: unicode(g.label), ariaHidden: 'true' }), el('span', { textContent: g.label }))));
+  const rank = [...D.groups].sort((a, b) => (a.letter || '~').localeCompare(b.letter || '~'));
+  $('key').replaceChildren(...rank.map((g) => el('li', {}, el('span', { className: 'k', textContent: g.letter || '–' }), el('span', { className: 'br', textContent: unicode(g.label), ariaHidden: 'true' }), el('span', { textContent: g.label }))));
   $('partBtns').replaceChildren(...rank.map((g) => el('button', { type: 'button', textContent: g.label, onclick: () => focusPart(D.groups.indexOf(g), true), ariaPressed: 'false' })));
   $('now').textContent = ''; $('nowfact').textContent = 'Use the talking diagram tab to explore by touch, or pick a part.';
   setTab('sheet');
