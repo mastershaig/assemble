@@ -13,6 +13,7 @@ import * as gmedia from './lib/gemini-media.mjs';
 import * as coder from './lib/coder.mjs';
 import * as learn from './lib/lesson.mjs';
 import * as touch from './lib/describe.mjs';
+import * as patent from './lib/patent.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -235,7 +236,36 @@ http.createServer(async (req, res) => {
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
     }
+    // ---------- FIG.1 (patent figures + prior art) ----------
+    if (req.method === 'POST' && req.url.startsWith('/api/patent/')) {
+      const j = JSON.parse(await readBody());
+      const what = req.url.slice(12);
+      const str = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= n;
+      if (what === 'plan') { if (!str(j.description, 1500)) return json(400, { error: 'Describe the invention' }); return json(200, await patent.plan(j.description.trim()).catch((e) => ({ error: e.message }))); }
+      if (what === 'prior') { if (!str(j.query, 200)) return json(400, { error: 'bad query' }); return json(200, { items: await patent.priorArt(j.query.trim()).catch(() => []) }); }
+      if (what === 'compare') {
+        if (!str(j.fig, 3_000_000) || !Array.isArray(j.items) || !Array.isArray(j.parts)) return json(400, { error: 'bad compare' });
+        return json(200, await patent.compare(j.fig, String(j.title || '').slice(0, 200), j.parts.map(String).slice(0, 20), j.items.slice(0, 4)).catch((e) => ({ error: e.message })));
+      }
+      if (what === 'spec') {
+        if (!str(j.title, 200) || !Array.isArray(j.figures) || !Array.isArray(j.parts)) return json(400, { error: 'bad spec' });
+        return json(200, await patent.spec(j.title, j.figures.map(String).slice(0, 6), j.parts.slice(0, 30)).catch((e) => ({ error: e.message })));
+      }
+      return json(404, { error: 'unknown' });
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/patimg?')) {
+      const u = new URL(req.url, 'http://x').searchParams.get('u') || '';
+      const img = await patent.image(u).catch(() => null);
+      if (!img) return json(404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': img.type, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(img.buf);
+    }
     // ---------- Touch (tactile + talking diagrams) ----------
+    if (req.method === 'POST' && req.url === '/api/partlist') {
+      const { topic } = JSON.parse(await readBody());
+      if (typeof topic !== 'string' || topic.length > 160) return json(400, { error: 'bad topic' });
+      return json(200, { parts: await touch.partList(topic.trim()).catch(() => []) });
+    }
     if (req.method === 'POST' && req.url === '/api/describe') {
       const { topic, parts } = JSON.parse(await readBody());
       const ok = typeof topic === 'string' && topic.length < 160 && Array.isArray(parts) && parts.length <= 40 && parts.every((x) => typeof x === 'string' && x.length < 60);
@@ -420,7 +450,9 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(out));
     }
-    const path = normalize(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]);
+    const ROUTES = { '/fig1': '/patent.html', '/': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
+    const urlPath = req.url.split('?')[0];
+    const path = normalize(ROUTES[urlPath] || urlPath);
     const file = await readFile(join(ROOT, path));
     const type = TYPES[extname(path)] || 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(type === 'text/html' && securityHeaders(file.toString())) });

@@ -1,65 +1,45 @@
-# Spawn — say any game, play it in 3D, change it by chatting
+# Touch Diagrams: make any diagram touchable
 
-**Big Berlin Hack · F13 track.** Type one sentence ("Subway Surfers in Berlin", "Fruit Ninja with sushi", "a wizard fighting slime monsters"). Spawn designs a coherent game, **F13's Espresso model draws every character, attack and prop as vectors**, we **extrude those vectors into lit, animated 3D models**, wrap them in a Gemini-painted world with a Lyria soundtrack, and you play it about 20 seconds later. Then keep chatting ("make it night", "the enemies are dragons", "turn it into a shooter") and the game changes live.
+**Big Berlin Hack · F13 track.** A teacher types one line ("the human heart", "a plant cell", "the water cycle"). **F13's Espresso model draws it as clean vector parts, each one named**, and Touch turns that into:
 
-## Why it needs vector graphics
+1. **A print-ready tactile sheet** (A4 landscape, SVG or PDF) for swell paper or a braille embosser: bold 1 mm outlines, a different texture per part, a braille letter on every part (leader lines for small ones), a braille title and a braille key, at standard braille dot size and spacing, with small print for the sighted teacher.
+2. **A talking diagram** for a tablet: touch a part and it is highlighted, the device gives a short buzz, and a voice says its name; double-tap for a one-sentence fact.
+3. **A written description (alt text)** of the whole diagram for screen readers.
 
-A PNG generator could not do any of this:
+## The problem
 
-- **Extrusion to 3D.** Every SVG path becomes a bevelled 3D mesh. A flat image has no shapes to extrude.
-- **Named parts animate.** Espresso names the parts of what it draws (`data-part="left-wing"`, `<!--hind leg-->`). We pivot legs, wings, tails, fins and wheels from those names, so animation comes from the drawing's own structure.
-- **Real slicing.** In the Fruit Ninja template the blade cuts the 3D model along your swipe (two clipped copies of the vector geometry fly apart).
-- **Photo skins that line up exactly.** Espresso's `photo: true` returns a photoreal image in the drawing's own frame. We project it onto the front of the extruded model using the SVG coordinates as UVs, so the shape (and its animation) stays vector while the surface looks real.
+Blind and low-vision students lose most of what a science textbook teaches through pictures. A major barrier to blind students in STEM is access to the figures in textbooks, which are often not available in any accessible format ([University of Washington](https://digital.lib.washington.edu/researchworks/handle/1773/2086)). Tactile graphics exist, but production is slow and costly because it needs specialist equipment and an experienced transcriber ([University of Edinburgh](https://www.ssc.education.ed.ac.uk/resources/vi&multi/Hinton/hinton8.html)). So teachers mostly do without.
 
-## The 8 game templates (each modeled on a hit)
+## Why it needs F13 (and not an image generator)
 
-| Template | Plays like | Controls |
-|---|---|---|
-| `lanes` | Subway Surfers, Coastline Rush, Truck Rush: run or drive into the screen on a built track (highway, ocean boardwalk, city street, neon, snow) | ← → or swipe, Space jump, click throw |
-| `slicer` | Fruit Ninja: swipe to slice, avoid the bombs | hold and swipe |
-| `hopper` | Crossy Road: hop across traffic | ↑ / click hop, ← → sidestep |
-| `arena` | Vampire Survivors: hordes from every side | WASD move, mouse aim and fire |
-| `flyer` | R-Type: side-scrolling shooter | Space rise, hold mouse to fire where you aim |
-| `runner` | Mario-style run and jump | Space (double) jump, click to throw |
-| `gallery` | FPS shooting range (Polygon Range / Duck Hunt): mouse-look, ammo and reload, accuracy, targets at 10–40 m that fire back | click to lock aim, mouse look, click fire, R reload |
-| `stacker` | Stack / Tower Bloxx | Space or click to drop |
+A tactile sheet is made of exactly two things: **clean outlines** and **labels on named parts**. That is what Espresso returns.
 
-**Any other game is programmed on the spot.** If no template fits (Suika, breakout, snake, tower defense, golf…), the designer writes `custom_rules` and Gemini writes a custom game module against Spawn's engine API (F13 models, input, HUD, sound) in `lib/coder.mjs`. The module is checked for forbidden APIs (network, storage, eval), served as a same-origin script, and repaired automatically if it crashes (the error goes back to Gemini, like "Fix with AI"). In the studio, chat requests for a coded game rewrite its code directly.
+- **Vector outlines.** Every part comes back as SVG shapes, so outlines are crisp at any size and can be traced, simplified and thickened to tactile line weights. A photo or PNG has no shapes to trace.
+- **Named parts.** Espresso names what it draws (`data-part="cell-membrane"`, `<!--Left ventricle-->`). For the human heart it returned 17 parts: aorta, both atria and ventricles, the vena cavae, pulmonary artery and veins, four valves, papillary muscles and tendons. Those names become the braille key, the textures, the spoken labels and the facts. Nobody has to identify the parts by hand.
 
-Gemini picks the template whose fantasy fits the prompt. Every game has a hero with a fitting attack, enemies with their own attack, pickups with a real effect (heal, power, shield, score) and a how-to-play card. The action templates (runner, flyer, arena, gallery, lanes) end with a boss fight; slicer, hopper and stacker end at the goal.
+## How a diagram is built
+
+```
+topic ──► F13 Espresso: SVG with named parts
+            └─► touch.js: render each named part on its own → which part covers every pixel
+                 → merge same-named parts (12 chloroplasts = one key entry), drop specks, ignore the paper background
+                 → per region: trace the outline (Moore tracing) → simplify (Douglas-Peucker) → 1 mm tactile path
+                 → textures by size rank (plain, dots, diagonal, horizontal, grid, vertical, sparse dots)
+                 → braille letter at each part's deepest interior point, or a leader line to the margin
+                 → braille title + key (Grade 1 braille, 1.5 mm dots, 2.5 mm apart, 6 mm cells), A4 SVG
+        ──► Tavily: research notes on the topic ──► Gemini: braille-friendly labels, one fact per part, long description
+        ──► Gradium: spoken names and facts in the talking diagram (browser voice as fallback)
+```
 
 ## Partner technologies (each one is load-bearing)
 
-| Partner | What it does in Spawn | Code |
+| Partner | What it does in Touch | Code |
 |---|---|---|
-| **F13 Espresso** | Draws every character, attack, pickup, prop and backdrop as SVG with named parts, plus aligned photo skins | `server.mjs` (`callF13`), `public/model.js` |
-| **Google Gemini** | Game designer, a second "playtester" pass that fixes illogical designs, the studio chat that turns messages into edits, ground textures and sky panoramas (Gemini image), soundtracks (Lyria) | `lib/designer.mjs`, `lib/gemini-media.mjs` |
-| **Gradium** | Announcer voice (TTS) and hold-to-talk voice commands (ASR over WebSocket) | `lib/gradium.mjs` |
-| **Tavily** | A real, sourced fact about your hero on the game-over screen (and grounded narration in the Dive prototype) | `lib/tavily.mjs` |
-| **ClickHouse** | High scores, plays per game and the "Spawned at Big Berlin Hack" board; journeys in Dive. Falls back to memory when not configured | `lib/clickhouse.mjs` |
-| **Aikido** | Security scanning of this repo; all findings fixed (no HTML-string sinks, XML-parsed and sanitised SVGs, CSP with inline-script hashes, HSTS, frame and sniffing protection, request limits) | `server.mjs` (`securityHeaders`) |
-
-## How a game is built
-
-```
-prompt ──► Gemini designer ──► Gemini playtester (fixes logic) ──► game spec (cast, attacks, template, palette, mood…)
-              │
-              ├─► F13 Espresso: hero, enemy, hero attack, enemy attack, pickup, prop, backdrop  (vectors first)
-              │        └─► model.js: SVG paths → extruded meshes grouped by part name → pivots for legs/wings/tails
-              │        └─► later: the same prompts with photo:true → photoreal skins swapped in live
-              ├─► Gemini image: seamless ground texture + sky panorama
-              ├─► Lyria: soundtrack
-              └─► Gradium: announcer lines
-three.js engine (spawn.js + genres.js): shared world (sky, fog, soft shadows, bloom, weather, parallax scenery)
-plus the template's rules, camera and controls.
-Studio chat ──► Gemini edit plan ──► redraw roles with F13 / set rules / repaint world / new music / switch template
-```
-
-**Real volume, not cardboard.** Each filled vector shape is inflated into a rounded surface (in the spirit of Teddy and Monster Mash): height grows with distance from the outline, parts stack on a shared height field, and the front and back are mirrored, so characters read as sculpted 3D bodies.
-
-**Auto-rigged, exportable characters.** Every F13 drawing is rigged automatically: a root bone in the body plus one bone per named moving part (legs, wings, tails, wheels) at its joint, with every mesh skinned and weights blended near each joint so limbs bend there. Each character card has **⬇ GLB**, which exports a rigged, animated glTF binary (skeleton, Run and Idle clips, photo texture) that Blender, Unity or three.js can load.
-
-Animation on top of the rig is procedural. A vertex shader bends the lower body into a stride (so animals run even when F13 draws legs as part of the body), the body bounces, rocks and squashes per footfall, named parts swing with follow-through, effort follows each character's real speed, and there are hit flashes, pop-in spawns and tumble-and-sink deaths.
+| **F13 Espresso** | Draws the diagram as SVG with a name on every part, which drives the outlines, textures, braille key and talking labels | `server.mjs` (`callF13`), `public/touch.js` |
+| **Google Gemini** | Writes short labels that fit braille, a fact per part a 12-year-old understands, and the alt text, grounded in Tavily's notes | `lib/describe.mjs` |
+| **Tavily** | Researches the topic so labels and facts are accurate | `lib/describe.mjs` |
+| **Gradium** | The voice of the talking diagram and the "read aloud" description | `lib/gradium.mjs`, `/api/voice` |
+| **Aikido** | Security scanning of this repo; findings fixed (sanitised SVG parsing, CSP with inline-script hashes, HSTS, frame and sniffing protection, request limits) | `server.mjs` (`securityHeaders`) |
 
 ## Run it
 
@@ -71,54 +51,46 @@ node --env-file=.env server.mjs
 open http://localhost:5173
 ```
 
-Everything degrades gracefully: without `F13_API_KEY` it uses hand-made sample drawings; without Gemini, Gradium, Tavily or ClickHouse keys those features switch off.
+Showcase topics on the home page (plant cell, human heart, human eye, flower, water cycle, volcano) are cached: every F13 drawing and every Gemini/Tavily description is kept under `cache/`, so a diagram that was made once opens in about a second.
 
-Pre-generate showcase games for a live demo (drawings, photo skins, ground, sky, music, voice):
+On a network with broken system DNS (we hit this at the venue), load the DNS-over-HTTPS fallback: `node --env-file=.env --import ./lib/doh.mjs server.mjs`.
 
-```
-node scripts/warm.mjs <gameId> [gameId…]
-```
+### Printing
 
-Every F13, Gemini and Gradium response is cached under `cache/`, so a game that has been built once replays instantly.
+Print the sheet (🖨 Print / PDF, A4 landscape, no margins) onto **swell paper** (microcapsule paper) with an ordinary printer and pass it through a heater, or send the SVG to a braille embosser's graphics software. Black areas rise; textures stay distinguishable by touch.
 
 ### Environment
 
 | Variable | Purpose |
 |---|---|
 | `F13_API_KEY`, `F13_API_URL`, `F13_MODEL` | F13 Espresso (OpenAI-compatible chat/completions endpoint, model `espresso`) |
-| `GEMINI_API_KEY` (`GEMINI_MODEL`, `GEMINI_TTS_MODEL`) | Designer, playtester, studio edits, images, Lyria, fallback voice |
-| `GRADIUM_API_KEY` (`GRADIUM_VOICE`) | Voice and speech recognition |
-| `TAVILY_API_KEY` | Facts |
-| `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | Scores and plays (HTTPS interface) |
+| `GEMINI_API_KEY` (`GEMINI_MODEL`) | Labels, facts and descriptions (also the game studio) |
+| `TAVILY_API_KEY` | Research notes for accurate facts |
+| `GRADIUM_API_KEY` (`GRADIUM_VOICE`) | Voice |
 
 ## API (server.mjs)
 
 | Endpoint | Does |
 |---|---|
-| `POST /api/design {idea}` | Gemini designer + playtester → game spec (saved, returns `id`) |
-| `GET /api/game?id=` | Load a saved game (share links are `/#g=<id>`) |
-| `POST /api/edit {spec, request}` | Studio chat → `{reply, edits[]}` |
-| `POST /api/save {spec}` | Persist an edited game |
-| `POST /api/generate {prompt, photo}` | F13 Espresso drawing (and photo), rate-limited, retried, cached |
-| `POST /api/media {kind: ground\|sky\|music, subject}` | Gemini image / Lyria, cached, served from `/media/` |
-| `POST /api/voice {text}` | Gradium TTS (Gemini TTS fallback), WAV |
-| `POST /api/listen` (PCM16 24 kHz) | Gradium speech-to-text |
-| `POST /api/code {id}`, `POST /api/codefix {id, error}`, `GET /gen/<id>.js` | Gemini-written custom game module, auto-fix and code edits |
-| `GET /api/games`, `POST /api/thumb`, `GET /thumbs/<id>.jpg` | Game library with screenshot thumbnails |
-| `POST /api/fact {subject}` | Tavily fact with source |
-| `POST /api/score`, `GET /api/scores?game=` | ClickHouse scores and featured plays |
+| `POST /api/generate {prompt, subject}` | F13 Espresso drawing, rate-limited (2 req/s), retried, cached on disk |
+| `POST /api/describe {topic, parts[]}` | Tavily research + Gemini: `{title, summary, parts: [{name, label, fact}]}`, cached on disk |
+| `POST /api/voice {text}` | Gradium TTS, WAV |
 
 ## Files
 
+- `public/touch.html`, `public/touch.js`: Touch Diagrams (analysis, tactile sheet, braille, talking diagram)
+- `public/parts.js`: shared F13-parts helpers (part names, rasterising, outline tracing, simplification)
+- `lib/describe.mjs`: Tavily + Gemini descriptions; `lib/gradium.mjs`: voice
 - `server.mjs`: static server, F13 proxy, routes, security headers
-- `lib/`: `designer.mjs` (Gemini design, playtester, edits), `gemini-media.mjs`, `gradium.mjs`, `tavily.mjs`, `clickhouse.mjs`
-- `public/index.html`, `public/spawn.js`: studio UI, 3D world, runner and flyer
-- `public/genres.js`: arena, gallery, stacker, lanes, slicer, hopper
-- `public/model.js`: SVG → extruded, photo-skinned, part-animated 3D models
-- `public/dive.html`, `public/dive.js`: earlier prototype, an infinite zoom into any F13 diagram
-- `public/shatter.html`, `public/shatter.js`: first prototype, rebuild an F13 diagram from its parts
-- `scripts/warm.mjs`: demo pre-generation
+
+## Also in this repo: earlier experiments on the same F13 parts
+
+We spent the first day exploring what named vector parts make possible. These still run:
+
+- **`/studio`: Spawn**, a prompt-to-3D-game studio. F13 vectors are inflated into rigged, animated 3D characters (one bone per named part), with Gemini game design, chat edits, Lyria music, Gradium voice and ClickHouse scores (`public/index.html`, `public/spawn.js`, `public/genres.js`, `public/model.js`, `lib/designer.mjs`, `lib/coder.mjs`).
+- **`/smash`: Smash Anything**: every named part of an F13 drawing becomes a Matter.js physics piece you knock down with a slingshot (`public/smash.js`).
+- **`/learn`: Questlab**, kids' math and physics quests with F13-drawn casts (`public/learn.js`, `lib/lesson.mjs`).
 
 ## Credits
 
-[three.js](https://threejs.org) (MIT) for rendering, Bricolage Grotesque (Google Fonts, OFL). Game mechanics are inspired by the hits named above; no code or assets from them are used. All art is generated at runtime by F13 Espresso and Gemini.
+Braille follows standard Grade 1 (uncontracted) cells and common tactile-graphics dimensions. [three.js](https://threejs.org) and [Matter.js](https://brm.io/matter-js/) (MIT) power the experiments; Atkinson Hyperlegible (Braille Institute, OFL) is the Touch typeface. All diagrams are drawn at runtime by F13 Espresso.
