@@ -12,6 +12,7 @@ import * as designer from './lib/designer.mjs';
 import * as gmedia from './lib/gemini-media.mjs';
 import * as coder from './lib/coder.mjs';
 import * as learn from './lib/lesson.mjs';
+import * as touch from './lib/describe.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -233,6 +234,13 @@ http.createServer(async (req, res) => {
       const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
+    }
+    // ---------- Touch (tactile + talking diagrams) ----------
+    if (req.method === 'POST' && req.url === '/api/describe') {
+      const { topic, parts } = JSON.parse(await readBody());
+      const ok = typeof topic === 'string' && topic.length < 160 && Array.isArray(parts) && parts.length <= 40 && parts.every((x) => typeof x === 'string' && x.length < 60);
+      if (!ok) return json(400, { error: 'bad describe request' });
+      return json(200, await touch.describe(topic.trim(), parts).catch((e) => ({ error: e.message })));
     }
     // ---------- Spawn Learn ----------
     const loadLesson = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'lessons', id + '.json'), 'utf8')) : null);
