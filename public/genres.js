@@ -53,7 +53,7 @@ export function arena(G) {
         if (Math.abs(mx) > 0.05) face = Math.sign(mx);
       }
       hero.inst.object.position.set(hero.x, 0, hero.z);
-      hero.inst.object.rotation.y = face > 0 ? 0 : Math.PI;
+      hero.inst.object.rotation.y += ((face > 0 ? 0 : Math.PI) - hero.inst.object.rotation.y) * Math.min(1, dt * 12);
       hero.inst.object.visible = S.hurtT < S.t || Math.floor(S.t * 12) % 2 === 0;
 
       if ((spawnT -= dt) <= 0) { spawnT = Math.max(0.35, 1.3 - S.t * 0.012) * (S.boss ? 1.8 : 1); const e = spawn('enemy'); e.hp = 1 + Math.floor(S.t / 30); }
@@ -97,7 +97,7 @@ export function arena(G) {
         const hit = G.ents.find((e) => e.alive && e.role === 'enemy' && Math.hypot(e.x - s.position.x, e.z - s.position.z) < Math.max(0.9, e.w * 0.35));
         if (hit || u.life <= 0) { scene.remove(s); shots.splice(i, 1); }
         if (hit) {
-          hit.hp--;
+          hit.hp--; G.flash(hit);
           G.burst(hit.x, hit.h * 0.5, G.W.accent, 14, 6, hit.z);
           if (hit.boss) G.bossHit(hit);
           else if (hit.hp <= 0) { G.kill(hit); G.sfx('boom'); const g = G.add('pickup', hit.x, 0.8, hit.z); g.gem = true; g.drop = true; }
@@ -109,7 +109,7 @@ export function arena(G) {
           const dx = hero.x - e.x, dz = hero.z - e.z, d = Math.hypot(dx, dz) || 1;
           const sp = (e.boss ? 2.6 : 3 + Math.min(3, S.t * 0.03)) * dt;
           e.x += (dx / d) * sp; e.z += (dz / d) * sp;
-          e.inst.object.rotation.y = dx >= 0 ? Math.PI : 0; // enemies are drawn facing left
+          e.inst.object.rotation.y += ((dx >= 0 ? Math.PI : 0) - e.inst.object.rotation.y) * Math.min(1, dt * 8); // enemies are drawn facing left
           if (d < (hero.w + e.w) * 0.28) { G.hurt(); e.x -= (dx / d) * 2; e.z -= (dz / d) * 2; }
         } else if (e.gem) {
           e.inst.object.rotation.y += dt * 3;

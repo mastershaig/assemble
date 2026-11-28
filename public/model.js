@@ -160,7 +160,7 @@ export function instance(template, gait = null) {
   const inst = { object, body: object.children[0], movers, phase: Math.random() * 10, gait, h: template.height, U: null };
   if (gait) {
     const h = template.height;
-    inst.U = { uPhase: { value: 0 }, uAmp: { value: gait === 'run' && !template.hasWalk ? h * 0.13 : 0 }, uHip: { value: h * 0.42 }, uLift: { value: h * 0.06 }, uWave: { value: gait === 'swim' ? h * 0.07 : 0 }, uLen: { value: Math.max(0.5, template.width) } };
+    inst.U = { base: gait === 'run' && !template.hasWalk, uPhase: { value: 0 }, uAmp: { value: gait === 'run' && !template.hasWalk ? h * 0.13 : 0 }, uHip: { value: h * 0.42 }, uLift: { value: h * 0.06 }, uWave: { value: gait === 'swim' ? h * 0.07 : 0 }, uLen: { value: Math.max(0.5, template.width) } };
     object.updateMatrixWorld(true);
     const toRoot = object.matrixWorld.clone().invert();
     object.traverse((o) => {
@@ -176,12 +176,13 @@ export function instance(template, gait = null) {
  * Animate one frame. stride: gait phase in radians (advance it with speed), air: hero is mid-jump.
  * Named parts get follow-through: tails lag the stride, wings beat with a fast down-stroke, heads nod.
  */
-export function animate(inst, stride, { air = false } = {}) {
+export function animate(inst, stride, { air = false, effort = 1, t = 0 } = {}) {
   const p = stride + inst.phase;
   const h = inst.h;
+  const k = Math.max(0.12, Math.min(1, effort)); // 0 = standing still, 1 = full run
   for (const o of inst.movers) {
     const m = o.userData.motion, s = o.userData.sign || 1;
-    if (m === 'walk') o.rotation.z = air ? 0.5 * s : 0.5 * Math.sin(p) * s;
+    if (m === 'walk') o.rotation.z = air ? 0.5 * s : 0.5 * k * Math.sin(p) * s;
     else if (m === 'flap') { const w = Math.sin(p * 1.4); o.rotation.z = 0.6 * Math.sign(w) * Math.pow(Math.abs(w), 0.6); }
     else if (m === 'wag') o.rotation.z = 0.28 * Math.sin(p * 1.0 - 1.1) + 0.12 * Math.sin(p * 2.0 - 0.6);
     else if (m === 'spin') o.rotation.z = -p * 1.6;
@@ -190,13 +191,15 @@ export function animate(inst, stride, { air = false } = {}) {
   }
   const b = inst.body;
   if (inst.gait === 'run') {
-    // Two bounces per stride, a slight rocking pitch, and squash on each footfall.
+    // Two bounces per stride, a slight rocking pitch, and squash on each footfall — scaled by effort,
+    // plus breathing when standing still.
     const bounce = Math.abs(Math.sin(p));
-    b.position.y = air ? 0 : bounce * h * 0.06;
-    b.rotation.z = air ? 0 : Math.sin(p) * 0.06;
-    const sq = air ? 0 : Math.cos(p * 2) * 0.035;
-    b.scale.set(1 + sq, 1 - sq, 1);
-    if (inst.U) { inst.U.uPhase.value = p; inst.U.uAmp.value = inst.U.uAmp.value && (air ? h * 0.04 : h * 0.13); }
+    const breathe = Math.sin(t * 2.4 + inst.phase) * 0.018 * (1 - k);
+    b.position.y = air ? 0 : bounce * h * 0.06 * k;
+    b.rotation.z = air ? 0 : Math.sin(p) * 0.06 * k + Math.sin(t * 1.3 + inst.phase) * 0.02 * (1 - k);
+    const sq = air ? 0 : Math.cos(p * 2) * 0.035 * k + breathe;
+    b.scale.set(1 + sq * 0.6, 1 - sq + breathe * 2, 1);
+    if (inst.U) { inst.U.uPhase.value = p; inst.U.uAmp.value = inst.U.base ? (air ? h * 0.04 : h * 0.13 * k) : 0; }
   } else if (inst.gait === 'swim') {
     b.position.y = Math.sin(p * 0.5) * h * 0.05;
     b.rotation.z = Math.sin(p * 0.5 + 0.8) * 0.06;

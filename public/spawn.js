@@ -334,7 +334,7 @@ function newGame() {
     inst.object.position.set(x, y, z);
     inst.object.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(inst.object);
-    const e = { role, inst, x, y, z, vy: 0, alive: true, w: tpl[role].width, h: tpl[role].height, seed: Math.random() * 6 };
+    const e = { role, inst, x, y, z, vy: 0, alive: true, w: tpl[role].width, h: tpl[role].height, seed: Math.random() * 6, ph: Math.random() * 6, last: new THREE.Vector3(x, y, z), born: role === 'enemy' ? 0 : 1 };
     ents.push(e);
     return e;
   };
@@ -378,7 +378,17 @@ function newGame() {
   hint(W.fly ? 'Space / W to rise · hold the mouse to fire where you aim' : 'Space to jump (twice for double jump) · click to throw where you aim');
 
   const overlap = (a, b, k) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 * k && Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) < (a.h + b.h) * 0.5 * k;
-  const kill = (e) => { e.alive = false; scene.remove(e.inst.object); };
+  // Deaths tumble and sink instead of vanishing; enemies pop in when they spawn; hits flash white.
+  const dying = [];
+  const kill = (e) => {
+    e.alive = false;
+    if (e.role === 'enemy' || e.role === 'hero') { e.dieT = 0; e.dieSpin = (Math.random() - 0.5) * 6; dying.push(e); }
+    else scene.remove(e.inst.object);
+  };
+  const flash = (e) => {
+    e.inst.object.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) if (m.emissive) { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 0.9; } });
+    e.flashT = 0.12;
+  };
   const gain = (x, y, z = 0.4) => {
     if (S.over) return;
     S.score++; hud(); sfx('coin'); burst(x, y, W.accent, 14, 6, z);
@@ -404,7 +414,7 @@ function newGame() {
   }
   function hitBoss(n = 1, target) {
     const b = target || S.boss; if (!b || !b.alive) return;
-    b.hp -= n; sfx('boom'); S.shake = 0.2;
+    b.hp -= n; sfx('boom'); S.shake = 0.2; flash(b);
     burst(b.x, b.y + b.h * 0.6, W.accent, 20, 10, (b.z || 0) + 0.4);
     $('bossHp').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
     b.inst.object.scale.setScalar(b.big * 1.12);
@@ -460,7 +470,7 @@ function newGame() {
   const hurt = () => {
     if (S.over || S.hurtT > S.t) return;
     if (S.shield > S.t) { burst(hero.x, hero.y + 1, W.accent, 10, 5, (hero.z || 0) + 0.4); return; }
-    S.lives--; S.hurtT = S.t + 1.3; S.shake = 0.5; hud(); sfx('hit');
+    S.lives--; S.hurtT = S.t + 1.3; S.shake = 0.5; hud(); sfx('hit'); flash(hero); hero.squash = 0.75;
     burst(hero.x, hero.y + 1, '#ff6b6b', 20, 8);
     if (S.lives <= 0) end(false);
   };
@@ -472,7 +482,33 @@ function newGame() {
     const dt = Math.min(0.033, clock.getDelta());
     if (!S.paused && !S.over) step(dt);
     if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed) * (mod?.stride ? mod.stride() : 1);
-    for (const e of ents) if (e.alive && e.role !== 'prop') animate(e.inst, e === hero ? S.stride : S.stride * 1.1 + e.seed, { air: e === hero && !W.fly && hero.y > 0.05 });
+    const live = !S.paused && !S.over;
+    for (const e of ents) {
+      if (!e.alive || e.role === 'prop' || e.role === 'pickup') continue;
+      const o = e.inst.object;
+      // Effort comes from how fast this character really moves (scrolling games: the world moves under them).
+      let effort = 1;
+      if (live && dt > 0) {
+        const moved = o.position.distanceTo(e.last) / dt;
+        e.last.copy(o.position);
+        const scroll = !mod && !W.fly ? S.speed : 0;
+        const sp = e === hero ? (mod ? moved : scroll) : (mod ? moved : scroll + moved * 0.2);
+        effort = W.fly ? 1 : Math.min(1, sp / 7);
+        e.ph += dt * (W.fly ? 7 : 1.6 + sp * 1.05);
+        // Lean into motion (side views only lean forward/back).
+        if (mod && e !== hero) o.rotation.z += ((Math.min(1, moved / 6)) * 0.08 - o.rotation.z) * Math.min(1, dt * 6);
+      }
+      if (e.born < 1 && live) { e.born = Math.min(1, e.born + dt * 3.5); const k = 1 - Math.pow(1 - e.born, 3); o.scale.setScalar((e.big || 1) * (0.2 + 0.8 * k) * (1 + Math.sin(e.born * Math.PI) * 0.15)); }
+      if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) o.traverse((m) => { if (m.isMesh) for (const mm of [].concat(m.material)) if (mm.emissive) mm.emissive.setRGB(0, 0, 0); }); }
+      animate(e.inst, e === hero && !mod ? S.stride : e.ph, { air: e === hero && !W.fly && hero.y > 0.05, effort, t: S.t });
+    }
+    for (let i = dying.length - 1; i >= 0; i--) {
+      const e = dying[i], o = e.inst.object;
+      e.dieT += dt;
+      const k = e.dieT / 0.45;
+      o.rotation.z += e.dieSpin * dt; o.position.y -= dt * 1.5; o.scale.multiplyScalar(1 - dt * 2.2);
+      if (k >= 1) { scene.remove(o); dying.splice(i, 1); }
+    }
     const sh = S.shake > 0 ? (S.shake -= dt) * 0.6 : 0;
     S.shakeY = (Math.random() - 0.5) * sh;
     if (mod) { mod.camera(dt); composer.render(); return; }
@@ -513,7 +549,7 @@ function newGame() {
       if ((S.shotT -= dt) <= 0 && pointer.down) {
         S.shotT = S.power > S.t ? 0.25 : 0.55;
         const from = new THREE.Vector3(hero.x + hero.w * 0.4, hero.y + hero.h * 0.6, 0);
-        shots.push(makeShot('shot', from.x, from.y, 0, aimFrom(from, 24))); sfx('shoot');
+        shots.push(makeShot('shot', from.x, from.y, 0, aimFrom(from, 24))); sfx('shoot'); hero.squash = 0.88;
       }
     }
     input.pressed = false;
@@ -588,7 +624,7 @@ function newGame() {
       const hit = ents.find((e) => e.alive && e.role === 'enemy' && Math.abs(e.x - s.position.x) < e.w * 0.4 && Math.abs(e.y + e.h / 2 - s.position.y) < e.h * 0.45);
       if (hit || s.position.x > 26 || s.position.y > 15 || s.position.y < -3 || (s.userData.homing && !S.boss)) { scene.remove(s); shots.splice(i, 1); }
       if (hit?.boss) hitBoss(s.userData.homing ? 1 : 1);
-      else if (hit && --hit.hp > 0) { burst(hit.x, hit.y + hit.h / 2, '#ffffff', 10, 5); sfx('hit'); }
+      else if (hit && --hit.hp > 0) { flash(hit); hit.x += 0.6; burst(hit.x, hit.y + hit.h / 2, '#ffffff', 10, 5); sfx('hit'); }
       else if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
     }
     fx(dt, v);
@@ -639,7 +675,7 @@ function newGame() {
   // Other game types plug into the same world.
   let mod = null;
   if (GENRES[spec.genre]) {
-    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
+    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
     hint(mod.hint);
   }
 
