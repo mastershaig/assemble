@@ -9,7 +9,7 @@ import { buildModel, instance, animate, dispose } from './model.js';
 import { GENRES } from './genres.js';
 
 const $ = (id) => document.getElementById(id);
-const IDEAS = ['Zombie survival in a graveyard', 'Duck hunt at a carnival', 'Stack pancakes as high as you can', 'A fox racing through a snowy forest', 'Space shooter with alien swarms', 'Wizard fighting slime monsters'];
+const IDEAS = ['Subway Surfers in Tokyo', 'Fruit Ninja with candy', 'Frog crossing a busy road', 'Zombie survival in a graveyard', 'Space shooter with alien swarms', 'Stack sushi as high as you can'];
 const ROLES = ['hero', 'enemy', 'shot', 'foe', 'pickup', 'prop', 'scene'];
 const HEIGHT = { hero: 2.4, enemy: 2.1, pickup: 1.1, prop: 4.2, shot: 0.9, foe: 0.8 };
 
@@ -285,6 +285,13 @@ function newGame() {
   scene.background = skyTexture(W.sky.top, W.sky.bottom);
   scene.fog = new THREE.Fog(W.sky.bottom, 22, 80);
   const dark = ['night', 'space'].includes(W.mood);
+  // Night is a real grade: darker exposure, moonlit blue, a night sky instead of the daytime panorama.
+  renderer.toneMappingExposure = dark ? 0.62 : W.mood === 'sunset' ? 0.95 : 1.05;
+  if (dark) {
+    scene.background = skyTexture(W.mood === 'space' ? '#02010a' : '#070b1f', W.mood === 'space' ? '#120a2a' : '#26345e');
+    scene.fog.color.set(W.mood === 'space' ? '#0a0618' : '#1a2446');
+    const moon = new THREE.DirectionalLight('#9db4ff', 1.4); moon.position.set(8, 16, 4); scene.add(moon);
+  }
   scene.add(new THREE.HemisphereLight(W.sky.top, W.ground, dark ? 1.0 : 1.7));
   const sun = new THREE.DirectionalLight(dark ? '#cdd8ff' : '#fff4e0', dark ? 1.6 : 2.6);
   sun.position.set(-6, 14, 10); sun.castShadow = true;
@@ -743,7 +750,7 @@ function newGame() {
     ground.material.map = t; ground.material.color.set('#ffffff'); ground.material.needsUpdate = true;
     groundTex = t;
   }).catch(() => {});
-  world.sky?.then((url) => url && loader.loadAsync(url)).then((t) => {
+  world.sky?.then((url) => url && !dark && loader.loadAsync(url)).then((t) => {
     if (!t || game !== ctl) return;
     t.colorSpace = THREE.SRGBColorSpace;
     scene.background = t;
