@@ -1,5 +1,9 @@
-# Sample photos (Wikimedia Commons, public domain)
+# Sample photos and sketches (Wikimedia Commons, public domain or CC0)
 
 - `stapler.jpg`: "Stapler Delfin 1" by OFFset32 at Polish Wikipedia, public domain. https://commons.wikimedia.org/wiki/File:Stapler_%22Delfin%22_1.jpg
 - `garlic-press.jpg`: "GarlicPress.jpg", public domain. https://commons.wikimedia.org/wiki/File:GarlicPress.jpg
 - `corkscrew.jpg`: "Limonadier.jpg", public domain. https://commons.wikimedia.org/wiki/File:Limonadier.jpg
+- `side-table.png`: "Side table front with draw.png", CC0. https://commons.wikimedia.org/wiki/File:Side_table_front_with_draw.png
+- `bookcase.jpg`: "Bookcase MET 240708.jpg", The Metropolitan Museum of Art, CC0. https://commons.wikimedia.org/wiki/File:Bookcase_MET_240708.jpg
+- `stool-sketch.png`: "Stool (PSF).png", Pearson Scott Foresman, public domain. https://commons.wikimedia.org/wiki/File:Stool_(PSF).png
+- `chair-sketch.png`: "Windsor Chair (PSF).png", Pearson Scott Foresman, public domain. https://commons.wikimedia.org/wiki/File:Windsor_Chair_(PSF).png

@@ -3,9 +3,7 @@
 //    (parts located by Gemini vision) → numbered figures, live exploded view, DXF for CAD.
 //  · Description → F13 Espresso draws the invention as named vector parts → the same figures.
 // Both: prior art from Google Patents (Tavily) compared visually by Gemini, and the drawing text of the application.
-/* global ImageTracer */
-import { trace, simplify } from './parts.js';
-import { analyse, deepest } from './diagram.js';
+import { api, el, load, shrink, vectorizeParts, f13Groups, RES, FIGBOX } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 // Old Spawn studio share links (/#g=…) still open the studio.
@@ -19,18 +17,7 @@ const CHIPS = [
   ['Desk stapler', 'A desk stapler with a base, an anvil plate, a hinged top arm holding a magazine of staples, a spring-loaded pusher, and a rubber foot.'],
 ];
 const SAMPLES = [['📷 Stapler photo', '/samples/stapler.jpg'], ['📷 Corkscrew photo', '/samples/corkscrew.jpg'], ['📷 Garlic press photo', '/samples/garlic-press.jpg']];
-const RES = 4; // px per mm for F13 analysis
 const SHEET = { w: 215.9, h: 279.4, x: 25, y: 25, sw: 176, sh: 244 }; // US Letter; sight inside the 37 CFR 1.84 margins
-const FIGBOX = { w: 150, h: 175 };
-
-async function api(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
-  return d;
-}
-function el(tag, props = {}, ...kids) { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter((k) => k != null)); return e; }
-const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 
 // ---------- Home ----------
 for (const [label, text] of CHIPS) $('chips').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: () => { $('desc').value = text; fromText(text); } }));
@@ -67,42 +54,7 @@ async function fromText(description) {
   if (!groups) return;
   show({ mode: 'text', plan, groups, sub: `${groups.length} parts drawn by F13 Espresso as named vectors` });
 }
-async function f13Groups(plan, step) {
-  const s2 = step('F13 Espresso draws each part as a separate named vector shape');
-  const d = await api('/api/generate', { prompt: `${plan.object}: ${plan.parts.join(', ')}; technical patent-style line drawing, perspective view, each part a separate named shape, no text, no background`, subject: plan.object });
-  s2.done();
-  const s3 = step('Tracing the parts into black patent line art');
-  let A = await analyse(d.svg, { wMm: FIGBOX.w, hMm: FIGBOX.h, res: RES });
-  if (A.groups.length < 3) {
-    const d2 = await api('/api/generate', { prompt: `${plan.object}, exploded technical drawing showing separately: ${plan.parts.join(', ')}. Flat vector, each part its own named shape, no text`, subject: plan.object });
-    const B = await analyse(d2.svg, { wMm: FIGBOX.w, hMm: FIGBOX.h, res: RES });
-    if (B.groups.length > A.groups.length) A = B;
-  }
-  const k = 1 / RES, { W, H, lab } = A;
-  const groups = A.groups.map((g) => ({ name: /^part$/i.test(g.name) ? 'Component' : g.name, polys: [], solid: [], area: g.area, kind: 'f13' }));
-  for (const r of [...A.regions].sort((a, b) => b.px.length - a.px.length)) {
-    const mask = new Uint8Array(r.bw * r.bh);
-    for (const p of r.px) mask[(((p / W) | 0) - r.my) * r.bw + (p % W) - r.mx] = 1;
-    const ring = simplify(trace(mask, r.bw, r.bh), 1.2, 120);
-    if (ring.length < 3) continue;
-    groups[r.g].polys.push(ring.map(([x, y]) => [(r.mx + x + 0.5) * k, (r.my + y + 0.5) * k]));
-    groups[r.g].solid.push(r.px.length * k * k < 6);
-  }
-  A.groups.forEach((g, i) => { const r = g.regions.sort((a, b) => b.px.length - a.px.length)[0]; const p = deepest(r, W, H, lab); groups[i].ax = p.x * k; groups[i].ay = p.y * k; });
-  // Draw order: biggest first (white fills hide lines behind smaller parts on top).
-  const order = [...A.regions].sort((a, b) => b.px.length - a.px.length).map((r) => r.g).filter((g, i, a) => a.indexOf(g) === i);
-  s3.done(`${groups.length} numbered parts`);
-  return order.map((i) => groups[i]).filter((g) => g.polys.length);
-}
-
 // ---------- From a photo or sketch ----------
-async function shrink(blob, max = 1024) {
-  const img = await load(URL.createObjectURL(blob));
-  const s = Math.min(1, max / Math.max(img.width, img.height));
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.88);
-}
 async function fromFile(blob) {
   if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') { $('dropNote').textContent = 'Please choose an image: a photo, sketch or render (PNG, JPEG or WebP).'; return; }
   $('home').classList.add('hidden'); $('result').classList.add('hidden');
@@ -124,65 +76,6 @@ async function fromFile(blob) {
   let groups;
   try { groups = await vectorizeParts(art, found); s4.done(`${groups.length} vector parts`); } catch (e) { s4.fail(); return fail(e); }
   show({ mode: 'photo', plan, groups, photo, lineArt: art, sub: 'Traced from your photo · parts located by Gemini vision · vectorised in the browser' });
-}
-
-// Each black pixel of the line art belongs to the smallest part box that contains it (or the nearest box), then each
-// part's pixels are traced on their own, so parts can move apart in the exploded view and export as separate CAD layers.
-async function vectorizeParts(artUrl, found) {
-  const img = await load(artUrl);
-  const s = Math.min(1, 1000 / Math.max(img.width, img.height));
-  const W = Math.round(img.width * s), H = Math.round(img.height * s);
-  const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d', { willReadFrequently: true });
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
-  const src = g.getImageData(0, 0, W, H).data;
-  const black = new Uint8Array(W * H);
-  let x0 = W, y0 = H, x1 = 0, y1 = 0;
-  for (let i = 0; i < W * H; i++) {
-    const j = i * 4, lum = 0.3 * src[j] + 0.59 * src[j + 1] + 0.11 * src[j + 2];
-    if (lum < 150) { black[i] = 1; const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
-  }
-  if (x1 <= x0) throw new Error('the line drawing came back empty');
-  const boxes = found.filter((f) => Array.isArray(f.box) && f.box.length === 4).map((f) => ({ name: f.name, y0: (f.box[0] / 1000) * H, x0: (f.box[1] / 1000) * W, y1: (f.box[2] / 1000) * H, x1: (f.box[3] / 1000) * W, pt: Array.isArray(f.point) ? [(f.point[1] / 1000) * W, (f.point[0] / 1000) * H] : null }));
-  if (!boxes.length) boxes.push({ name: 'Device', x0, y0, x1, y1, pt: null });
-  for (const b of boxes) b.area = Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0));
-  const owner = new Int16Array(W * H).fill(-1);
-  for (let i = 0; i < W * H; i++) {
-    if (!black[i]) continue;
-    const x = i % W, y = (i / W) | 0;
-    let best = -1, ba = Infinity;
-    boxes.forEach((b, k) => { if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.area < ba) { ba = b.area; best = k; } });
-    if (best < 0) { let bd = Infinity; boxes.forEach((b, k) => { const dx = Math.max(b.x0 - x, 0, x - b.x1), dy = Math.max(b.y0 - y, 0, y - b.y1), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } }); }
-    owner[i] = best;
-  }
-  const mm = FIGBOX.w / Math.max(x1 - x0, ((y1 - y0) * FIGBOX.w) / FIGBOX.h);
-  const groups = [];
-  for (let k = 0; k < boxes.length; k++) {
-    let bx0 = W, by0 = H, bx1 = 0, by1 = 0, n = 0;
-    for (let i = 0; i < W * H; i++) if (owner[i] === k) { const x = i % W, y = (i / W) | 0; n++; if (x < bx0) bx0 = x; if (y < by0) by0 = y; if (x > bx1) bx1 = x; if (y > by1) by1 = y; }
-    if (n < 30) continue;
-    const pad = 2, cw = bx1 - bx0 + 1 + pad * 2, ch = by1 - by0 + 1 + pad * 2;
-    const crop = new ImageData(cw, ch);
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      const gx = bx0 + x - pad, gy = by0 + y - pad, on = gx >= 0 && gy >= 0 && gx < W && gy < H && owner[gy * W + gx] === k, j = (y * cw + x) * 4;
-      crop.data[j] = crop.data[j + 1] = crop.data[j + 2] = on ? 0 : 255; crop.data[j + 3] = 255;
-    }
-    const td = ImageTracer.imagedataToTracedata(crop, { pal: [{ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }], numberofcolors: 2, colorquantcycles: 1, pathomit: 6, ltres: 0.6, qtres: 0.6, blurradius: 0, linefilter: true });
-    const layer = td.layers[td.palette.findIndex((p) => p.r < 128)] || [];
-    const polys = [];
-    for (const path of layer) {
-      const pts = [];
-      for (const sg of path.segments) {
-        if (!pts.length) pts.push([sg.x1, sg.y1]);
-        if (sg.type === 'L') pts.push([sg.x2, sg.y2]);
-        else { for (const t of [0.5, 1]) { const u = 1 - t; pts.push([u * u * sg.x1 + 2 * u * t * sg.x2 + t * t * sg.x3, u * u * sg.y1 + 2 * u * t * sg.y2 + t * t * sg.y3]); } }
-      }
-      if (pts.length >= 3) polys.push(pts.map(([x, y]) => [(bx0 + x - pad - x0) * mm, (by0 + y - pad - y0) * mm]));
-    }
-    if (!polys.length) continue;
-    const b = boxes[k], pt = b.pt || [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-    groups.push({ name: b.name, polys, kind: 'ink', area: n, ax: (pt[0] - x0) * mm, ay: (pt[1] - y0) * mm });
-  }
-  return groups.sort((a, b) => b.area - a.area);
 }
 
 // ---------- Shared model + sheets ----------

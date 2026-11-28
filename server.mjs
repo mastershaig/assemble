@@ -244,7 +244,11 @@ http.createServer(async (req, res) => {
       if (what === 'plan') { if (!str(j.description, 1500)) return json(400, { error: 'Describe the invention' }); return json(200, await patent.plan(j.description.trim()).catch((e) => ({ error: e.message }))); }
       if (what === 'photo' || what === 'lineart') {
         if (!str(j.image, 3_500_000) || !/^data:image\/(png|jpeg|webp);base64,/.test(j.image)) return json(400, { error: 'Send a PNG, JPEG or WebP image' });
-        return json(200, await (what === 'photo' ? patent.photoPlan(j.image) : patent.lineArt(j.image)).catch((e) => ({ error: e.message })));
+        return json(200, await (what === 'photo' ? patent.photoPlan(j.image) : patent.lineArt(j.image, j.style === 'manual' ? 'manual' : 'patent')).catch((e) => ({ error: e.message })));
+      }
+      if (what === 'assembly') {
+        if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad assembly' });
+        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20)).catch((e) => ({ error: e.message })));
       }
       if (what === 'locate') {
         if (!str(j.image, 3_500_000) || !Array.isArray(j.parts)) return json(400, { error: 'bad locate' });
@@ -458,7 +462,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(out));
     }
-    const ROUTES = { '/': '/patent.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
+    const ROUTES = { '/': '/assemble.html', '/assemble': '/assemble.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
     const urlPath = req.url.split('?')[0];
     const path = normalize(ROUTES[urlPath] || urlPath);
     const file = await readFile(join(ROOT, path));
