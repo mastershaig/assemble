@@ -10,6 +10,7 @@ import * as tavily from './lib/tavily.mjs';
 import * as clickhouse from './lib/clickhouse.mjs';
 import * as designer from './lib/designer.mjs';
 import * as gmedia from './lib/gemini-media.mjs';
+import * as coder from './lib/coder.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -230,6 +231,24 @@ http.createServer(async (req, res) => {
       const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
+    }
+    // ---------- Custom game code (ideas no template covers) ----------
+    const loadSpec = async (id) => (/^[\w-]{6,20}$/.test(id || '') ? JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8')) : null);
+    if (req.method === 'POST' && (req.url === '/api/code' || req.url === '/api/codefix')) {
+      const { id, error } = JSON.parse(await readBody());
+      const spec = await loadSpec(id).catch(() => null);
+      if (!spec) return json(404, { error: 'No such game' });
+      try {
+        const n = req.url === '/api/code' ? ((await coder.file(id)) ? 0 : await coder.write(spec)) : await coder.fix(spec, String(error || '').slice(0, 1500));
+        return json(200, { ok: true, bytes: n });
+      } catch (e) { return json(502, { error: e.message }); }
+    }
+    if (req.method === 'GET' && req.url.startsWith('/gen/')) {
+      const id = req.url.slice(5).split('?')[0].replace(/\.js$/, '');
+      const code = await coder.file(id);
+      if (!code) return json(404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' });
+      return res.end(code);
     }
     // ---------- Game library (landing page grid) ----------
     if (req.method === 'GET' && req.url === '/api/games') {

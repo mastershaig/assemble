@@ -141,6 +141,7 @@ async function open(id) {
 }
 
 async function assemble(st) {
+  fixes = 0;
   $('gname').textContent = spec.title;
   $('bTitle').textContent = spec.title;
   $('bTag').textContent = spec.tagline;
@@ -154,6 +155,8 @@ async function assemble(st) {
     music: ask('music', spec.music || `${spec.title}: ${spec.tagline}`),
   };
   const track = (label, p) => { const s = st.add(label); p.then((u) => (u === null ? s.fail('skipped') : s.done()), (e) => s.fail(e?.message)); };
+  // No template fits: Gemini programs this game, in parallel with F13 drawing it.
+  const codeJob = spec.genre === 'custom' ? loadCustom(st) : Promise.resolve();
   track('Painting the ground (Gemini)', world.ground);
   track('Painting the sky (Gemini)', world.sky);
   track('Composing the soundtrack (Lyria)', world.music);
@@ -179,13 +182,43 @@ async function assemble(st) {
     });
   });
   try {
-    await Promise.all([jobs[0], jobs[1], jobs[4]]);
+    await Promise.all([jobs[0], jobs[1], jobs[4], codeJob]);
     await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 8000))]);
   } finally { clearInterval(tick); }
   $('bStatus').textContent = `Drawn, extruded to 3D and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
   chatMsg('ai', `Your game is live! Photoreal skins pop in as F13 finishes them. Ask me to change anything.`);
   suggestions();
   setTimeout(startGame, 700);
+}
+
+// ---------- Custom-coded games ----------
+let fixes = 0;
+async function loadCustom(st) {
+  const s = st?.add('Programming the game (Gemini)');
+  try {
+    await api('/api/code', { id: spec.id });
+    const m = await import(`/gen/${spec.id}.js?v=${Date.now()}`);
+    GENRES.custom = (G) => m.default(G, THREE);
+    s?.done();
+  } catch (e) { s?.fail(e.message); throw e; }
+}
+// Pixelfork-style "Fix with AI": a crash in generated code goes back to Gemini, then the game reloads.
+async function codeError(err) {
+  if (!spec || spec.genre !== 'custom' || codeError.busy) return;
+  codeError.busy = true;
+  game?.stop();
+  if (fixes >= 3) { chatMsg('ai', `⚠ The game keeps crashing (${err.message}). Try rephrasing the idea.`); codeError.busy = false; return; }
+  fixes++;
+  const st = steps();
+  const s = st.add(`Found a bug: ${String(err.message).slice(0, 60)} → fixing (Gemini)`);
+  try {
+    await api('/api/codefix', { id: spec.id, error: `${err.message}\n${(err.stack || '').split('\n').slice(0, 4).join('\n')}` });
+    const m = await import(`/gen/${spec.id}.js?v=${Date.now()}`);
+    GENRES.custom = (G) => m.default(G, THREE);
+    s.done();
+    startGame();
+  } catch (e) { s.fail(e.message); }
+  finally { codeError.busy = false; }
 }
 
 // Draw one role with F13 and turn it into a 3D template (or a backdrop texture).
@@ -368,7 +401,7 @@ function newGame() {
     p.inst.object.rotation.y = THREE.MathUtils.randFloat(-0.35, 0.35);
     mod?.placeProp?.(p);
   } };
-  if (tpl.prop) spawnProps();
+  if (tpl.prop && spec.genre !== 'custom') spawnProps(); // custom code places its own scenery
 
   // Glowing bursts (bloom makes them shine).
   const bits = [];
@@ -538,7 +571,7 @@ function newGame() {
     }
     const sh = S.shake > 0 ? (S.shake -= dt) * 0.6 : 0;
     S.shakeY = (Math.random() - 0.5) * sh;
-    if (mod) { mod.camera(dt); composer.render(); return; }
+    if (mod) { try { mod.camera?.(dt); } catch (e) { S.paused = true; codeError(e); } composer.render(); return; }
     const fy = (hero.y - (W.fly ? 4 : 0)) * 0.25;
     camera.position.set(1.5 + (Math.random() - 0.5) * sh, 3.8 + fy + (Math.random() - 0.5) * sh, 15);
     camera.lookAt(1.5, 2.4 + fy * 1.2, 0);
@@ -546,7 +579,7 @@ function newGame() {
   };
 
   function step(dt) {
-    if (mod) { S.t += dt; mod.step(dt); input.pressed = false; fx(dt, 0); return; }
+    if (mod) { S.t += dt; try { mod.step(dt); } catch (e) { S.paused = true; codeError(e); } input.pressed = false; fx(dt, 0); return; }
     S.t += dt;
     S.speed += dt * 0.1;
     const v = S.speed;
@@ -702,8 +735,8 @@ function newGame() {
 
   // Other game types plug into the same world.
   if (GENRES[spec.genre]) {
-    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, renderer, groundTex, banner, spec, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
-    hint(mod.hint);
+    try { mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, makeShot, collect, shield, flash, renderer, groundTex, banner, spec, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) }); } catch (e) { mod = null; setTimeout(() => codeError(e)); }
+    if (mod) hint(mod.hint || '');
   }
 
   loop();
@@ -734,7 +767,7 @@ function newGame() {
     },
     // Swap every live object of a role to its freshly drawn model, with a pop.
     swap(role) {
-      if (role === 'prop' && !ents.some((e) => e.alive && e.role === 'prop')) return spawnProps();
+      if (role === 'prop' && spec.genre !== 'custom' && !ents.some((e) => e.alive && e.role === 'prop')) return spawnProps();
       for (const e of ents) {
         if (!e.alive || e.role !== role) continue;
         const old = e.inst.object;
@@ -882,6 +915,22 @@ async function chatEdit(text) {
     } catch (x) { m.textContent = '⚠ ' + x.message; }
     return;
   }
+  // Custom-coded games: the request goes straight to the coder, which rewrites the game code.
+  if (spec.genre === 'custom') {
+    const st2 = steps();
+    const sc = st2.add('Changing the game code (Gemini)');
+    freeze(true);
+    try {
+      await api('/api/codefix', { id: spec.id, error: `Not a crash: the player asks for this change: ${text}` });
+      const m = await import(`/gen/${spec.id}.js?v=${Date.now()}`);
+      GENRES.custom = (G) => m.default(G, THREE);
+      sc.done();
+      chatMsg('ai', 'Done! I rewrote the game code for that.');
+      startGame();
+    } catch (x) { sc.fail(x.message); chatMsg('ai', '⚠ ' + x.message); }
+    finally { freeze(false); }
+    return;
+  }
   const st = steps();
   const s1 = st.add('Planning the change (Gemini)');
   freeze(true);
@@ -989,6 +1038,7 @@ const FEATURED = [
   ['4Fze0Z-y6y', '🚇 Berlin U-Bahn Dash', 'Subway Surfers'],
   ['Es2_IA9p24', '🦔 Hedgehog Beach Dash', 'Coastline Rush'],
   ['9awRUQqCGQ', '🚚 Highway Heavyweight', 'Truck Rush'],
+  ['keDqZwBkvP', '🍉 Juicy Drop Merge', 'Suika Game'],
   ['nghbRm7v1n', '🍣 Sushi Slicer', 'Fruit Ninja'],
   ['VIUc99YVdH', '🐔 Roadside Fowl Frenzy', 'Crossy Road'],
   ['pZkFzTj8kZ', '🧙 Wizard Spell Clash', 'Vampire Survivors'],
@@ -998,8 +1048,8 @@ const FEATURED = [
   ['md-_DgZEN3', '🥞 Pancake Stack', 'Stack'],
 ];
 // Landing library: featured showcases or every game made here, with screenshots.
-const GENRE_ICON = { lanes: '🏃', slicer: '🔪', hopper: '🐸', arena: '⚔️', flyer: '🚀', runner: '🦘', gallery: '🎯', stacker: '🧱' };
-const GENRE_NAME = { lanes: 'Track runner', slicer: 'Slicer', hopper: 'Hopper', arena: 'Arena survival', flyer: 'Flyer shooter', runner: 'Platform runner', gallery: 'FPS range', stacker: 'Stacker' };
+const GENRE_ICON = { custom: '✨', lanes: '🏃', slicer: '🔪', hopper: '🐸', arena: '⚔️', flyer: '🚀', runner: '🦘', gallery: '🎯', stacker: '🧱' };
+const GENRE_NAME = { custom: 'AI-coded game', lanes: 'Track runner', slicer: 'Slicer', hopper: 'Hopper', arena: 'Arena survival', flyer: 'Flyer shooter', runner: 'Platform runner', gallery: 'FPS range', stacker: 'Stacker' };
 let library = [], libFilter = 'featured';
 async function featured() {
   library = await api('/api/games').catch(() => []);

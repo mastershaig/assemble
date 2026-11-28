@@ -24,6 +24,8 @@ A PNG generator could not do any of this:
 | `gallery` | FPS shooting range (Polygon Range / Duck Hunt): mouse-look, ammo and reload, accuracy, targets at 10–40 m that fire back | click to lock aim, mouse look, click fire, R reload |
 | `stacker` | Stack / Tower Bloxx | Space or click to drop |
 
+**Any other game is programmed on the spot.** If no template fits (Suika, breakout, snake, tower defense, golf…), the designer writes `custom_rules` and Gemini writes a custom game module against Spawn's engine API (F13 models, input, HUD, sound) in `lib/coder.mjs`. The module is checked for forbidden APIs (network, storage, eval), served as a same-origin script, and repaired automatically if it crashes (the error goes back to Gemini, like "Fix with AI"). In the studio, chat requests for a coded game rewrite its code directly.
+
 Gemini picks the template whose fantasy fits the prompt. Every game has a hero with a fitting attack, enemies with their own attack, pickups with a real effect (heal, power, shield, score) and a how-to-play card. The action templates (runner, flyer, arena, gallery, lanes) end with a boss fight; slicer, hopper and stacker end at the goal.
 
 ## Partner technologies (each one is load-bearing)
@@ -101,6 +103,8 @@ Every F13, Gemini and Gradium response is cached under `cache/`, so a game that 
 | `POST /api/media {kind: ground\|sky\|music, subject}` | Gemini image / Lyria, cached, served from `/media/` |
 | `POST /api/voice {text}` | Gradium TTS (Gemini TTS fallback), WAV |
 | `POST /api/listen` (PCM16 24 kHz) | Gradium speech-to-text |
+| `POST /api/code {id}`, `POST /api/codefix {id, error}`, `GET /gen/<id>.js` | Gemini-written custom game module, auto-fix and code edits |
+| `GET /api/games`, `POST /api/thumb`, `GET /thumbs/<id>.jpg` | Game library with screenshot thumbnails |
 | `POST /api/fact {subject}` | Tavily fact with source |
 | `POST /api/score`, `GET /api/scores?game=` | ClickHouse scores and featured plays |
 

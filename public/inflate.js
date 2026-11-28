@@ -39,7 +39,7 @@ export class Relief {
  * Returns a BufferGeometry with front+back pillow surfaces; uv = raw SVG coords (for photo projection).
  */
 export function inflateShape(shape, relief, scale, puff = 0.11) {
-  const { shape: outer, holes } = shape.extractPoints(10);
+  const { shape: outer, holes } = shape.extractPoints(16);
   if (outer.length < 3) return null;
   const rings = [outer, ...holes];
   const bb = new THREE.Box2().setFromPoints(outer);
@@ -47,7 +47,7 @@ export function inflateShape(shape, relief, scale, puff = 0.11) {
   const span = Math.max(size.x, size.y);
   if (span <= 0) return null;
   // Interior samples on a grid, plus the outline itself.
-  const step = Math.max(span / 14, scale / 160);
+  const step = Math.max(span / 22, scale / 220); // finer interior mesh → smoother shading
   const pts = [];
   for (const r of rings) for (const p of r) pts.push([p.x, p.y]);
   const nb = pts.length;

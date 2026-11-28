@@ -64,7 +64,7 @@ export function buildModel(svgText, height, { thickness = 0.14, photo = null, in
   });
   const total = data.paths.length;
   // Rounded 3D volume: every filled shape is inflated and stacked on what lies beneath it.
-  const relief = inflate ? new Relief(all) : null;
+  const relief = inflate ? new Relief(all, 128) : null;
   const span = Math.max(size.x, size.y);
   const parts = [];
   const mat = (color, opacity) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05, transparent: opacity < 1, opacity, side: THREE.DoubleSide });

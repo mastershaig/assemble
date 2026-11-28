@@ -644,8 +644,12 @@ export function range(G) {
     const m = instanceOf(G);
     m.position.y = -G.tpl.hero.height / 2;
     gun.add(m);
-    gun.position.set(0.5, -0.3, -1.1); gun.rotation.y = -0.25;
-    gun.scale.setScalar(Math.min(0.32, 0.9 / Math.max(0.1, G.tpl.hero.width)));
+    // FPS view model: F13 draws the weapon in profile (barrel to the right); turn it to point INTO the screen,
+    // held low on the right and angled slightly inward so its side and length read in 3D.
+    m.rotation.y = Math.PI / 2 - 0.4;
+    m.rotation.z = 0.06;
+    gun.position.set(0.62, -0.42, -0.85);
+    gun.scale.setScalar(Math.min(0.75, 1.7 / Math.max(0.1, G.tpl.hero.width)));
     camera.add(gun);
     flashL = new THREE.PointLight(G.W.accent, 0, 6); flashL.position.set(0.6, -0.3, -1.6); camera.add(flashL);
   }
@@ -674,7 +678,7 @@ export function range(G) {
       if (reloadT > 0) return;
       if (ammo <= 0) { reload(); return; }
       ammo--; $w('wAmmo', ammo); S.shots++; G.sfx('shoot');
-      if (gun) { gun.position.z = -0.95; gun.rotation.x = 0.22; }
+      if (gun) { gun.position.z = -0.6; gun.rotation.x = 0.16; }
       if (flashL) flashL.intensity = 6;
       ray.setFromCamera(aimNdc(), camera);
       const targets = G.ents.filter((e) => e.alive && (e.role === 'enemy' || e.role === 'pickup') && e.phase !== 'down');
@@ -698,7 +702,7 @@ export function range(G) {
     },
     step(dt) {
       if (reloadT > 0 && (reloadT -= dt) <= 0) { ammo = 12; $w('wAmmo', ammo); $w('wTip', 'R · reload'); }
-      if (gun) { gun.position.z += (-1.1 - gun.position.z) * dt * 10; gun.rotation.x *= 1 - dt * 10; gun.position.y = -0.3 + (reloadT > 0 ? -0.35 * Math.sin((reloadT / 1.1) * Math.PI) : 0); }
+      if (gun) { gun.position.z += (-0.85 - gun.position.z) * dt * 10; gun.rotation.x *= 1 - dt * 10; gun.position.y = -0.42 + (reloadT > 0 ? -0.35 * Math.sin((reloadT / 1.1) * Math.PI) : 0) + Math.sin(S.t * 2) * 0.006; }
       if (flashL) flashL.intensity *= 1 - dt * 18;
       for (let i = incoming.length - 1; i >= 0; i--) {
         const f = incoming[i], u = f.userData;
