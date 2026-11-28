@@ -1,0 +1,12 @@
+{
+  "name": "f13-shatter",
+  "private": true,
+  "description": "Assemble / FIG.1 / Touch / Spawn: F13 Espresso drawings turned into manuals, patent figures, tactile diagrams and games",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env server.mjs",
+    "start:doh": "node --env-file=.env --import ./lib/doh.mjs server.mjs"
+  },
+  "dependencies": {}
+}

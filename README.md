@@ -92,11 +92,11 @@ Draft figures for discussion with a patent attorney or draftsperson; not legal a
 | **F13 Espresso** | Draws an invention from words as SVG with a name on every part: the part structure behind numerals, exploded view and CAD layers | `server.mjs` (`callF13`), `public/diagram.js`, `public/patent.js` |
 | **Google Gemini** | Reads the photo, redraws it as patent line art, locates parts, compares prior-art drawings, writes the drawing text | `lib/patent.mjs` |
 | **Tavily** | Searches Google Patents for prior art | `lib/patent.mjs` (`priorArt`) |
-| **Aikido** | Security scanning; findings fixed (sanitised SVG parsing, CSP with script hashes, image proxy limited to Google's patent image host, request limits) | `server.mjs` |
+| **Aikido** | Security scanning; all findings fixed (no innerHTML sinks, sanitised SVG, strict CSP with script hashes, SRI on CDN scripts, SSRF allowlists, safe static serving, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `server.mjs` |
 
 ## Run it
 
-Requires Node 20+.
+Requires Node 22+ (no npm dependencies).
 
 ```
 cp .env.example .env      # fill in the keys you have
@@ -167,7 +167,7 @@ topic ──► F13 Espresso: SVG with named parts
 
 ## Run it
 
-Requires Node 20+.
+Requires Node 22+ (no npm dependencies).
 
 ```
 cp .env.example .env      # fill in the keys you have
