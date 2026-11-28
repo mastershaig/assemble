@@ -32,10 +32,9 @@ Demo inputs ready to use:
 
 ## Submission checklist
 
-- [ ] Push the repo (commits are local while venue DNS is down): `git -C ~/Projects/f13-shatter push`
 - [ ] Public repo: https://github.com/mastershaig/assemble (README covers setup, all APIs and tools)
 - [ ] 2-minute video (Loom), link in the submission
-- [ ] Partner tech listed: F13, Google Gemini, Gradium, Aikido; paste from docs/SUBMISSION.md
+- [ ] Partner tech listed: F13, Google Gemini, Gradium, Tavily, Aikido; paste from docs/SUBMISSION.md
 - [ ] Aikido: Rescan in the dashboard, remove/snooze the testavi.com domain findings, screenshot the clean report
 - [ ] Show the benchmark slide: 99 IKEA manuals, 58% → 62% on unseen products, ground truth 96% vs hand-read
-- [ ] Note for judges: the F13 hackathon key expires Nov 30 12:47, so show the live build before then
+- [ ] F13 hackathon key expires Nov 30 12:47: ask F13 on Discord for a renewal before the final pitch; the gallery works without keys
