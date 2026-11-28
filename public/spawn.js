@@ -918,6 +918,23 @@ $('logo').onclick = () => $('newGame').click();
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) { music?.pause(); speaking?.pause(); } else playMusic(); };
 $('share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('🔗 Link copied — anyone can play your game'); } catch { toast(location.href, 5000); } };
 
+// One showcase per template, pre-generated so they open instantly.
+const FEATURED = [
+  ['4Fze0Z-y6y', '🚇 Berlin U-Bahn Dash', 'Subway Surfers'],
+  ['nghbRm7v1n', '🍣 Sushi Slicer', 'Fruit Ninja'],
+  ['VIUc99YVdH', '🐔 Roadside Fowl Frenzy', 'Crossy Road'],
+  ['pZkFzTj8kZ', '🧙 Wizard Spell Clash', 'Vampire Survivors'],
+  ['96M8VyXRuA', '🐉 Dragon Volcano Flight', 'R-Type'],
+  ['6BQcvmABiT', '🦊 Snowy Fox Dash', 'Mario run'],
+  ['CeCpSJV8Eo', '🦆 Carnival Duck Shoot', 'Duck Hunt'],
+  ['md-_DgZEN3', '🥞 Pancake Stack', 'Stack'],
+];
+function featured() {
+  $('featured').replaceChildren(h('h3', { textContent: 'Featured · one per hit-game template' }),
+    ...FEATURED.map(([id, title, like]) => h('a', { title: `like ${like}`, onclick: () => { location.hash = 'g=' + id; open(id); } }, title, h('small', { textContent: ` like ${like}` }))));
+}
+featured();
+
 async function loadPopular() {
   try {
     const s = await api('/api/scores?game=');
