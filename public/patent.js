@@ -8,6 +8,8 @@ import { trace, simplify } from './parts.js';
 import { analyse, deepest } from './diagram.js';
 
 const $ = (id) => document.getElementById(id);
+// Old Spawn studio share links (/#g=…) still open the studio.
+if (/^#g=/.test(location.hash)) location.replace('/studio' + location.hash);
 const CHIPS = [
   ['Snap mousetrap', 'A mousetrap with a wooden base, a U-shaped wire striker driven by a coiled spring, a holding bar that keeps the striker cocked, and a bait pedal that releases the holding bar when a mouse touches it.'],
   ['Flip-top bottle', 'A reusable water bottle with a flip-top lid on a hinge, a silicone seal inside the lid, a push button that opens the lid, and a carry loop on the side of the lid.'],
@@ -207,10 +209,11 @@ function show({ mode, plan, groups, photo, lineArt, sub }) {
   writeSpec();
 }
 
-let explode = 0.7;
+let explode = 0.45;
 function layout(ex) {
   const { groups, center } = P;
-  const off = groups.map((g) => ({ x: (g.cx - center.x) * 1.1 * ex, y: (g.cy - center.y) * 1.1 * ex }));
+  // Parts move away from the centre of mass, more vertically than sideways (stacked parts lift off each other).
+  const off = groups.map((g) => ({ x: (g.cx - center.x) * 0.8 * ex, y: (g.cy - center.y) * 1.5 * ex }));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   groups.forEach((g, i) => { x0 = Math.min(x0, g.bx0 + off[i].x); y0 = Math.min(y0, g.by0 + off[i].y); x1 = Math.max(x1, g.bx1 + off[i].x); y1 = Math.max(y1, g.by1 + off[i].y); });
   const boxW = SHEET.sw - 56, boxH = SHEET.sh - 52;
@@ -268,7 +271,7 @@ function render() {
 $('ex').oninput = () => { explode = +$('ex').value / 100; $('exv').textContent = `${$('ex').value}%`; if (P) { P.svg2 = sheet(2, 2, figure(explode, 2)); $('sheet2').innerHTML = P.svg2; } };
 $('play').onclick = () => {
   const t0 = performance.now();
-  const tick = (t) => { const p = Math.min(1, (t - t0) / 1800), v = Math.round(100 * (p < 0.5 ? p * 2 : 2 - p * 2) * 0.9); $('ex').value = p < 1 ? v : 70; $('ex').oninput(); if (p < 1) requestAnimationFrame(tick); };
+  const tick = (t) => { const p = Math.min(1, (t - t0) / 1800), v = Math.round(100 * (p < 0.5 ? p * 2 : 2 - p * 2) * 0.9); $('ex').value = p < 1 ? v : 45; $('ex').oninput(); if (p < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 };
 
@@ -277,7 +280,7 @@ function dxf() {
   const out = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC', '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(P.groups.length + 2)];
   const layerName = (g) => `${g.n}_${g.name.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()}`.slice(0, 31);
   for (const g of P.groups) out.push('0', 'LAYER', '2', layerName(g), '70', '0', '62', '7', '6', 'CONTINUOUS');
-  out.push('0', 'LAYER', '2', 'NUMERALS', '70', '0', '62', '1', '6', 'CONTINUOUS', '0', 'LAYER', '2', 'ALIGNMENT', '70', '0', '62', '8', '6', 'DASHDOT', '0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
+  out.push('0', 'LAYER', '2', 'NUMERALS', '70', '0', '62', '1', '6', 'CONTINUOUS', '0', 'LAYER', '2', 'ALIGNMENT', '70', '0', '62', '8', '6', 'CONTINUOUS', '0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
   const f = (v) => v.toFixed(3);
   // Figures side by side in model space: FIG. 1 at x=0, FIG. 2 (exploded) to its right. DXF y points up.
   [[0, 0], [explode, 230]].forEach(([ex, dx], fi) => {

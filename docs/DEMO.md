@@ -1,32 +1,32 @@
-# Touch Diagrams: demo, video and pitch
+# FIG.1: demo, video and pitch
 
-**One line:** F13 draws any diagram as named vector parts, and Touch turns it into a tactile sheet with braille and a talking diagram, so blind students get the same pictures as everyone else.
+**One line:** upload a photo of your invention (or describe it) and get numbered patent figures as real vectors, a live exploded view, CAD (DXF), and the closest existing patents with their drawings compared to yours.
 
-Before recording: open http://localhost:5173 once and click each showcase chip (plant cell, human heart, human eye, flower, water cycle, volcano) so everything is cached and opens in about a second. Turn the sound on (the talking diagram speaks).
+Before recording: open http://localhost:5173 and run each sample once (📷 Stapler, 📷 Corkscrew, 📷 Garlic press, and the "Snap mousetrap" description) so every step is cached and instant.
 
 ## 2-minute video (submission)
 
-1. **The problem (15 s).** Open a biology textbook page with a diagram. "A blind student gets almost nothing from this page. Turning one diagram into a tactile graphic takes a specialist hours, so most never get made."
-2. **Type it (15 s).** On Touch, type "the human heart" (or click the chip). Show the checklist: F13 draws it as named parts, facts checked with Tavily, labels written by Gemini, sheet laid out.
-3. **The tactile sheet (25 s).** Zoom into the sheet: thick outlines, a different texture for each chamber, braille letters on every part, leader lines for small ones, the braille key with texture swatches. "Every label comes from F13: it named 17 parts of the heart by itself." Click 🖨 Print / PDF and show the A4 preview. Say: "Print it on swell paper, heat it, and it's raised."
-4. **The talking diagram (30 s).** Switch to 🔊 Talking diagram. Slowly drag across the heart: each part lights up and the voice names it ("left ventricle", "aorta"). Double-tap one for the fact. "On a tablet it also buzzes at every border."
-5. **Any topic (15 s).** Click "a plant cell", then "the water cycle". Each appears in about a second (cached), each with its own key.
-6. **Alt text (10 s).** Show the description box, click 🔊 Read aloud.
-7. **Partners and close (10 s).** "F13 draws the parts; Tavily and Gemini make the words accurate; Gradium gives it a voice; Aikido kept it secure. Any diagram, touchable, in under a minute."
+1. **Problem (15 s).** "Patent drawings follow strict rules and cost inventors hundreds of dollars, and you still don't know if your idea is already patented."
+2. **Photo in (20 s).** Drop the stapler photo. Show the checklist: Gemini reads the photo, redraws it as patent line art, locates the parts, and each part is vectorised separately.
+3. **Figures (20 s).** Your photo → line art → FIG. 1 sheet with numerals 10–22 in clean columns, inside US sheet margins. "Every part is its own vector."
+4. **Exploded view (15 s).** Drag the slider (or ▶ Animate): parts lift apart along dash-dot alignment lines. FIG. 2 is ready.
+5. **Prior art (25 s).** Scroll the panel: real Google Patents results with their own drawings, e.g. US 6,244,491 "Hand held stapler", 85% similar, with shared and different features. Type a new search ("stapler anvil") to show it searches all patents.
+6. **Export (10 s).** ⬇ CAD (DXF), open it in any CAD viewer to show one layer per part, then 🖨 Print / PDF.
+7. **F13 from words (10 s).** Click "Snap mousetrap": F13 Espresso draws it from the description as named parts, with the same figures and exploded view.
+8. **Close (5 s).** "F13 draws the parts, Gemini sees and writes, Tavily searches every patent. FIG. 1 in a minute."
 
 ## 5-minute finalist pitch
 
-1. **Story (45 s).** Blind and low-vision students are left out of STEM largely because the pictures never reach them. Tactile graphics work, but they are handmade.
-2. **Live demo (2 min).** A topic the judges pick: sheet, print preview, talking diagram, alt text.
-3. **Why F13 (45 s).** Tactile graphics are outlines plus labelled parts. Espresso returns exactly that: vector shapes, each with a name. An image model gives pixels with no parts and no names. Show the 🔍 part names in the key.
-4. **Who uses it (30 s).** Teachers of the visually impaired, inclusive schools, braille transcription services, museums (touch tours), publishers making accessible editions.
-5. **Next (30 s).** Teacher review step (edit labels and merge parts before printing), contracted braille (UEB Grade 2) and other languages, 3D-printable relief (STL), a library of reviewed diagrams per curriculum.
+1. **Story (45 s).** A solo inventor with a prototype and a phone. Drawings cost $75–150 per page; a missed prior-art patent costs much more.
+2. **Live demo (2 min).** The judges' own object: take a photo of something on the table, run it, export the DXF.
+3. **Why it's different (45 s).** Parts, not pixels: every part is a vector group (from F13's named parts or from Gemini's part boxes), which makes numerals, the exploded view and CAD layers possible. Prior art is checked visually against real patent drawings.
+4. **Who pays (30 s).** Solo inventors and startups before they hire an attorney; patent illustrators as a first-draft tool; IP firms for quick prior-art screening.
+5. **Next (30 s).** More views per invention (front, side, section), claim-aware numbering, EPO and PCT sheet formats, STEP export.
 
 ## Submission checklist
 
-- [ ] Push the repo (several commits are local because venue DNS was down): `git -C ~/Projects/f13-shatter push`
+- [ ] Push the repo (commits are local while venue DNS is down): `git -C ~/Projects/f13-shatter push`
 - [ ] Public repo: https://github.com/mastershaig/dive (README covers setup, all APIs and tools)
 - [ ] 2-minute video (Loom), link in the submission
-- [ ] Partner tech listed: F13, Google Gemini, Tavily, Gradium, Aikido (rules need at least 4)
-- [ ] Optional: host publicly so judges can try it (any Node 20 host; set the env vars)
+- [ ] Partner tech listed: F13, Google Gemini, Tavily, Aikido (rules need at least 4); Gradium is used in Touch Diagrams in the same repo
 - [ ] Note for judges: the F13 hackathon key expires Nov 30 12:47, so show the live build before then

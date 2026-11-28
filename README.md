@@ -1,4 +1,72 @@
-# Touch Diagrams: make any diagram touchable
+# FIG.1: photo in, patent figures out
+
+**Big Berlin Hack · F13 track.** Upload a photo or sketch of an invention, or just describe it in words. FIG.1 makes **patent figures as real vectors**: black-line drawings within US patent sheet margins, every part numbered 10, 12, 14… with lead lines, a **live exploded view**, **CAD export (DXF, one layer per part)**, and a **visual prior-art check across all patents** on Google Patents.
+
+Tested end to end on real photos (public-domain stapler, waiter's corkscrew and a 200-pixel garlic press, in `public/samples/`) and on text descriptions (snap mousetrap, flip-top bottle).
+
+## The problem
+
+- Patent drawings must follow strict rules: black, uniformly thick lines; reference numerals with lead lines; the same numeral for the same part in every figure; a sight of at most 17.6 × 24.4 cm ([37 CFR 1.84](https://www.ecfr.gov/current/title-37/chapter-I/subchapter-A/part-1/subpart-B/subject-group-ECFRc7605aa2d3f3782/section-1.84)). Non-compliant drawings stop an application until corrected ([USPTO](https://www.uspto.gov/incomplete-application)).
+- Inventors pay for them: LegalZoom charges $399 for up to 4 sheets, illustrators $75–150 per page ([LegalZoom](https://www.legalzoom.com/business/intellectual-property/professional-patent-drawings-pricing.html), [DEV](https://dev.to/local_ai_28441e061d716cb1/hire-a-patent-illustrator-or-draw-it-yourself-cost-structure-decision-table-and-a-hybrid-workflow-eb6)), and before that they want to know whether something similar is already patented.
+
+## What makes it different
+
+- **Parts, not pixels.** Every part is its own vector group, so it can be numbered, pulled apart in the exploded view, and exported to CAD as its own layer.
+- **Two ways in.** From a **photo**: Gemini redraws it as patent line art in the same view, Gemini vision locates each part, and each part is vectorised on its own (ImageTracer). From **words**: **F13 Espresso** draws the invention directly as named vector parts (F13's API takes text only, so photos go through Gemini first).
+- **Prior art you can see.** Tavily searches Google Patents' full database; we read each result's number, title, abstract and first drawing, and Gemini compares those drawings with your FIG. 1 part by part ("85% similar · shared: staple magazine channel, pivoting upper lever arm · different: curved plastic handle cap").
+- **The text too.** Gemini writes the Brief Description of the Drawings, a Detailed Description paragraph citing every numeral, and the numeral list, ready to paste.
+
+## How it works
+
+```
+photo ──► Gemini vision: title, parts, search query ─┐
+      ──► Gemini image: patent line art (same view) ─┼─► Gemini vision: part boxes ─► pixels → smallest box → per-part ImageTracer vectors
+words ──► Gemini: parts ──► F13 Espresso: SVG with named parts ──► per-part outlines (render each part alone, trace, simplify)
+                 └─► numerals 10, 12, 14… · FIG. 1 (assembled) · FIG. 2 (exploded, live slider, dash-dot alignment lines)
+                     · US Letter sheets inside 37 CFR 1.84 margins · SVG / PDF / DXF (POLYLINE per outline, layer per part, TEXT numerals)
+query ──► Tavily (patents.google.com) ──► number, title, abstract, first drawing ──► Gemini vision: similarity, shared, different
+```
+
+Draft figures for discussion with a patent attorney or draftsperson; not legal advice.
+
+## Partner technologies (each one is load-bearing)
+
+| Partner | What it does in FIG.1 | Code |
+|---|---|---|
+| **F13 Espresso** | Draws an invention from words as SVG with a name on every part: the part structure behind numerals, exploded view and CAD layers | `server.mjs` (`callF13`), `public/diagram.js`, `public/patent.js` |
+| **Google Gemini** | Reads the photo, redraws it as patent line art, locates parts, compares prior-art drawings, writes the drawing text | `lib/patent.mjs` |
+| **Tavily** | Searches Google Patents for prior art | `lib/patent.mjs` (`priorArt`) |
+| **Aikido** | Security scanning; findings fixed (sanitised SVG parsing, CSP with script hashes, image proxy limited to Google's patent image host, request limits) | `server.mjs` |
+
+## Run it
+
+Requires Node 20+.
+
+```
+cp .env.example .env      # fill in the keys you have
+node --env-file=.env server.mjs
+open http://localhost:5173
+```
+
+Every F13, Gemini and Tavily answer is cached under `cache/`, so a sample that ran once replays instantly. On a network with broken system DNS (we hit this at the venue), add `--import ./lib/doh.mjs`.
+
+### API (FIG.1)
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/patent/photo {image}` | Gemini vision: `{title, object, parts[], description, query}` |
+| `POST /api/patent/lineart {image}` | Gemini image: patent line art of the photo |
+| `POST /api/patent/locate {image, parts[]}` | Gemini vision: part boxes and lead-line points |
+| `POST /api/patent/plan {description}` | Gemini: title, object, parts, query (description mode) |
+| `POST /api/generate {prompt}` | F13 Espresso drawing, rate-limited, retried, cached |
+| `POST /api/patent/prior {query}` | Tavily over Google Patents: number, title, date, abstract, first drawing |
+| `POST /api/patent/compare {fig, title, parts, items}` | Gemini vision: similarity, shared, different, summary |
+| `POST /api/patent/spec {title, figures, parts}` | Brief description, detailed description, numerals |
+| `GET /api/patimg?u=` | Proxy for Google patent images only (same-origin images under the CSP) |
+
+---
+
+# Also built on the same engine: Touch Diagrams
 
 **Big Berlin Hack · F13 track.** A teacher types one line ("the human heart", "a plant cell", "the water cycle"). **F13's Espresso model draws it as clean vector parts, each one named**, and Touch turns that into:
 

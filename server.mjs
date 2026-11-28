@@ -458,7 +458,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(out));
     }
-    const ROUTES = { '/fig1': '/patent.html', '/': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
+    const ROUTES = { '/': '/patent.html', '/fig1': '/patent.html', '/touch': '/touch.html', '/studio': '/index.html', '/learn': '/learn.html', '/smash': '/smash.html' };
     const urlPath = req.url.split('?')[0];
     const path = normalize(ROUTES[urlPath] || urlPath);
     const file = await readFile(join(ROOT, path));
