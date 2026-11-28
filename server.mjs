@@ -9,6 +9,7 @@ import * as gradium from './lib/gradium.mjs';
 import * as tavily from './lib/tavily.mjs';
 import * as clickhouse from './lib/clickhouse.mjs';
 import * as designer from './lib/designer.mjs';
+import * as gmedia from './lib/gemini-media.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
@@ -230,10 +231,35 @@ http.createServer(async (req, res) => {
       if (!/^[\w-]{6,20}$/.test(id)) return json(400, { error: 'bad id' });
       try { return json(200, JSON.parse(await readFile(join(CACHE, 'games', id + '.json'), 'utf8'))); } catch { return json(404, { error: 'No such game' }); }
     }
+    if (req.method === 'POST' && req.url === '/api/edit') {
+      const { spec, request } = JSON.parse(await readBody());
+      if (!spec || typeof request !== 'string' || request.length > 500) return json(400, { error: 'bad edit' });
+      return json(200, await designer.edit(spec, request).catch((e) => ({ error: e.message })));
+    }
+    if (req.method === 'POST' && req.url === '/api/save') {
+      const { spec } = JSON.parse(await readBody());
+      if (!spec || !/^[\w-]{6,20}$/.test(spec.id || '')) return json(400, { error: 'bad spec' });
+      const body = JSON.stringify(spec);
+      if (body.length > 20000) return json(413, { error: 'too large' });
+      await writeFile(join(CACHE, 'games', spec.id + '.json'), body);
+      return json(200, { ok: true });
+    }
     if (req.method === 'POST' && req.url === '/api/morph') {
       const { spec, request } = JSON.parse(await readBody());
       if (!spec || typeof request !== 'string' || request.length > 200) return json(400, { error: 'bad morph' });
       return json(200, await designer.morph(spec, request).catch((e) => ({ error: e.message })));
+    }
+    if (req.method === 'POST' && req.url === '/api/media') {
+      const { kind, subject } = JSON.parse(await readBody());
+      if (typeof subject !== 'string' || subject.length > 400) return json(400, { error: 'bad media request' });
+      return json(200, { url: await gmedia.media(kind, subject).catch((e) => { console.log('media', kind, e.message); return null; }) });
+    }
+    if (req.method === 'GET' && req.url.startsWith('/media/')) {
+      const name = req.url.slice(7).split('?')[0];
+      const buf = await gmedia.file(name);
+      if (!buf) return json(404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': name.endsWith('.mp3') ? 'audio/mpeg' : 'image/jpeg', 'Cache-Control': 'public, max-age=31536000' });
+      return res.end(buf);
     }
     if (req.method === 'POST' && req.url === '/api/fact') {
       const { subject } = JSON.parse(await readBody());

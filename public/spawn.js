@@ -6,13 +6,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildModel, instance, animate, dispose } from './model.js';
+import { GENRES } from './genres.js';
 
 const $ = (id) => document.getElementById(id);
-const IDEAS = ['Endless runner on a sunny beach', 'Space shooter with alien swarms', 'A fox racing through a snowy forest', 'Dragon flying over a volcano', 'Penguin chased by a robot vacuum', 'Underwater submarine adventure'];
+const IDEAS = ['Zombie survival in a graveyard', 'Duck hunt at a carnival', 'Stack pancakes as high as you can', 'A fox racing through a snowy forest', 'Space shooter with alien swarms', 'Wizard fighting slime monsters'];
 const ROLES = ['hero', 'enemy', 'pickup', 'prop', 'scene'];
 const HEIGHT = { hero: 2.4, enemy: 2.1, pickup: 1.1, prop: 4.2 };
 
 let spec = null;
+let world = {};           // Gemini-painted ground + sky and Lyria soundtrack (promises of URLs)
+let music = null;
 const tpl = {};             // role → 3D model template (scene → backdrop texture)
 let morphs = 0, muted = false;
 let session = '';
@@ -24,7 +27,41 @@ function h(tag, props = {}, ...kids) {
   e.append(...kids.flat().filter((k) => k != null && k !== false));
   return e;
 }
-function show(id) { for (const s of ['home', 'build', 'play', 'over']) $(s).classList.toggle('hidden', s !== id && !(id === 'over' && s === 'play')); }
+// Screens: the landing page, or the studio (chat + live stage). Inside the stage: build view, game, or game-over.
+function show(id) {
+  $('home').classList.toggle('hidden', id !== 'home');
+  $('studio').classList.toggle('hidden', id === 'home');
+  $('build').classList.toggle('hidden', id !== 'build');
+  $('over').classList.toggle('hidden', id !== 'over');
+  if (id !== 'home') requestAnimationFrame(resize);
+}
+
+// ---------- Studio chat log ----------
+function chatMsg(who, text) {
+  const m = h('div', { className: `msg ${who}`, textContent: text });
+  $('log').append(m); m.scrollIntoView({ block: 'end' });
+  return m;
+}
+function steps() {
+  const box = h('div', { className: 'steps' });
+  $('log').append(box);
+  return {
+    add(label) {
+      const t0 = performance.now();
+      const el = h('div', { className: 'step' }, h('i'), h('span', { textContent: label }), h('small'));
+      box.append(el); el.scrollIntoView({ block: 'end' });
+      return {
+        done(note) { el.classList.add('done'); el.querySelector('small').textContent = note ?? `${((performance.now() - t0) / 1000).toFixed(1)}s`; },
+        fail(msg) { el.classList.add('fail'); el.querySelector('small').textContent = msg || 'failed'; },
+      };
+    },
+  };
+}
+const SUGGEST = ['Make it night', 'Enemies are dragons', 'Make it harder', 'Turn it into a shooter', 'Epic orchestral music', 'Add snow'];
+function suggestions(list = SUGGEST) {
+  $('suggest').replaceChildren(...list.map((t) => h('button', { type: 'button', textContent: t, onclick: () => send(t) })));
+}
+const ask = (kind, subject) => (subject ? api('/api/media', { kind, subject }).then((r) => r.url).catch(() => null) : Promise.resolve(null));
 let toastT = 0;
 function toast(t, ms = 2200) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 function hint(t) { $('hint').textContent = t; $('hint').style.opacity = 1; setTimeout(() => ($('hint').style.opacity = 0), 4000); }
@@ -68,33 +105,56 @@ function sfx(kind) {
 
 // ---------- Build a game ----------
 async function create(idea) {
+  game?.stop(); music?.pause();
   show('build');
+  $('log').replaceChildren();
+  chatMsg('me', idea);
   $('bTitle').textContent = 'Designing…';
   $('bTag').textContent = `“${idea}”`;
   $('cards').replaceChildren();
   $('playBtn').classList.add('hidden');
-  $('bStatus').textContent = 'Gemini is designing your game…';
+  $('bStatus').textContent = '';
+  const st = steps();
+  const s1 = st.add('Designing the game (Gemini)');
   try {
     spec = await api('/api/design', { idea });
+    s1.done();
     location.hash = 'g=' + spec.id;
-    await assemble();
+    chatMsg('ai', `${spec.title}: ${spec.tagline}\nA ${spec.genre} game. Drawing everything now…`);
+    await assemble(st);
   } catch (e) {
-    $('bStatus').textContent = '⚠ ' + e.message;
-    setTimeout(() => show('home'), 2500);
+    s1.fail(e.message);
+    chatMsg('ai', '⚠ ' + e.message + ' Try another idea.');
   }
 }
 async function open(id) {
+  game?.stop(); music?.pause();
   show('build');
+  $('log').replaceChildren();
   $('bTitle').textContent = 'Loading…';
-  try { spec = await api('/api/game?id=' + encodeURIComponent(id)); await assemble(); }
-  catch (e) { $('bStatus').textContent = '⚠ ' + e.message; setTimeout(() => { location.hash = ''; show('home'); }, 2000); }
+  const st = steps();
+  const s1 = st.add('Loading shared game');
+  try { spec = await api('/api/game?id=' + encodeURIComponent(id)); s1.done(); await assemble(st); }
+  catch (e) { s1.fail(e.message); setTimeout(() => { location.hash = ''; show('home'); }, 2000); }
 }
 
-async function assemble() {
+async function assemble(st) {
+  $('gname').textContent = spec.title;
   $('bTitle').textContent = spec.title;
   $('bTag').textContent = spec.tagline;
   for (const k of Object.keys(tpl)) delete tpl[k];
-  voiceFor(spec.intro); voiceFor(spec.win); voiceFor(spec.lose);
+  const sv = st.add('Recording the announcer (Gradium)');
+  Promise.all([voiceFor(spec.intro), voiceFor(spec.win), voiceFor(spec.lose)]).then(() => sv.done(), () => sv.fail());
+  // Gemini paints the world in parallel with F13 drawing the cast.
+  world = {
+    ground: ask('ground', spec.ground_texture),
+    sky: ask('sky', spec.sky_view || spec.scene?.prompt),
+    music: ask('music', spec.music || `${spec.title}: ${spec.tagline}`),
+  };
+  const track = (label, p) => { const s = st.add(label); p.then((u) => (u === null ? s.fail('skipped') : s.done()), (e) => s.fail(e?.message)); };
+  track('Painting the ground (Gemini)', world.ground);
+  track('Painting the sky (Gemini)', world.sky);
+  track('Composing the soundtrack (Lyria)', world.music);
   const t0 = performance.now();
   const tick = setInterval(() => { $('bStatus').textContent = `F13 is drawing your world… ${((performance.now() - t0) / 1000).toFixed(1)}s`; }, 100);
   morphs = 0;
@@ -106,7 +166,9 @@ async function assemble() {
       h('div', { className: 'art' }, h('div', { className: 'waiting', textContent: 'F13 is drawing…' })),
       h('div', { className: 'rigs' }));
     $('cards').append(card);
-    return paint(role, spec[role]?.prompt, card).catch((e) => {
+    const s = st.add(role === 'scene' ? 'Drawing the backdrop (F13 Espresso)' : `Drawing ${spec[role]?.name || role} → 3D (F13 Espresso)`);
+    return paint(role, spec[role]?.prompt, card).then(() => s.done(), (e) => {
+      s.fail(e.message);
       card.querySelector('.art').replaceChildren(h('div', { className: 'waiting', textContent: '⚠ ' + e.message }));
       if (role === 'hero' || role === 'enemy' || role === 'pickup') throw e;
     });
@@ -116,18 +178,19 @@ async function assemble() {
     await Promise.race([Promise.all(jobs.slice(3)), new Promise((r) => setTimeout(r, 8000))]);
   } finally { clearInterval(tick); }
   $('bStatus').textContent = `Drawn, extruded to 3D and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
-  $('playBtn').classList.remove('hidden');
-  $('playBtn').focus();
+  chatMsg('ai', `Your game is live! Photoreal skins pop in as F13 finishes them. Ask me to change anything.`);
+  suggestions();
+  setTimeout(startGame, 700);
 }
 
 // Draw one role with F13 and turn it into a 3D template (or a backdrop texture).
 // Fast first (vectors only), then the photoreal version replaces it live when Espresso's photo is ready.
 async function paint(role, prompt, card) {
   if (!prompt) throw new Error('nothing to draw');
-  const real = draw(prompt, true);
-  const fast = await Promise.race([real, draw(prompt, false)]);
+  const fast = await draw(prompt, false);
   await apply(role, fast, card);
-  if (!fast.photo) real.then((d) => { if (spec?.[role]?.prompt === prompt) apply(role, d, card); }).catch(() => {});
+  // Then ask for the photoreal version (queued behind the fast drawings, so the game starts sooner).
+  draw(prompt, true).then((d) => { if (d.photo && spec?.[role]?.prompt === prompt) apply(role, d, card); }).catch(() => {});
 }
 
 async function apply(role, d, card) {
@@ -163,18 +226,26 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 300);
 let composer = null;
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  composer?.setSize(innerWidth, innerHeight);
+  const st = $('stage'), w = st.clientWidth || innerWidth, hh = st.clientHeight || innerHeight;
+  renderer.setSize(w, hh, false);
+  camera.aspect = w / hh; camera.updateProjectionMatrix();
+  composer?.setSize(w, hh);
 }
-addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('stage'));
 
 let game = null;
 const input = { held: false, pressed: false };
 const press = () => { input.held = true; input.pressed = true; };
 addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code) && !e.target.closest('input')) { e.preventDefault(); if (!e.repeat) press(); } });
 addEventListener('keyup', (e) => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) input.held = false; });
-$('game').addEventListener('pointerdown', press);
+const keys = new Set();
+addEventListener('keydown', (e) => { if (!e.target.closest('input')) keys.add(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+const pointer = { ndc: new THREE.Vector2(), down: false };
+const toNdc = (e) => { const r = $('game').getBoundingClientRect(); pointer.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+$('game').addEventListener('pointermove', toNdc);
+$('game').addEventListener('pointerdown', (e) => { toNdc(e); pointer.down = true; press(); game?.click?.(pointer.ndc); });
+addEventListener('pointerup', () => (pointer.down = false));
 addEventListener('pointerup', () => (input.held = false));
 
 function skyTexture(top, bottom) {
@@ -222,12 +293,13 @@ function newGame() {
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), dark ? 0.8 : 0.4, 0.6, dark ? 0.6 : 0.85));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2($('stage').clientWidth || innerWidth, $('stage').clientHeight || innerHeight), dark ? 0.8 : 0.4, 0.6, dark ? 0.6 : 0.85));
   composer.addPass(new OutputPass());
   resize();
 
   // Ground stretches to the horizon and melts into the fog.
   const gtex = groundTexture(W.ground);
+  let groundTex = gtex;
   gtex.repeat.set(90, 24);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 160), new THREE.MeshStandardMaterial({ map: gtex, roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2;
@@ -237,7 +309,7 @@ function newGame() {
   if (!floorless) scene.add(ground);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(400, 0.3, 0.5), new THREE.MeshStandardMaterial({ color: new THREE.Color(W.ground).offsetHSL(0, 0, 0.12) }));
   lip.position.set(0, floorY + 0.02, 3.9);
-  if (!W.fly) scene.add(lip);
+  if (!W.fly && !GENRES[spec.genre]) scene.add(lip);
 
   // Backdrop: the F13 scene far away in the haze, edges feathered so it reads as distance, not a poster.
   const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
@@ -253,10 +325,10 @@ function newGame() {
   const wcol = { stars: '#ffffff', snow: '#ffffff', leaves: '#ffa94d', bubbles: '#a5d8ff', embers: '#ff922b', rain: '#a5d8ff' }[weather] || '#ffffff';
   scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: wcol, size: weather === 'stars' ? 0.12 : 0.18, transparent: true, opacity: weather === 'none' ? 0 : 0.85, depthWrite: false, blending: ['embers', 'stars'].includes(weather) ? THREE.AdditiveBlending : THREE.NormalBlending })));
 
-  const S = { stride: 0, score: 0, lives: 3, over: false, t: 0, speed: 8 + spec.speed * 2, hurtT: 0, shotT: 0, spawnE: 2.2, spawnP: 0.8, paused: false, shake: 0, jumps: 0 };
+  const S = { stride: 0, score: 0, lives: Math.min(5, Math.max(1, +spec.lives || 3)), over: false, t: 0, speed: 8 + spec.speed * 2, hurtT: 0, shotT: 0, spawnE: 2.2, spawnP: 0.8, paused: false, shake: 0, jumps: 0 };
   const ents = [];
   // Ground runners get a procedural stride; flyers without wings get a body wave; scenery stays still.
-  const gaitFor = (role) => (role === 'prop' || role === 'pickup' ? null : W.fly ? (tpl[role].hasFlap ? 'fly' : 'swim') : 'run');
+  const gaitFor = (role) => (role === 'prop' || role === 'pickup' || spec.genre === 'stacker' ? null : W.fly ? (tpl[role].hasFlap ? 'fly' : 'swim') : 'run');
   const add = (role, x, y, z = 0) => {
     const inst = instance(tpl[role], gaitFor(role));
     inst.object.position.set(x, y, z);
@@ -283,10 +355,10 @@ function newGame() {
   // Glowing bursts (bloom makes them shine).
   const bits = [];
   const bitGeo = new THREE.IcosahedronGeometry(0.09, 0);
-  const burst = (x, y, color, n = 16, sp = 7) => {
+  const burst = (x, y, color, n = 16, sp = 7, z = 0.4) => {
     for (let i = 0; i < n; i++) {
       const b = new THREE.Mesh(bitGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true }));
-      b.position.set(x, y, 0.4);
+      b.position.set(x, y, z);
       const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random());
       b.userData = { vx: Math.cos(a) * v, vy: Math.sin(a) * v + 2, life: 0.6 };
       scene.add(b); bits.push(b);
@@ -298,7 +370,7 @@ function newGame() {
 
   const hud = () => {
     $('hScore').replaceChildren(String(S.score), h('small', { textContent: ` / ${spec.goal}` }));
-    $('hLives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(Math.max(0, 3 - S.lives));
+    $('hLives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(Math.max(0, (Math.min(5, +spec.lives || 3)) - S.lives));
   };
   hud();
   $('boss').classList.add('hidden');
@@ -307,17 +379,14 @@ function newGame() {
 
   const overlap = (a, b, k) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 * k && Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) < (a.h + b.h) * 0.5 * k;
   const kill = (e) => { e.alive = false; scene.remove(e.inst.object); };
-  const gain = (x, y) => {
-    S.score++; hud(); sfx('coin'); burst(x, y, W.accent, 14, 6);
-    if (S.boss) { if (!W.fly) homing(x, y); }
-    else if (S.score >= spec.goal) bossFight();
+  const gain = (x, y, z = 0.4) => {
+    if (S.over) return;
+    S.score++; hud(); sfx('coin'); burst(x, y, W.accent, 14, 6, z);
+    if (S.boss) { if (!W.fly && !mod) homing(x, y); }
+    else if (S.score >= spec.goal && !S.goalHit) { S.goalHit = true; mod?.onGoal ? mod.onGoal() : bossFight(); }
   };
-  // Boss: a giant version of the enemy. Flyer: shoot it. Runner: every pickup launches a homing star at it.
-  const bossName = `${spec.enemy.name} King`;
-  function bossFight() {
-    const b = add('enemy', 14, W.fly ? 3 : 0);
-    b.boss = true; b.hp = b.maxHp = W.fly ? 18 : 6; b.big = 2.6;
-    b.inst.object.scale.setScalar(b.big); b.w *= b.big; b.h *= b.big;
+  // Shared boss UI for every game type.
+  function bossUI(b) {
     S.boss = b; S.bossT = 0;
     $('boss').classList.remove('hidden');
     $('bossName').textContent = `⚠ ${bossName}`;
@@ -325,10 +394,18 @@ function newGame() {
     toast(`⚠ BOSS: ${bossName}!`, 2500); sfx('boom'); S.shake = 0.8;
     say(`Uh oh. The ${bossName} has arrived!`);
   }
-  function hitBoss(n = 1) {
-    const b = S.boss; if (!b || !b.alive) return;
+  // Boss: a giant version of the enemy. Flyer: shoot it. Runner: every pickup launches a homing star at it.
+  const bossName = `${spec.enemy.name} King`;
+  function bossFight() {
+    const b = add('enemy', 14, W.fly ? 3 : 0);
+    b.boss = true; b.hp = b.maxHp = W.fly ? 18 : 6; b.big = 2.6;
+    b.inst.object.scale.setScalar(b.big); b.w *= b.big; b.h *= b.big;
+    bossUI(b);
+  }
+  function hitBoss(n = 1, target) {
+    const b = target || S.boss; if (!b || !b.alive) return;
     b.hp -= n; sfx('boom'); S.shake = 0.2;
-    burst(b.x, b.y + b.h * 0.6, W.accent, 20, 10);
+    burst(b.x, b.y + b.h * 0.6, W.accent, 20, 10, (b.z || 0) + 0.4);
     $('bossHp').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
     b.inst.object.scale.setScalar(b.big * 1.12);
     setTimeout(() => b.alive && b.inst.object.scale.setScalar(b.big), 90);
@@ -353,9 +430,11 @@ function newGame() {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.033, clock.getDelta());
     if (!S.paused && !S.over) step(dt);
-    if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed);
+    if (!S.paused && !S.over) S.stride += dt * (W.fly ? 7 : 1.15 * S.speed) * (mod?.stride ? mod.stride() : 1);
     for (const e of ents) if (e.alive && e.role !== 'prop') animate(e.inst, e === hero ? S.stride : S.stride * 1.1 + e.seed, { air: e === hero && !W.fly && hero.y > 0.05 });
     const sh = S.shake > 0 ? (S.shake -= dt) * 0.6 : 0;
+    S.shakeY = (Math.random() - 0.5) * sh;
+    if (mod) { mod.camera(dt); composer.render(); return; }
     const fy = (hero.y - (W.fly ? 4 : 0)) * 0.25;
     camera.position.set(1.5 + (Math.random() - 0.5) * sh, 3.8 + fy + (Math.random() - 0.5) * sh, 15);
     camera.lookAt(1.5, 2.4 + fy * 1.2, 0);
@@ -363,10 +442,11 @@ function newGame() {
   };
 
   function step(dt) {
+    if (mod) { S.t += dt; mod.step(dt); input.pressed = false; fx(dt, 0); return; }
     S.t += dt;
     S.speed += dt * 0.1;
     const v = S.speed;
-    gtex.offset.x += (v * dt) * 60 / 400;
+    groundTex.offset.x += (v * dt) * groundTex.repeat.x / 600;
     if (W.fly) {
       hero.vy = THREE.MathUtils.clamp(hero.vy + (input.held ? 34 : -22) * dt, -10, 10);
       hero.y += hero.vy * dt;
@@ -440,10 +520,15 @@ function newGame() {
       if (hit?.boss) hitBoss(s.userData.homing ? 1 : 1);
       else if (hit) { kill(hit); sfx('boom'); S.shake = 0.15; burst(hit.x, hit.y + hit.h / 2, W.accent, 24, 9); gain(hit.x, hit.y + hit.h / 2); }
     }
+    fx(dt, v);
+  }
+
+  // Shared effects: glowing bits and weather drift. v: scroll speed (0 in free-roam modes).
+  function fx(dt, v) {
     for (let i = bits.length - 1; i >= 0; i--) {
       const b = bits[i], u = b.userData;
       u.life -= dt; u.vy -= 14 * dt;
-      b.position.x += u.vx * dt - v * dt * 0.3; b.position.y += u.vy * dt;
+      b.position.x += u.vx * dt - v * dt * 0.3; b.position.z += (u.vz || 0) * dt; b.position.y += u.vy * dt;
       b.material.opacity = Math.max(0, u.life / 0.6);
       if (u.life <= 0) { scene.remove(b); b.material.dispose(); bits.splice(i, 1); }
     }
@@ -462,6 +547,7 @@ function newGame() {
     if (S.over) return;
     S.over = true;
     $('boss').classList.add('hidden');
+    if (music) { const m = music; const fade = setInterval(() => { m.volume = Math.max(0, m.volume - 0.03); if (m.volume <= 0) { clearInterval(fade); m.pause(); } }, 60); }
     sfx(won ? 'win' : 'hit');
     say(won ? spec.win : spec.lose);
     $('oTitle').textContent = won ? `🏆 ${spec.win}` : spec.lose;
@@ -479,11 +565,19 @@ function newGame() {
     }).catch(() => {});
   }
 
+  // Other game types plug into the same world.
+  let mod = null;
+  if (GENRES[spec.genre]) {
+    mod = GENRES[spec.genre]({ S, hero, scene, camera, ground, ents, add, kill, burst, gain, hurt, sfx, W, tpl, input, keys, pointer, shotGeo, shotMat, toast, end, hudUpdate: hud, bossUI, bossHit: (b) => hitBoss(1, b) });
+    hint(mod.hint);
+  }
+
   loop();
   const ctl = {
+    click: (ndc) => mod?.click?.(ndc),
     S, boss: () => bossFight(), win: () => end(true),
     pause(on) { S.paused = on; },
-    stop() { cancelAnimationFrame(raf); },
+    stop() { cancelAnimationFrame(raf); mod?.dispose?.(); },
     setBackdrop(tex) {
       const img = tex.image, cw = 1600, ch = Math.round(cw * img.height / img.width);
       const c = Object.assign(document.createElement('canvas'), { width: cw, height: ch });
@@ -524,15 +618,42 @@ function newGame() {
     },
   };
   if (tpl.scene) ctl.setBackdrop(tpl.scene);
+
+  // Gemini-painted ground (mirrored so tiles never show a seam) and sky panorama, whenever they land.
+  const loader = new THREE.TextureLoader();
+  world.ground?.then((url) => url && loader.loadAsync(url)).then((t) => {
+    if (!t || game !== ctl) return;
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+    t.repeat.set(70, 18); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    ground.material.map = t; ground.material.color.set('#ffffff'); ground.material.needsUpdate = true;
+    groundTex = t;
+  }).catch(() => {});
+  world.sky?.then((url) => url && loader.loadAsync(url)).then((t) => {
+    if (!t || game !== ctl) return;
+    t.colorSpace = THREE.SRGBColorSpace;
+    scene.background = t;
+  }).catch(() => {});
   return ctl;
 }
 
+function playMusic() {
+  world.music?.then((url) => {
+    if (!url || muted) return;
+    if (music?.src?.endsWith(url) && !music.paused) return;
+    music?.pause();
+    music = new Audio(url); music.loop = true; music.volume = 0.32;
+    music.play().catch(() => {});
+  });
+}
 function startGame() {
   show('play');
-  frozen = 0;
-  $('play').classList.remove('frozen');
+  frozen = document.activeElement === $('chatIn') ? 1 : 0;
+  $('stage').classList.toggle('frozen', frozen > 0);
   game = newGame();
+  if (frozen) game.pause(true);
   window.__spawn = game; // handy for demos and debugging in the console
+  if (music) music.volume = 0.32;
+  playMusic();
   $('game').focus();
   say(spec.intro);
 }
@@ -543,27 +664,66 @@ function freeze(on) {
   frozen = Math.max(0, frozen + (on ? 1 : -1));
   if (!game || game.S.over) return;
   game.pause(frozen > 0);
-  $('play').classList.toggle('frozen', frozen > 0);
+  $('stage').classList.toggle('frozen', frozen > 0);
 }
-$('morphIn').addEventListener('focus', () => freeze(true));
-$('morphIn').addEventListener('blur', () => freeze(false));
+$('chatIn').addEventListener('focus', () => freeze(true));
+$('chatIn').addEventListener('blur', () => freeze(false));
+$('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
+$('chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('chatIn').value.trim(); $('chatIn').value = ''; if (v) send(v); };
 
-async function morph(request) {
-  if (!spec || !request.trim()) return;
-  toast(`✨ “${request}”…`, 6000);
+function send(text) { if (!spec) create(text); else chatEdit(text); }
+
+// Chat → Gemini turns it into edits → F13 redraws, Gemini repaints, Lyria re-scores, the rules change, live.
+async function chatEdit(text) {
+  chatMsg('me', text);
+  const st = steps();
+  const s1 = st.add('Planning the change (Gemini)');
   freeze(true);
   try {
-    const m = await api('/api/morph', { spec, request });
-    toast(`F13 is drawing ${m.name}…`, 20000);
-    await paint(m.role, m.prompt);
-    spec[m.role] = m.role === 'scene' ? { prompt: m.prompt } : { name: m.name, prompt: m.prompt };
+    const r = await api('/api/edit', { spec, request: text });
+    s1.done();
+    let restart = false;
+    const jobs = [];
+    for (const e of r.edits || []) {
+      if (e.type === 'redraw' && ROLES.includes(e.role) && e.prompt) {
+        const s = st.add(e.role === 'scene' ? 'Drawing a new backdrop (F13 Espresso)' : `Drawing ${e.name || e.role} → 3D (F13 Espresso)`);
+        spec[e.role] = e.role === 'scene' ? { prompt: e.prompt } : { name: e.name || spec[e.role]?.name, prompt: e.prompt };
+        jobs.push(paint(e.role, e.prompt).then(() => s.done(), (x) => s.fail(x.message)));
+      } else if (e.type === 'set' && e.key) {
+        spec[e.key] = e.value;
+        if (['genre', 'mood', 'weather', 'lives', 'goal'].includes(e.key)) restart = true;
+        if (e.key === 'speed' && game) game.S.speed = 8 + (+e.value || 2) * 2;
+        st.add(`Set ${e.key} → ${e.value}`).done('');
+      } else if (e.type === 'palette') {
+        if (e.sky) spec.sky = { ...spec.sky, ...e.sky };
+        if (e.ground) spec.ground = e.ground;
+        if (e.accent) spec.accent = e.accent;
+        restart = true;
+        st.add('New colors').done('');
+      } else if (e.type === 'world') {
+        if (e.ground_texture) { spec.ground_texture = e.ground_texture; const s = st.add('Painting the ground (Gemini)'); world.ground = ask('ground', e.ground_texture); jobs.push(world.ground.then(() => s.done())); }
+        if (e.sky_view) { spec.sky_view = e.sky_view; const s = st.add('Painting the sky (Gemini)'); world.sky = ask('sky', e.sky_view); jobs.push(world.sky.then(() => s.done())); }
+        restart = true;
+      } else if (e.type === 'music' && e.brief) {
+        spec.music = e.brief;
+        const s = st.add('Composing new music (Lyria)');
+        world.music = ask('music', e.brief);
+        world.music.then(() => { s.done(); playMusic(); });
+      } else if (e.type === 'text') {
+        if (e.title) { spec.title = e.title; $('gname').textContent = e.title; }
+        if (e.intro) spec.intro = e.intro;
+        st.add('Updated the text').done('');
+      }
+    }
+    await Promise.all(jobs);
+    chatMsg('ai', r.reply || 'Done!');
+    say(r.reply);
     morphs++;
-    toast(`✨ ${m.say || 'Done!'}`, 2500);
-    say(m.say);
-  } catch (e) { toast('⚠ ' + e.message, 3000); }
+    api('/api/save', { spec }).catch(() => {});
+    if (restart || !game || game.S.over) startGame();
+  } catch (x) { s1.fail(x.message); chatMsg('ai', '⚠ ' + x.message); }
   finally { freeze(false); }
 }
-$('morphForm').onsubmit = (e) => { e.preventDefault(); const v = $('morphIn').value; $('morphIn').value = ''; morph(v); $('morphIn').blur(); $('game').focus(); };
 
 // ---------- Push-to-talk (Gradium speech-to-text) ----------
 let rec = null;
@@ -600,7 +760,7 @@ async function micStop() {
     const r = await fetch('/api/listen', { method: 'POST', body: pcm.buffer }).then((x) => x.json());
     if (!r.text) return toast("Didn't catch that");
     toast(`🎙 “${r.text}”`);
-    if (!$('play').classList.contains('hidden') && $('over').classList.contains('hidden')) morph(r.text);
+    if (btn.id === 'mic2') send(r.text);
     else { $('idea').value = r.text; create(r.text); }
   } catch { toast("Didn't catch that"); }
 }
@@ -612,7 +772,10 @@ for (const t of IDEAS) $('chips').append(h('button', { className: 'chip', type: 
 $('askForm').onsubmit = (e) => { e.preventDefault(); create($('idea').value.trim() || IDEAS[0]); };
 $('playBtn').onclick = startGame;
 $('again').onclick = startGame;
-$('newGame').onclick = () => { location.hash = ''; game?.stop(); show('home'); loadPopular(); };
+$('newGame').onclick = () => { location.hash = ''; spec = null; game?.stop(); music?.pause(); show('home'); loadPopular(); };
+$('restart').onclick = () => spec && startGame();
+$('logo').onclick = () => $('newGame').click();
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) { music?.pause(); speaking?.pause(); } else playMusic(); };
 $('share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('🔗 Link copied — anyone can play your game'); } catch { toast(location.href, 5000); } };
 
 async function loadPopular() {
