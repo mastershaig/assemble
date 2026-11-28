@@ -6,6 +6,7 @@ export const SAMPLE_PHOTOS = [
   ['📷 Cube shelf photo', '/samples/cube-shelf.jpg'],
   ['✏️ Stool sketch', '/samples/stool-sketch.png'],
   ['✏️ Chair sketch', '/samples/chair-sketch.png'],
+  ['🐶 A puppy (why not)', '/samples/puppy.jpg'],
 ];
 
 export const WORD_EXAMPLES = [

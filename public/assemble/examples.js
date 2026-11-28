@@ -7,9 +7,9 @@ const roundTenth = (v) => Math.round(v * 10) / 10;
 const roundPoints = (poly) => poly.map(([x, y]) => [roundTenth(x), roundTenth(y)]);
 
 export function exportManual(manual) {
-  const { photo, art, sub, description, context, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
+  const { photo, art, sub, description, context, research, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
   return {
-    v: 1, photo, art, sub, description, context,
+    v: 1, photo, art, sub, description, context, research,
     plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category },
     title, counts, hardware, tools, people, category, like, notes,
     steps: steps.map((step) => ({ add: step.add, hardware: step.hardware || [], tool: step.tool || 'none', say: step.say || '' })),

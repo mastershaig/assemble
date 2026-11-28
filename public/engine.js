@@ -72,7 +72,7 @@ export async function f13PhotoGroups(photo) {
   if (analysis.groups.length < 3) return null;
   return { groups: groupsFromAnalysis(analysis), svg: drawing.svg };
 }
-const PHOTO_REQUEST = 'this piece of furniture, every separate piece (panel, shelf, leg, rail, door, drawer, handle) as its own part';
+const PHOTO_REQUEST = 'this object, every separate piece (panel, shelf, leg, rail, door, drawer, handle…) as its own part';
 
 // Fewer than 3 parts usually means F13 drew one merged shape: ask once more for an exploded drawing, keep the better one.
 async function analyseWithExplodedFallback(svg, plan) {

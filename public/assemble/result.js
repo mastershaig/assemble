@@ -20,6 +20,14 @@ export function showResult(manual) {
 export function showHeading(manual) {
   byId('rtitle').textContent = manual.title;
   byId('rsub').textContent = subtitle(manual);
+  showResearchSources(manual.research);
+}
+
+// Where Tavily's hint for the planner came from: links open the source pages (only http(s) URLs are linked).
+function showResearchSources(research) {
+  const links = (research?.sources || []).filter((s) => /^https?:\/\//.test(s.url || ''));
+  setVisible('rsources', links.length > 0);
+  byId('rsources').replaceChildren('Looked up online with Tavily: ', ...links.map((s) => el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', textContent: s.site || 'source', title: s.title })));
 }
 
 function subtitle(manual) {

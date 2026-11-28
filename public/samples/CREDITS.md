@@ -9,3 +9,4 @@
 - `chair-sketch.png`: "Windsor Chair (PSF).png", Pearson Scott Foresman, public domain. https://commons.wikimedia.org/wiki/File:Windsor_Chair_(PSF).png
 - `pine-chair.png`: "Pine wood chair front modern sanded.png", CC0. https://commons.wikimedia.org/wiki/File:Pine_wood_chair_front_modern_sanded.png
 - `cube-shelf.jpg`: "Shoe Rack.jpg", CC0. https://commons.wikimedia.org/wiki/File:Shoe_Rack.jpg
+- `puppy.jpg`: "Puppy Dog on White.jpg", CC0. https://commons.wikimedia.org/wiki/File:Puppy_Dog_on_White.jpg

@@ -1,5 +1,5 @@
 // Assemble server: static pages from public/ and the JSON API in lib/routes.mjs.
-// Env (.env): F13_API_KEY, F13_API_URL, F13_MODEL, GEMINI_API_KEY, GRADIUM_API_KEY, PORT, RATE_LIMIT, NO_CACHE
+// Env (.env): F13_API_KEY, F13_API_URL, F13_MODEL, GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY, PORT, RATE_LIMIT, NO_CACHE
 import http from 'node:http';
 import { API_CSP, bodyLimit, clientIp, createRateLimiter, readBody, readJson, securityHeaders, sendError, sendJson } from './lib/http.mjs';
 import { ROUTES } from './lib/routes.mjs';
@@ -33,5 +33,5 @@ function tooManyRequests(res) {
   sendJson(res, 429, { error: 'Too many requests, please wait a minute' });
 }
 
-const services = () => [['F13 Espresso', 'F13_API_KEY'], ['Gemini', 'GEMINI_API_KEY'], ['Gradium', 'GRADIUM_API_KEY']]
+const services = () => [['F13 Espresso', 'F13_API_KEY'], ['Gemini', 'GEMINI_API_KEY'], ['Gradium', 'GRADIUM_API_KEY'], ['Tavily', 'TAVILY_API_KEY']]
   .map(([name, key]) => `${name} ${process.env[key] ? 'ON' : 'off'}`).join(' · ');

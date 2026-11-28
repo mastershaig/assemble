@@ -8,28 +8,30 @@ const photosLabel = (count) => (count > 1 ? `all ${count} photos` : 'the photo')
 
 export async function manualFromText(description, addStep, variant = 0) {
   const plan = await tracked(addStep('Gemini lists the parts'), () => api('/api/vision/plan', { description }), (p) => `${p.parts.length} parts`);
-  const groups = await f13Groups(plan, addStep, { style: drawingStyle(variant) });
-  return planManual({ plan, groups, addStep, origin: { description, variant, sub: `${groups.length} parts drawn by F13 Espresso as named vectors` } });
+  const [groups, research] = await Promise.all([f13Groups(plan, addStep, { style: drawingStyle(variant) }), lookUpOnline(plan.object, addStep)]);
+  return planManual({ plan, groups, addStep, origin: { description, variant, research, sub: `${groups.length} parts drawn by F13 Espresso as named vectors` } });
 }
 
 export async function manualFromPhotos(urls, notes, addStep) {
   const [photo, ...extras] = urls;
-  const [plan, f13] = await Promise.all([describePhotos(photo, extras, notes, addStep), drawPhotoWithF13(photo, addStep)]);
+  const describing = describePhotos(photo, extras, notes, addStep);
+  const researching = describing.then((p) => lookUpOnline(p.product || p.object, addStep), () => null);
+  const [plan, f13, research] = await Promise.all([describing, drawPhotoWithF13(photo, addStep), researching]);
   const from = `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${notes ? ' and your notes' : ''}`;
   if (f13) {
     const art = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}`;
-    return planManual({ plan, groups: f13.groups, addStep, origin: { photo, art, context: notes, extras, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
+    return planManual({ plan, groups: f13.groups, addStep, origin: { photo, art, context: notes, extras, research, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
   }
   const art = await redrawWithGemini(photo, addStep);
   const found = await locateParts(art, plan.parts, addStep);
   const groups = await tracked(addStep('Turning every part into its own vector drawing'), () => vectorizeParts(art, found), (g) => `${g.length} parts`);
-  return planManual({ plan, groups, addStep, origin: { photo, art, context: notes, extras, sub: `${from} · parts found by Gemini vision · vectorised in the browser` } });
+  return planManual({ plan, groups, addStep, origin: { photo, art, context: notes, extras, research, sub: `${from} · parts found by Gemini vision · vectorised in the browser` } });
 }
 
 // Another assembly plan for the same drawing (photo manuals keep their parts on regenerate).
 export function replanManual(manual, addStep) {
-  const { plan, groups, photo, art, sub, context, extras } = manual;
-  return planManual({ plan, groups, addStep, origin: { photo, art, sub, context, extras, variant: (manual.variant || 0) + 1 } });
+  const { plan, groups, photo, art, sub, context, extras, research } = manual;
+  return planManual({ plan, groups, addStep, origin: { photo, art, sub, context, extras, research, variant: (manual.variant || 0) + 1 } });
 }
 
 async function tracked(step, work, describe = () => undefined) {
@@ -59,6 +61,19 @@ async function drawPhotoWithF13(photo, addStep) {
   }
 }
 
+// Tavily looks the product up online; what it finds is context for the planner. Optional: null when nothing is found.
+async function lookUpOnline(subject, addStep) {
+  const step = addStep('Tavily looks the product up online: assembly instructions and hardware');
+  try {
+    const research = await api('/api/research', { subject: String(subject).slice(0, 200) });
+    if (research.summary) step.done(`${research.sources.length} sources`); else step.fail();
+    return research.summary ? research : null;
+  } catch {
+    step.fail();
+    return null;
+  }
+}
+
 function redrawWithGemini(photo, addStep) {
   return tracked(addStep('Gemini redraws it as a manual-style line drawing'), async () => (await api('/api/vision/lineart', { image: photo })).image);
 }
@@ -80,16 +95,23 @@ async function planManual({ plan, groups, addStep, origin }) {
   cleanPartNames(plan, groups);
   geometry(groups);
   const given = Object.entries(origin).filter(([, value]) => value !== undefined);
-  const fullOrigin = { description: null, variant: 0, context: '', extras: [], ...Object.fromEntries(given) };
+  const fullOrigin = { description: null, variant: 0, context: '', extras: [], research: null, ...Object.fromEntries(given) };
   const assembly = await planAssembly(plan, groups, fullOrigin, addStep);
   return assembleManual({ plan, groups, assembly, origin: fullOrigin });
 }
 
 // Optional too: without a plan the parts go in one by one, biggest first.
-async function planAssembly(plan, groups, { variant, context }, addStep) {
+const MAX_CONTEXT = 1500;
+// The person's notes come first and win; what Tavily found online follows as a hint.
+function plannerContext(notes, research) {
+  const found = research?.summary ? `Found online for a similar product (a hint, may not match exactly): ${research.summary}` : '';
+  return [notes, found].filter(Boolean).join('\n\n').slice(0, MAX_CONTEXT);
+}
+
+async function planAssembly(plan, groups, { variant, context, research }, addStep) {
   const step = addStep('Gemini plans the assembly order, inventory and hardware');
   try {
-    const assembly = await api('/api/manual/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant, context });
+    const assembly = await api('/api/manual/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant, context: plannerContext(context, research) });
     step.done(`${assembly.steps?.length || 0} steps${assembly.category ? ` · matched “${assembly.category}”` : ''}`);
     return assembly;
   } catch {

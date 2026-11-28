@@ -105,6 +105,7 @@
   .rhead { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:14px; }
   .rhead h2 { margin:0; font-size:34px; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; line-height:1; }
   .rhead .sub { color:var(--muted); font-size:14px; margin-top:6px; max-width:620px; }
+  .sources a { color:var(--accent); margin-right:10px; }
   .rhead .acts { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
   .source { display:flex; gap:12px; margin-bottom:14px; overflow-x:auto; }
   .source figure { margin:0; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:8px; flex:0 0 180px; }
@@ -214,7 +215,7 @@
       </aside>
       <div>
         <div class="rhead">
-          <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div></div>
+          <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div><div class="sub sources hidden" id="rsources"></div></div>
           <div class="acts"><button class="pri" id="play">▶ Watch the video</button><button class="btn" id="print">🖨 Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">✏️ Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">↻ Regenerate</button><button class="btn" id="new">✨ New</button></div>
         </div>
         <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Line art → vector parts</figcaption></figure></div>
