@@ -28,7 +28,6 @@ You can change the manual by chatting or speaking ("merge steps 2 and 3", "use t
 2. **Google Gemini** (gemini-3.5-flash, gemini-3.1-flash-image): photo understanding, manual-style line art, part location, assembly planning, chat edits, 3D model.
 3. **Gradium**: narration of the build video (TTS) and hold-to-talk dictation for notes and edits (STT).
 4. **Aikido**: security scanning of the repo; all findings fixed (see `docs/SECURITY.md`).
-5. **Tavily**: prior-art search in FIG.1 (the patent-figure mode on the same engine, `/fig1`).
 
 ## Links
 

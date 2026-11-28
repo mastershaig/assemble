@@ -4,12 +4,11 @@
 // Run: node scripts/bench/learn-kb.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
 import { canon } from './score.mjs';
+import { splitOf } from './split.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const DIR = join(ROOT, 'public', '_eval', 'bench');
-const splitOf = (slug) => (createHash('sha1').update(slug).digest()[0] % 2 ? 'test' : 'train');
 const norm = (t) => String(t).toLowerCase().replace(/\d+/g, '').replace(/\s(w|with)\s.*$/, '').replace(/[\/,].*$/, '').replace(/\bof\s+drawers/, 'of drawers').replace(/\s+/g, ' ').trim();
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 

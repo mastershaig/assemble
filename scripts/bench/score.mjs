@@ -4,13 +4,12 @@
 // Run: node scripts/bench/score.mjs <label> [split]
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { splitOf } from './split.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const DIR = join(ROOT, 'public', '_eval', 'bench');
 const label = process.argv[2] || 'baseline';
 const split = process.argv[3] || 'all';
-const splitOf = (slug) => (createHash('sha1').update(slug).digest()[0] % 2 ? 'test' : 'train');
 
 export function canon(t) {
   t = String(t || '').toLowerCase();
@@ -37,12 +36,40 @@ export function canon(t) {
   return 'other';
 }
 const TOOLS = new Set(['allen key', 'wrench']);
-const hwMap = (list) => { const m = new Map(); for (const h of list || []) { const c = canon(h.type); if (c === 'other' || TOOLS.has(c)) continue; m.set(c, (m.get(c) || 0) + (Math.max(0, +h.count) || 0)); } return m; };
-const toolSet = (list, hw) => { const s = new Set(); for (const t of list || []) { const x = String(t).toLowerCase(); if (/allen|hex/.test(x)) s.add('allen key'); else if (/screwdriver/.test(x)) s.add('screwdriver'); else if (/hammer/.test(x)) s.add('hammer'); else if (/drill/.test(x)) s.add('drill'); else if (/wrench|spanner/.test(x)) s.add('wrench'); } for (const h of hw || []) { const c = canon(h.type); if (TOOLS.has(c)) s.add(c); } return s; };
-const f1 = (p, g) => { if (!p.size && !g.size) return 1; const inter = [...p].filter((x) => g.has(x)).length; if (!inter) return 0; const pr = inter / p.size, rc = inter / g.size; return (2 * pr * rc) / (pr + rc); };
+
+// Total count per canonical hardware type (tools that ship in the bag are scored as tools, not hardware).
+function hardwareCounts(list) {
+  const counts = new Map();
+  for (const h of list || []) {
+    const type = canon(h.type);
+    if (type === 'other' || TOOLS.has(type)) continue;
+    counts.set(type, (counts.get(type) || 0) + (Math.max(0, +h.count) || 0));
+  }
+  return counts;
+}
+
+const TOOL_PATTERNS = [[/allen|hex/, 'allen key'], [/screwdriver/, 'screwdriver'], [/hammer/, 'hammer'], [/drill/, 'drill'], [/wrench|spanner/, 'wrench']];
+
+function toolSet(tools, hardware) {
+  const found = new Set();
+  for (const tool of tools || []) {
+    const match = TOOL_PATTERNS.find(([pattern]) => pattern.test(String(tool).toLowerCase()));
+    if (match) found.add(match[1]);
+  }
+  for (const h of hardware || []) if (TOOLS.has(canon(h.type))) found.add(canon(h.type));
+  return found;
+}
+
+function f1(predicted, truth) {
+  if (!predicted.size && !truth.size) return 1;
+  const shared = [...predicted].filter((x) => truth.has(x)).length;
+  if (!shared) return 0;
+  const precision = shared / predicted.size, recall = shared / truth.size;
+  return (2 * precision * recall) / (precision + recall);
+}
 
 export function scoreOne(pred, truth) {
-  const P = hwMap(pred.hardware), G = hwMap(truth.hardware);
+  const P = hardwareCounts(pred.hardware), G = hardwareCounts(truth.hardware);
   const types = f1(new Set(P.keys()), new Set(G.keys()));
   const matched = [...P.keys()].filter((k) => G.has(k));
   const counts = matched.length ? matched.reduce((a, k) => a + Math.max(0, 1 - Math.abs(P.get(k) - G.get(k)) / Math.max(1, G.get(k))), 0) / matched.length : (G.size ? 0 : 1);

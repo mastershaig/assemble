@@ -33,7 +33,6 @@
   .icon.on { background:#c92a2a; color:#fff; border-color:#c92a2a; }
   /* Home */
   .hero { max-width:760px; margin:28px auto 22px; text-align:center; }
-  .kicker { display:inline-block; font-size:13px; font-weight:700; color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent); padding:4px 12px; border-radius:999px; margin-bottom:12px; }
   .hero h1 { font-size:clamp(34px,5.4vw,58px); line-height:1.03; margin:0 0 14px; letter-spacing:-0.02em; font-weight:800; }
   .hero p { color:var(--muted); margin:0 auto; max-width:620px; font-size:17px; }
   .composer { max-width:820px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:10px; }
@@ -115,7 +114,7 @@
   .partsbar b { font-size:13px; margin-right:4px; }
   .partsbar span { font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--paper); cursor:default; }
   .partsbar span:hover, .partsbar span.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  .partsbar code { font-size:11px; opacity:.7; margin-left:4px; }
+  .partsbar code { font-size:11px; color:var(--muted); margin-left:4px; }
   .pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
   .page { background:#fff; border-radius:8px; box-shadow:var(--shadow); overflow:hidden; cursor:zoom-in; transition:transform .15s ease; }
   .page:hover { transform:translateY(-2px); }
@@ -126,7 +125,7 @@
   .player .bar { display:flex; gap:8px; justify-content:flex-end; padding:10px; border-top:1px solid #ddd; }
   .player .bar .btn { background:#fff; color:#111; border-color:#ccc; }
   .vparts { display:flex; flex-wrap:wrap; gap:5px; padding:0 16px 8px; background:#fff; }
-  .vparts span { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid #ddd; color:#999; background:#fff; }
+  .vparts span { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid #ddd; color:#666; background:#fff; }
   .vparts span.built { color:#111; border-color:#bbb; }
   .vparts span.now { background:#ffcc00; color:#111; border-color:#e0b400; font-weight:700; }
   #stagewrap { overflow:hidden; touch-action:none; position:relative; }
@@ -165,13 +164,12 @@
 </style>
 </head>
 <body>
-<header class="top"><a class="logo" href="/">Assemble<span>✓</span></a><nav class="links"><a href="#how">How it works</a><a href="/bench">Benchmark</a><a href="/fig1">Patent figures</a></nav></header>
+<header class="top"><a class="logo" href="/">Assemble<span>✓</span></a><nav class="links"><a href="#how">How it works</a><a href="/bench">Benchmark</a></nav></header>
 <main>
   <section id="home">
     <div class="hero">
-      <span class="kicker">Wordless assembly manuals · drawn by F13 Espresso</span>
       <h1>Photos in. Assembly manual out.</h1>
-      <p>Show Assemble your furniture and tell it what you know. It finds every part, plans the order a person would build it in, and draws an IKEA-style manual with a step-by-step video.</p>
+      <p>Show Assemble your furniture and tell it what you know. It finds every part, plans the order a person would build it in, and draws a wordless IKEA-style manual, with parts drawn by F13 Espresso and a step-by-step video.</p>
     </div>
     <div class="composer">
       <div class="seg" role="tablist"><button type="button" role="tab" id="tabPhoto" aria-selected="true">📷 From photos</button><button type="button" role="tab" id="tabWords" aria-selected="false">✍️ From words</button></div>
@@ -256,6 +254,6 @@
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js" integrity="sha384-YcOTH4/N9eULF5JC2kvcrQ7ZDfV1VOCErlPHqmUk77bzeZN9vJbYsi2gM8bJHgWc" crossorigin="anonymous"></script>
-<script type="module" src="assemble.js"></script>
+<script type="module" src="assemble/main.js"></script>
 </body>
 </html>

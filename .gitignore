@@ -2,9 +2,7 @@
 cache/
 node_modules/
 .DS_Store
-samples/*.json
-samples/*.png
-samples/city.svg
+.impeccable/
 
 # local evaluation data (copyrighted: IKEA photos and manuals), never commit
 public/_eval/

@@ -1,12 +1,13 @@
 {
-  "name": "f13-shatter",
+  "name": "assemble",
   "private": true,
-  "description": "Assemble / FIG.1 / Touch / Spawn: F13 Espresso drawings turned into manuals, patent figures, tactile diagrams and games",
+  "description": "Assemble: photos or words in, wordless IKEA-style assembly manual out (F13 Espresso + Gemini + Gradium).",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node --env-file=.env server.mjs",
-    "start:doh": "node --env-file=.env --import ./lib/doh.mjs server.mjs"
+    "start:doh": "node --env-file=.env --import ./lib/doh.mjs server.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {}
 }
