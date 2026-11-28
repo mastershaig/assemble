@@ -103,7 +103,8 @@ export function drawScene(groups, { built, arriving, box, progress = 0, labels =
   const at = { x: fit.x, y: fit.y, scale: fit.scale };
   const builtOpacity = arriving.length ? BUILT_OPACITY_WHILE_ADDING : 1;
   let svg = ghostParts.map((i) => placedPart({ group: groups[i], ...at, opacity: GHOST_OPACITY })).join('');
-  svg += built.map((i) => placedPart({ group: groups[i], ...at, opacity: builtOpacity, highlight })).join('');
+  // Groups are ordered back to front, so built parts are drawn in index order for correct overlaps.
+  svg += [...built].sort((a, b) => a - b).map((i) => placedPart({ group: groups[i], ...at, opacity: builtOpacity, highlight })).join('');
   for (const i of arriving) {
     const offset = offsets[i];
     if (Math.hypot(offset.x, offset.y) > size * 0.04) svg += motionArrow(groups[i], offset, fit);

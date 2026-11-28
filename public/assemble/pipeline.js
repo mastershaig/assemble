@@ -2,6 +2,7 @@
 // words (F13 named parts), then Gemini plans the assembly. Each function reports progress through addStep and returns the finished manual, or throws.
 import { api, vectorizeParts, f13Groups, f13PhotoGroups, geometry } from '../engine.js';
 import { cleanPartNames, assembleManual } from './assembly-plan.js';
+import { piecesToGroups } from './iso.js';
 
 const drawingStyle = (variant) => `IKEA-style assembly instruction drawing, isometric 3/4 view, simple clean outlines${variant ? `, alternative design ${variant}` : ''}`;
 const photosLabel = (count) => (count > 1 ? `all ${count} photos` : 'the photo');
@@ -16,22 +17,43 @@ export async function manualFromPhotos(urls, notes, addStep) {
   const [photo, ...extras] = urls;
   const describing = describePhotos(photo, extras, notes, addStep);
   const researching = describing.then((p) => lookUpOnline(p.product || p.object, addStep), () => null);
-  const [plan, f13, research] = await Promise.all([describing, drawPhotoWithF13(photo, addStep), researching]);
+  const piecing = Promise.all([describing, researching]).then(([p, r]) => (isKnownFurniture(p) ? listPieces(photo, p, notes, r, addStep) : null), () => null);
+  const [plan, f13, research, pieces] = await Promise.all([describing, drawPhotoWithF13(photo, addStep), researching, piecing]);
   const from = `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${notes ? ' and your notes' : ''}`;
-  if (f13) {
-    const art = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}`;
-    return planManual({ plan, groups: f13.groups, addStep, origin: { photo, art, context: notes, extras, research, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
+  const art = f13 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}` : null;
+  const common = { photo, context: notes, extras, research };
+  if (pieces) {
+    const sub = `${from} · ${pieces.length} real pieces in 3D${f13 ? ' · cover drawn by F13 Espresso' : ''}`;
+    return planManual({ plan, groups: piecesToGroups(pieces), addStep, origin: { ...common, art, pieces, coverGroups: f13?.groups, sub } });
   }
-  const art = await redrawWithGemini(photo, addStep);
-  const found = await locateParts(art, plan.parts, addStep);
-  const groups = await tracked(addStep('Turning every part into its own vector drawing'), () => vectorizeParts(art, found), (g) => `${g.length} parts`);
-  return planManual({ plan, groups, addStep, origin: { photo, art, context: notes, extras, research, sub: `${from} · parts found by Gemini vision · vectorised in the browser` } });
+  if (f13) return planManual({ plan, groups: f13.groups, addStep, origin: { ...common, art, sub: `${from} · ${f13.groups.length} parts drawn by F13 Espresso as named vectors` } });
+  const lineArt = await redrawWithGemini(photo, addStep);
+  const found = await locateParts(lineArt, plan.parts, addStep);
+  const groups = await tracked(addStep('Turning every part into its own vector drawing'), () => vectorizeParts(lineArt, found), (g) => `${g.length} parts`);
+  return planManual({ plan, groups, addStep, origin: { ...common, art: lineArt, sub: `${from} · parts found by Gemini vision · vectorised in the browser` } });
+}
+
+// Real furniture (a type from the knowledge base) gets its physical pieces in 3D; anything else stays F13's drawing.
+const isKnownFurniture = (plan) => Boolean(plan.category) && plan.category !== 'other';
+const MIN_PIECES = 3;
+
+async function listPieces(photo, plan, notes, research, addStep) {
+  const step = addStep('Gemini lists the real pieces in the box, with sizes, in 3D');
+  try {
+    const { pieces = [] } = await api('/api/manual/pieces', { object: plan.object, category: plan.category, image: photo, context: notes, research: research?.summary || '' });
+    if (pieces.length < MIN_PIECES) { step.fail(); return null; }
+    step.done(`${pieces.length} pieces`);
+    return pieces;
+  } catch {
+    step.fail();
+    return null;
+  }
 }
 
 // Another assembly plan for the same drawing (photo manuals keep their parts on regenerate).
 export function replanManual(manual, addStep) {
-  const { plan, groups, photo, art, sub, context, extras, research } = manual;
-  return planManual({ plan, groups, addStep, origin: { photo, art, sub, context, extras, research, variant: (manual.variant || 0) + 1 } });
+  const { plan, groups, photo, art, sub, context, extras, research, pieces, coverGroups } = manual;
+  return planManual({ plan, groups, addStep, origin: { photo, art, sub, context, extras, research, pieces, coverGroups, variant: (manual.variant || 0) + 1 } });
 }
 
 async function tracked(step, work, describe = () => undefined) {
@@ -94,6 +116,7 @@ async function locateParts(art, parts, addStep) {
 async function planManual({ plan, groups, addStep, origin }) {
   cleanPartNames(plan, groups);
   geometry(groups);
+  if (origin.coverGroups) geometry(origin.coverGroups);
   const given = Object.entries(origin).filter(([, value]) => value !== undefined);
   const fullOrigin = { description: null, variant: 0, context: '', extras: [], research: null, ...Object.fromEntries(given) };
   const assembly = await planAssembly(plan, groups, fullOrigin, addStep);

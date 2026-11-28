@@ -6,14 +6,18 @@ const THUMB = { w: 420, h: 594, quality: 0.82 };
 const roundTenth = (v) => Math.round(v * 10) / 10;
 const roundPoints = (poly) => poly.map(([x, y]) => [roundTenth(x), roundTenth(y)]);
 
+const compactGroup = (g) => ({ name: g.name, kind: g.kind, area: g.area, ax: roundTenth(g.ax), ay: roundTenth(g.ay), solid: g.solid, polys: g.polys.map(roundPoints) });
+
 export function exportManual(manual) {
-  const { photo, art, sub, description, context, research, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
+  const { photo, art, sub, description, context, research, pieces, coverGroups, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
   return {
     v: 1, photo, art, sub, description, context, research,
     plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category },
     title, counts, hardware, tools, people, category, like, notes,
     steps: steps.map((step) => ({ add: step.add, hardware: step.hardware || [], tool: step.tool || 'none', say: step.say || '' })),
-    groups: groups.map((g) => ({ name: g.name, kind: g.kind, area: g.area, ax: roundTenth(g.ax), ay: roundTenth(g.ay), solid: g.solid, polys: g.polys.map(roundPoints) })),
+    groups: groups.map(compactGroup),
+    ...(pieces ? { pieces } : {}),
+    ...(coverGroups ? { coverGroups: coverGroups.map(compactGroup) } : {}),
   };
 }
 
@@ -21,7 +25,7 @@ export async function loadExample(slug) {
   const response = await fetch(`/examples/${slug}.json`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const saved = await response.json();
-  return { ...saved, extras: [], groups: geometry(saved.groups) };
+  return { ...saved, extras: [], groups: geometry(saved.groups), ...(saved.coverGroups ? { coverGroups: geometry(saved.coverGroups) } : {}) };
 }
 
 // Dev helper: save the manual as an instant example (the server must run with ALLOW_EXAMPLE_SAVE=1).

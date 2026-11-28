@@ -54,13 +54,16 @@ function showSources(manual) {
   setVisible('source', Boolean(photo));
   source.querySelectorAll('.extra').forEach((figure) => figure.remove());
   if (!photo) return;
-  byId('srcArt').querySelector('figcaption').textContent = drawnByGemini(manual) ? 'Line art → vector parts' : 'F13 drawing → named parts';
-  for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'The drawing made from the photo']]) {
+  byId('srcArt').querySelector('figcaption').textContent = manual.pieces ? 'F13 drawing of your photo' : drawnByGemini(manual) ? 'Line art → vector parts' : 'F13 drawing → named parts';
+  setVisible('srcArt', Boolean(art));
+  for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'The drawing made from the photo']].filter(([, src]) => src)) {
     byId(id).querySelector('img')?.remove();
     byId(id).prepend(el('img', { src, alt }));
   }
   (extras || []).forEach((url, k) => source.append(el('figure', { className: 'extra' }, el('img', { src: url, alt: `Photo ${k + 2}` }), el('figcaption', { textContent: `Photo ${k + 2} (context)` }))));
 }
+
+const partsBarLabel = (manual, fromF13) => (manual.pieces ? 'Pieces in the box:' : fromF13 ? 'Named parts from F13 Espresso:' : 'Parts found in your photo:');
 
 // The parts (F13's names when F13 drew them); hover one to highlight it on every page.
 function showPartsBar(manual) {
@@ -73,5 +76,5 @@ function showPartsBar(manual) {
     chip.onmouseleave = chip.onblur = () => highlight(false);
     return chip;
   });
-  byId('partsbar').replaceChildren(el('b', { textContent: fromF13 ? 'Named parts from F13 Espresso:' : 'Parts found in your photo:' }), ...chips);
+  byId('partsbar').replaceChildren(el('b', { textContent: partsBarLabel(manual, fromF13) }), ...chips);
 }

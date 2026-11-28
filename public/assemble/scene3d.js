@@ -31,6 +31,7 @@ export async function load3dModel(manual) {
 }
 
 async function fetchBlockModel(manual) {
+  if (manual.pieces?.length) return manual.pieces; // precise manuals already have their pieces in 3D
   const names = [...new Set(manual.groups.map((g) => g.name))];
   const reply = await api('/api/manual/model3d', { object: manual.plan.object, parts: names, category: manual.category, image: manual.photo || undefined });
   if (!Array.isArray(reply.parts) || !reply.parts.length) throw new Error('no 3D parts');
