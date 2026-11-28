@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
 const $ = (id) => document.getElementById(id);
+// Build DOM from parts instead of HTML strings: F13 part names and web facts are never parsed as markup.
+function h(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
+  return e;
+}
 const TOPICS = ['the human heart, labelled', 'a red bicycle', 'a smartphone', 'cross-section of a volcano', 'a labelled plant cell', 'an espresso machine', 'the layers of the Earth', 'a golden retriever puppy'];
 const KEEP_LEVELS = 6;
 
@@ -314,7 +320,7 @@ async function start(topic) {
   status(`F13 is drawing ${topic}…`);
   try {
     const data = await waiting(`F13 is drawing ${topic}`, draw(topic, topic, 0));
-    const lv = { ...buildLevel(data.svg), name: titleCase(topic), data, request: topic };
+    const lv = { ...buildLevel(data.svg), name: titleCase(topic), data, request: topic, fact: data.fact };
     placeLevel(lv, new THREE.Vector3(0, 0, 0), 1);
     levels.push(lv); current = 0;
     const v = viewLevel(lv);
@@ -322,8 +328,10 @@ async function start(topic) {
     look.copy(v.look);
     fly(v, 2200);
     say(lineFor(lv, lv.name, 0));
+    showFact(lv.fact);
     hud();
     prefetch(lv);
+    journey();
   } catch (e) {
     $('start').classList.remove('gone');
     alertMsg(e.message);
@@ -353,11 +361,14 @@ async function dive(part) {
     zoomTotal *= 1 / size * parent.size;
     hud();
     lv.line = data.line;
+    lv.fact = data.fact;
     say(lineFor(lv, part.name, current));
+    showFact(lv.fact);
     whoosh(current);
     await fly(viewLevel(lv), 1900);
     normalize(lv);
     prefetch(lv);
+    journey();
   } catch (e) {
     alertMsg(e.message);
     part.next = null;
@@ -374,6 +385,8 @@ async function goTo(i) {
   await fly(viewLevel(levels[i]), 1400);
   normalize(levels[i]);
   say(lineFor(levels[i], levels[i].name, i));
+  showFact(levels[i].fact);
+  setHash();
   busy = false;
 }
 
@@ -439,17 +452,18 @@ function prefetch(lv) {
 // ---------- HUD ----------
 const titleCase = (s) => s.replace(/,?\s*labell?ed\b/gi, '').replace(/^(a|an|the)\s+/i, '').replace(/^./, (c) => c.toUpperCase());
 function hud() {
-  $('crumbs').innerHTML = '';
+  $('crumbs').replaceChildren();
   levels.forEach((l, i) => {
-    if (i) $('crumbs').insertAdjacentHTML('beforeend', '<span class="sep">›</span>');
+    if (i) $('crumbs').append(h('span', { className: 'sep', textContent: '›' }));
     const b = document.createElement('button');
     b.textContent = l.name; b.className = i === current ? 'on' : '';
     b.onclick = () => goTo(i);
     $('crumbs').append(b);
   });
-  $('zoom').innerHTML = current > 0 ? `<b>×${fmt(zoomTotal)}</b><span>zoom · depth ${current}</span>` : '';
+  $('zoom').replaceChildren(...(current > 0 ? [h('b', { textContent: `×${fmt(zoomTotal)}` }), h('span', { textContent: `zoom · depth ${current}` })] : []));
   $('tour').hidden = levels.length < 2;
   $('real').hidden = !levels[current];
+  $('share').hidden = current < 0;
   if (real && !levels[current]?.photo) { real = false; $('real').classList.remove('on'); }
   if (!real) $('real').textContent = '📷 Reality';
   $('up').hidden = current < 1;
@@ -487,7 +501,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (p) {
     tip.style.display = 'block';
     tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px';
-    tip.innerHTML = `${p.name}<small>click to go inside</small>`;
+    tip.replaceChildren(p.name, h('small', { textContent: 'click to go inside' }));
     renderer.domElement.style.cursor = 'pointer';
   } else {
     tip.style.display = 'none';
@@ -578,3 +592,169 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 camera.position.set(0, 0, 3);
+
+
+// ---------- Facts (Tavily) ----------
+function showFact(f) {
+  const a = $('fact');
+  a.hidden = !f;
+  if (!f) return;
+  a.href = /^https?:\/\//.test(f.url || '') ? f.url : '#';
+  a.replaceChildren(h('b', { textContent: 'Real fact' }), ` · ${f.text} `, h('b', { textContent: `↗ ${f.site || 'source'}` }));
+}
+
+// ---------- Journeys (ClickHouse): first discoveries, leaderboard, shareable links ----------
+let session = '';
+try { session = localStorage.getItem('dive-session') || crypto.randomUUID(); localStorage.setItem('dive-session', session); } catch { session = crypto.randomUUID(); }
+const pathNow = () => levels.slice(0, current + 1).map((l) => l.name);
+function setHash() { history.replaceState(null, '', '#' + encodeURIComponent(pathNow().join('>'))); }
+
+async function journey() {
+  setHash();
+  if (replaying) return;
+  try {
+    const r = await fetch('/api/journey', { method: 'POST', body: JSON.stringify({ session, path: pathNow(), requests: levels.slice(0, current + 1).map((l) => l.request) }) }).then((x) => x.json());
+    if (r.first && current > 0) toast('🏆 First discovery!', `Nobody has ever reached ${pathNow().join(' → ')}`, true);
+    else if (current > 0 && r.explorers > 1) toast(`Explorer #${r.explorers} here`, pathNow().join(' → '));
+  } catch {}
+}
+
+let toastTimer = 0;
+function toast(title, sub = '', big = false) {
+  const t = $('toast');
+  t.replaceChildren(title, sub ? h('small', { textContent: sub }) : null);
+  t.classList.add('on');
+  if (big) chime();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), big ? 4200 : 2600);
+}
+function chime() {
+  if (muted) return;
+  try { ac ||= new AudioContext(); } catch { return; }
+  [660, 880, 1320].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.55);
+  });
+}
+
+$('share').onclick = async () => {
+  setHash();
+  try { await navigator.clipboard.writeText(location.href); toast('Link copied', 'Anyone can replay this exact dive'); } catch { toast('Share this link', location.href); }
+};
+
+async function loadBoard() {
+  try {
+    const b = await fetch('/api/leaderboard').then((r) => r.json());
+    if (!b.rows?.length) return;
+    $('board').hidden = false;
+    $('board').replaceChildren(
+      h('h3', { textContent: `Deepest dives · ${b.dives} dives by ${b.explorers} explorers` }),
+      b.rows.map((r) => h('a', { onclick: () => replay(r.path) }, h('b', { textContent: `${r.depth}↓` }), ' ' + r.path.map(titleCase).join(' → '))),
+    );
+  } catch {}
+}
+
+// Rebuild a shared dive level by level from the F13 requests stored for it.
+let replaying = false;
+async function replay(path) {
+  const r = await fetch('/api/replay?path=' + encodeURIComponent(path.join('>'))).then((x) => x.json()).catch(() => ({}));
+  if (!r.requests?.length) return toast('That dive is not in the log yet');
+  replaying = true;
+  try {
+    reset();
+    await start(r.requests[0]);
+    for (let i = 1; i < r.requests.length; i++) {
+      const part = levels[current].parts.find((p) => p.name.toLowerCase() === path[i].toLowerCase());
+      if (!part) break;
+      part.next = draw(r.requests[i], part.name, i).then((d) => ({ ...d, request: r.requests[i] }));
+      await dive(part);
+    }
+  } finally { replaying = false; journey(); }
+}
+
+function reset() {
+  for (const l of levels.splice(0)) disposeLevel(l);
+  current = -1; zoomTotal = 1; real = false;
+  hud();
+}
+
+// ---------- Voice commands (Gradium speech-to-text) ----------
+let rec = null;
+async function micStart() {
+  if (rec) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+    const ctx = new AudioContext({ sampleRate: 24000 });
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    src.connect(proc); proc.connect(ctx.destination);
+    rec = { stream, ctx, proc, chunks };
+    speaking?.pause();
+    $('mic').classList.add('on'); $('mic').textContent = '🎙 Listening…';
+  } catch { toast('Microphone blocked', 'Allow the mic to talk to Dive'); }
+}
+async function micStop() {
+  if (!rec) return;
+  const { stream, ctx, proc, chunks } = rec;
+  rec = null;
+  $('mic').classList.remove('on'); $('mic').textContent = '🎙 Hold to talk';
+  proc.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close();
+  const n = chunks.reduce((a, c) => a + c.length, 0);
+  if (n < 24000 * 0.3) return;
+  const pcm = new Int16Array(n);
+  let o = 0;
+  for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[o++] = Math.max(-1, Math.min(1, c[i])) * 0x7fff;
+  heard('…');
+  try {
+    const r = await fetch('/api/listen', { method: 'POST', body: pcm.buffer }).then((x) => x.json());
+    if (!r.text) return heard('');
+    heard(`“${r.text}”`);
+    setTimeout(() => heard(''), 1400);
+    command(r.text);
+  } catch { heard(''); }
+}
+function heard(t) { $('heard').textContent = t; $('heard').classList.toggle('on', !!t); }
+
+const words = (t) => t.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length > 2 && !['the', 'and', 'into', 'inside', 'show', 'please', 'what', 'about', 'let', 'lets', 'see', 'can', 'you', 'zoom', 'dive', 'into'].includes(w));
+function command(text) {
+  const t = text.toLowerCase();
+  if (/\b(fly out|zoom out|show me everything|whole journey)\b/.test(t)) return tour();
+  if (/\b(go back|back up|go up|previous)\b/.test(t) && current > 0) return goTo(current - 1);
+  if (/\b(reality|real one|real thing|photo)\b/.test(t) && levels[current]) return $('real').click();
+  const fresh = t.match(/^(?:new dive|start over|start with|show me|draw|let'?s (?:see|explore))\s+(.+)/);
+  if (current < 0 || (fresh && !bestPart(t))) {
+    const topic = (fresh ? fresh[1] : text).replace(/[.?!]+$/, '');
+    $('start').classList.add('gone');
+    reset();
+    return start(topic);
+  }
+  const p = bestPart(t);
+  if (p) return dive(p);
+  toast(`No “${text}” here`, 'Try saying one of the part names');
+}
+function bestPart(t) {
+  const said = new Set(words(t));
+  let best = null, score = 0;
+  for (const p of levels[current]?.parts || []) {
+    const w = words(p.name);
+    const s = w.filter((x) => said.has(x) || [...said].some((y) => y.startsWith(x.slice(0, 5)) || x.startsWith(y.slice(0, 5)))).length / Math.max(1, w.length);
+    if (s > score) { score = s; best = p; }
+  }
+  return score >= 0.5 ? best : null;
+}
+
+$('mic').addEventListener('pointerdown', micStart);
+addEventListener('pointerup', micStop);
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !e.target.closest('input')) { e.preventDefault(); micStart(); } });
+addEventListener('keyup', (e) => { if (e.code === 'Space' && !e.target.closest('input')) micStop(); });
+
+// Shared link? Replay it. Otherwise show the live leaderboard on the start screen.
+if (location.hash.length > 1) {
+  const path = decodeURIComponent(location.hash.slice(1)).split('>');
+  $('start').classList.add('gone');
+  replay(path).catch(() => $('start').classList.remove('gone'));
+} else loadBoard();

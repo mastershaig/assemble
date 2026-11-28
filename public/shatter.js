@@ -61,8 +61,18 @@ async function generate(prompt, level = 1) {
 }
 
 // ---------- Parse the SVG into parts ----------
+// Parse F13's SVG as XML and strip anything executable before it touches the page.
 function sanitize(svgText) {
-  return svgText.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '');
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (root.nodeName.toLowerCase() !== 'svg') throw new Error('Response was not an SVG');
+  for (const bad of root.querySelectorAll('script, foreignObject, iframe')) bad.remove();
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const a of [...el.attributes]) {
+      if (/^on/i.test(a.name) || (/href$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
+    }
+  }
+  return document.importNode(root, true);
 }
 
 function cleanName(raw) {
@@ -94,10 +104,9 @@ function inheritedName(el, root) {
 function parse(svgText) {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:800px;visibility:hidden';
-  host.innerHTML = sanitize(svgText);
+  const root = sanitize(svgText);
+  host.append(root);
   document.body.append(host);
-  const root = host.querySelector('svg');
-  if (!root) throw new Error('Response was not an SVG');
   root.setAttribute('width', 800); root.setAttribute('height', 800);
   let vb = root.viewBox.baseVal;
   if (!vb || !vb.width) {
@@ -127,11 +136,12 @@ function parse(svgText) {
       order, box, area: box.w * box.h,
       name: inheritedName(el, root),
       matrix: `matrix(${parent.a} ${parent.b} ${parent.c} ${parent.d} ${parent.e} ${parent.f})`,
-      markup: el.outerHTML,
+      markup: el.outerHTML, // only used to spot identical twins
+      node: el.cloneNode(true),
       fill: getComputedStyle(el).fill,
     });
   });
-  const defs = [...root.querySelectorAll('defs, style')].map((d) => d.outerHTML).join('');
+  const defs = [...root.querySelectorAll('defs, style')].map((d) => d.cloneNode(true));
   host.remove();
 
   // Huge backdrops and dust stay fixed; the rest become movable parts.
@@ -156,7 +166,7 @@ function build(prompt, level, svgText) {
   const r = stage.getBoundingClientRect();
   const W = r.width, H = r.height;
   stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  stage.innerHTML = defs;
+  stage.replaceChildren(...defs);
 
   const s = Math.min((W * 0.9) / view.w, (H * 0.6) / view.h);
   const ox = (W - view.w * s) / 2 - view.x * s;
@@ -170,10 +180,10 @@ function build(prompt, level, svgText) {
 
   const pieces = [];
   for (const p of parts.sort((a, b) => a.order - b.order)) {
-    el('g', { transform: p.matrix }, ghost).innerHTML = p.markup;
+    el('g', { transform: p.matrix }, ghost).append(p.node.cloneNode(true));
     const g = el('g', { class: 'piece' }, p.fixed ? base : top);
     const inner = el('g', { transform: art }, g);
-    el('g', { transform: p.matrix }, inner).innerHTML = p.markup;
+    el('g', { transform: p.matrix }, inner).append(p.node.cloneNode(true));
     const piece = {
       ...p, g,
       hx: ox + s * (p.box.x + p.box.w / 2), hy: oy + s * (p.box.y + p.box.h / 2),
@@ -201,8 +211,8 @@ function build(prompt, level, svgText) {
 }
 
 function renderParts() {
-  $('parts').innerHTML = state.names.map((n) => `<li class="${state.found.has(n) ? 'got' : ''}">${state.found.has(n) ? n : '???'}</li>`).join('')
-    || '<li>Rebuild the picture!</li>';
+  const items = state.names.map((n) => Object.assign(document.createElement('li'), { className: state.found.has(n) ? 'got' : '', textContent: state.found.has(n) ? n : '???' }));
+  $('parts').replaceChildren(...(items.length ? items : [Object.assign(document.createElement('li'), { textContent: 'Rebuild the picture!' })]));
 }
 
 function place(p, x, y, angle) {
@@ -268,10 +278,10 @@ stage.addEventListener('pointerdown', (e) => {
   g.classList.add('dragging');
   state.top.append(g);
   // Show where this part (or its twin) belongs.
-  state.targetLayer.innerHTML = '';
+  state.targetLayer.replaceChildren();
   for (const q of state.pieces) if (!q.placed && q.sig === p.sig) {
     const t = el('g', { transform: `translate(${q.hx} ${q.hy}) translate(${-q.hx} ${-q.hy})` }, state.targetLayer);
-    el('g', { transform: state.art }, t).innerHTML = p.g.firstChild.innerHTML;
+    el('g', { transform: state.art }, t).append(...[...p.g.firstChild.childNodes].map((n) => n.cloneNode(true)));
     t.setAttribute('transform', `translate(${q.hx - p.hx} ${q.hy - p.hy})`);
   }
 });
@@ -284,7 +294,7 @@ function release() {
   const { p } = drag;
   drag = null;
   p.g.classList.remove('dragging');
-  state.targetLayer.innerHTML = '';
+  state.targetLayer.replaceChildren();
   const pos = p.body.position;
   const snap = Math.max(34, Math.min(p.w, p.h) * 0.35);
   // Nearest free home among identical twins.

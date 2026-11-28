@@ -5,12 +5,39 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { MOCKS, MOCK_CHAIN } from './mocks.mjs';
+import * as gradium from './lib/gradium.mjs';
+import * as tavily from './lib/tavily.mjs';
+import * as clickhouse from './lib/clickhouse.mjs';
 
 const PORT = process.env.PORT || 5173;
 const ROOT = join(import.meta.dirname, 'public');
 const CACHE = join(import.meta.dirname, 'cache'); // every drawing is kept, so a live demo never waits twice
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Security headers (Aikido findings): CSP with hashes of each page's inline scripts, HSTS, no framing, no sniffing.
+function securityHeaders(html) {
+  const hashes = [...(html || '').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+  return {
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      `script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com ${hashes.join(' ')}`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src https://fonts.gstatic.com",
+      "img-src 'self' data: blob:",
+      "media-src 'self' blob:",
+      "connect-src 'self' https://cdn.jsdelivr.net",
+      "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'self'",
+    ].join('; '),
+    'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+  };
+}
+const MAX_BODY = 4 * 1024 * 1024; // ~80 s of 24 kHz speech
 
 // Espresso allows 2 requests/second per email: space out request starts.
 let starts = [];
@@ -93,14 +120,14 @@ Write "request" for a picture model that draws real things, textbook diagrams an
 - It must NOT be the whole picture again. If the part is only a region of the bigger thing (a heart ventricle, a car door panel), go to what that region is made of (e.g. "cardiac muscle tissue under a microscope, labelled").
 - Good shapes: "cross-section of a lithium-ion battery cell, labelled", "a muscle cell, labelled", "the structure of a DNA molecule, labelled", "a carbon atom, labelled", "cross-section of a tree trunk, labelled".
 - Keep going smaller each step: object → component → material → cells or crystals → molecules → atoms → particles.
-Write "line": the clicked part speaking in first person to the viewer, max 22 words, warm and a little funny, saying what it does and teasing what is inside it.
+Write "line": the clicked part speaking in first person to the viewer, max 26 words, warm and a little funny, saying what it does and teasing what is inside it. If a verified fact is given, work its key detail into the line accurately; never invent numbers.
 Reply with JSON only: {"request": "...", "line": "..."}.`;
 
 const directorCache = new Map();
-async function direct(part, parent) {
+async function direct(part, parent, fact) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  const ask = `Journey so far: ${(parent.chain || []).join(' → ') || parent.title}. Current picture: ${parent.title}. Its parts: ${(parent.parts || []).slice(0, 30).join(', ')}.\nClicked part: ${part}.`;
+  const ask = `Journey so far: ${(parent.chain || []).join(' → ') || parent.title}. Current picture: ${parent.title}. Its parts: ${(parent.parts || []).slice(0, 30).join(', ')}.\nClicked part: ${part}.${fact ? `\nVerified fact from the web: ${fact.text}` : ''}`;
   if (directorCache.has(ask)) return directorCache.get(ask);
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -125,22 +152,26 @@ async function direct(part, parent) {
 
 async function diveInto(part, parent, photo) {
   const p = part.toLowerCase();
-  const plan = await direct(part, parent).catch(() => null);
+  const fact = await tavily.fact(`the ${p} (${parent.title})`).catch(() => null);
+  const plan = await direct(part, parent, fact).catch(() => null);
   const tries = [plan?.request, `what a ${p} is made of, labelled diagram`, `the ${p} under a microscope, labelled`].filter(Boolean);
   let last;
   for (const request of tries) {
-    last = { request, line: plan?.line, ...(await callF13(request, photo)) };
+    last = { request, line: plan?.line, fact, ...(await callF13(request, photo)) };
     if (!redrewParent(last.svg, parent)) return last;
   }
   return last;
 }
 
-// ---------- Voice: Gemini TTS, wrapped as WAV, cached on disk ----------
+// ---------- Voice: Gradium TTS (Gemini TTS as fallback), cached on disk ----------
 async function voice(text) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key || !text) return null;
+  if (!text) return null;
   const file = join(CACHE, 'v-' + createHash('sha1').update(text).digest('hex').slice(0, 16) + '.wav');
   try { return await readFile(file); } catch {}
+  const g = await gradium.speak(text).catch(() => null);
+  if (g) { await mkdir(CACHE, { recursive: true }); await writeFile(file, g); return g; }
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
   const model = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
@@ -175,6 +206,30 @@ function mockFor(text, depth) {
 
 http.createServer(async (req, res) => {
   try {
+    const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    for (const [k, v] of Object.entries(securityHeaders())) if (k !== 'Content-Security-Policy') res.setHeader(k, v);
+    const readBody = async () => {
+      const parts = []; let n = 0;
+      for await (const c of req) { n += c.length; if (n > MAX_BODY) throw Object.assign(new Error('Body too large'), { code: 413 }); parts.push(c); }
+      return Buffer.concat(parts);
+    };
+    if (req.method === 'POST' && req.url === '/api/listen') {
+      const text = await gradium.transcribe(await readBody()).catch((e) => ({ error: e.message }));
+      return text?.error ? json(502, text) : json(200, { text });
+    }
+    if (req.method === 'POST' && req.url === '/api/journey') {
+      const j = JSON.parse(await readBody());
+      const strs = (a) => Array.isArray(a) && a.length <= 30 && a.every((x) => typeof x === 'string' && x.length <= 300);
+      if (typeof j.session !== 'string' || j.session.length > 64 || !strs(j.path) || !strs(j.requests)) return json(400, { error: 'bad journey' });
+      return json(200, await clickhouse.record(j).catch((e) => ({ error: e.message })));
+    }
+    if (req.method === 'GET' && req.url === '/api/leaderboard') {
+      return json(200, await clickhouse.leaderboard().catch((e) => ({ error: e.message, rows: [] })));
+    }
+    if (req.method === 'GET' && req.url.startsWith('/api/replay?')) {
+      const path = new URL(req.url, 'http://x').searchParams.get('path').split('>');
+      return json(200, { requests: await clickhouse.replay(path).catch(() => null) });
+    }
     if (req.method === 'POST' && req.url === '/api/voice') {
       let body = '';
       for await (const c of req) body += c;
@@ -189,7 +244,11 @@ http.createServer(async (req, res) => {
       const { prompt = '', subject, depth, photo, part, parent = {} } = JSON.parse(body || '{}');
       let out;
       try {
-        out = req.url === '/api/dive' && process.env.F13_API_KEY ? await diveInto(part, parent, photo) : await callF13(prompt, photo);
+        if (req.url === '/api/dive' && process.env.F13_API_KEY) out = await diveInto(part, parent, photo);
+        else {
+          const [drawing, f] = await Promise.all([callF13(prompt, photo), depth === 0 && !photo ? tavily.fact(subject || prompt).catch(() => null) : null]);
+          out = drawing && { ...drawing, fact: f };
+        }
       } catch (e) {
         res.writeHead(e.status === 422 ? 422 : 502, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ error: e.message, code: e.code }));
@@ -200,10 +259,11 @@ http.createServer(async (req, res) => {
     }
     const path = normalize(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]);
     const file = await readFile(join(ROOT, path));
-    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' });
+    const type = TYPES[extname(path)] || 'application/octet-stream';
+    res.writeHead(200, { 'Content-Type': type, ...(type === 'text/html' && securityHeaders(file.toString())) });
     res.end(file);
   } catch (e) {
-    res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'application/json' });
+    res.writeHead(e.code === 'ENOENT' ? 404 : e.code === 413 ? 413 : 500, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: String(e.message || e) }));
   }
-}).listen(PORT, () => console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'})`));
+}).listen(PORT, () => clickhouse.init().catch((e) => console.log('ClickHouse:', e.message)) && console.log(`Dive on http://localhost:${PORT}  (F13 ${process.env.F13_API_KEY ? 'Espresso ON' : 'OFF → mock SVGs'} · Gemini ${process.env.GEMINI_API_KEY ? 'ON' : 'off'} · Gradium ${process.env.GRADIUM_API_KEY ? 'ON' : 'off'} · Tavily ${process.env.TAVILY_API_KEY ? 'ON' : 'off'})`));
