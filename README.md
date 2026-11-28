@@ -22,6 +22,8 @@ parts ──► Gemini: assembly order, inventory counts, hardware (type, size, 
 
 **Furniture knowledge base.** `lib/furniture-kb.json` describes how 14 furniture types are really assembled (pieces, hardware, tools, step pattern, safety notes); five entries are verified against IKEA's printed manuals (LACK, MARIUS, KALLAX, BILLY, BEKVÄM). The photo is first matched to a type, and the plan follows that type's pattern. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs, including an out-of-sample product.
 
+**Photos plus context.** Add up to six photos (other angles, the parts laid out, the box label) and notes, typed or dictated ("80 cm wide, 12 cam locks, the legs screw in by hand"). The first photo is drawn; all photos and notes inform the plan, and notes override guesses.
+
 **Edit by chat or voice.** Type or hold 🎙 and say a change ("merge steps 2 and 3", "use 8 screws", "call it SNÖFLINGA", "make the legs metal"): Gemini turns it into edits on the manual, or a new F13 drawing when the object itself changes. ↻ Regenerate makes a different version.
 
 **F13's parts on screen.** The parts bar lists F13's `data-part` names; hovering one highlights that part in blue on every page. Pages open in a zoom viewer (scroll or pinch, drag, double-click). In the video, the parts arriving in each step carry their F13 names.

@@ -18,16 +18,45 @@ const CHIPS = [
 const ABSURD = [['A time machine', 'A time machine for one person: a seat, a control panel with levers, a big clock dial, a frame and two glowing coils'], ["My cat's throne", "A royal throne for a cat: a cushioned seat, a tall back with a crown, two armrests and four carved legs"], ['A dragon-proof bookshelf', 'A dragon-proof bookshelf: a stone base, two iron side panels, three fireproof shelves and a heavy chained door'], ['A rocket for hamsters', 'A rocket for hamsters: a nose cone, a body tube with a round window, three fins, a hamster wheel inside and an exhaust nozzle'], ['Monday morning', 'Monday morning as a piece of furniture: a coffee machine, a mug holder, an alarm clock on a stand and a tiny desk'], ['A portal to Narnia', 'A wardrobe that is a portal to Narnia: two side panels, a top, two doors, a back panel with a snowy forest and a lamp post']];
 const PAGE = { w: 210, h: 297 };
 
-for (const [label, url] of SAMPLES) $('samples').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: async () => fromFile(await fetch(url).then((r) => r.blob())) }));
-for (const [label, text] of ABSURD) $('absurd').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: () => { $('desc').value = text; fromText(text); } }));
-for (const [label, text] of CHIPS) $('chips').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: () => { $('desc').value = text; fromText(text); } }));
+// ---------- Composer: photos tray (1-6), notes, or a description ----------
+let shots = []; // [{ url (data URL, resized), blob }]; shots[0] is drawn
+function setTab(t) {
+  $('tabPhoto').setAttribute('aria-selected', t === 'photo'); $('tabWords').setAttribute('aria-selected', t === 'words');
+  $('panePhoto').classList.toggle('hidden', t !== 'photo'); $('ask').classList.toggle('hidden', t !== 'words');
+}
+$('tabPhoto').onclick = () => setTab('photo');
+$('tabWords').onclick = () => setTab('words');
+function drawTray() {
+  const drop = $('drop');
+  $('tray').replaceChildren(...shots.map((s0, k) => el('div', { className: 'shot' + (k === 0 ? ' main' : '') },
+    el('img', { src: s0.url, alt: k === 0 ? 'Main photo' : `Photo ${k + 1}`, title: k === 0 ? 'Main photo (drawn)' : 'Make this the main photo', onclick: () => { shots.unshift(...shots.splice(k, 1)); drawTray(); } }),
+    k === 0 ? el('span', { className: 'badge', textContent: 'Main' }) : null,
+    el('button', { className: 'x', type: 'button', title: 'Remove', ariaLabel: 'Remove photo', textContent: '×', onclick: () => { shots.splice(k, 1); drawTray(); } }))), ...(shots.length < 6 ? [drop] : []));
+  $('tray').classList.toggle('empty', !shots.length);
+  drop.querySelector('b').textContent = shots.length ? '+ Add photo' : '📷 Drop photos here';
+  $('go').disabled = !shots.length;
+}
+async function addShots(files) {
+  $('dropNote').textContent = '';
+  for (const f of [...files]) {
+    if (shots.length >= 6) { $('dropNote').textContent = 'Up to 6 photos.'; break; }
+    if (f.type && !f.type.startsWith('image/') && f.type !== 'application/octet-stream') { $('dropNote').textContent = 'Only images: photos, sketches or renders.'; continue; }
+    shots.push({ url: await shrink(f, shots.length ? 768 : 1024), blob: f });
+  }
+  drawTray();
+}
+for (const [label, url] of SAMPLES) $('samples').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: async () => { setTab('photo'); shots = []; await addShots([await fetch(url).then((r) => r.blob())]); go(); } }));
+for (const [label, text] of ABSURD) $('absurd').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: () => { setTab('words'); $('desc').value = text; fromText(text); } }));
+for (const [label, text] of CHIPS) $('chips').append(el('button', { className: 'chip', type: 'button', textContent: label, onclick: () => { setTab('words'); $('desc').value = text; fromText(text); } }));
 $('ask').onsubmit = (e) => { e.preventDefault(); const v = $('desc').value.trim(); if (v) fromText(v); };
-$('file').onchange = () => { const f = $('file').files[0]; if (f) fromFile(f); };
+$('file').onchange = () => { addShots($('file').files); $('file').value = ''; };
 const drop = $('drop');
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) fromFile(f); };
-addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f && !$('home').classList.contains('hidden')) fromFile(f); });
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); addShots(e.dataTransfer.files); };
+addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (f.length && !$('home').classList.contains('hidden')) { setTab('photo'); addShots(f); } });
+const go = () => shots.length && fromPhotos(shots.map((x) => x.url), $('notes').value.trim());
+$('go').onclick = go;
 $('new').onclick = () => { $('result').classList.add('hidden'); $('home').classList.remove('hidden'); };
 $('print').onclick = () => print();
 
@@ -54,17 +83,16 @@ async function fromText(description, variant = 0) {
   build({ plan, groups, step, description, variant, sub: `${groups.length} parts drawn by F13 Espresso as named vectors` });
 }
 
-async function fromFile(blob) {
-  if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') { $('dropNote').textContent = 'Please choose an image: a photo, sketch or render.'; return; }
+async function fromPhotos(urls, context = '') {
   $('home').classList.add('hidden'); $('result').classList.add('hidden');
   const step = stepper();
-  const photo = await shrink(blob);
-  const s1 = step('Gemini looks at the photo: object and parts');
+  const photo = urls[0], extras = urls.slice(1);
+  const s1 = step(`Gemini looks at ${urls.length > 1 ? `all ${urls.length} photos` : 'the photo'}${context ? ' and your notes' : ''}: object and parts`);
   const s2 = step('Gemini redraws it as a manual-style line drawing');
   let plan, art;
   try {
     [plan, art] = await Promise.all([
-      api('/api/patent/photo', { image: photo, mode: 'manual' }).then((p) => { s1.done(`${p.parts.length} parts`); return p; }),
+      api('/api/patent/photo', { image: photo, extras, context, mode: 'manual' }).then((p) => { s1.done(`${p.parts.length} parts`); return p; }),
       api('/api/patent/lineart', { image: photo, style: 'manual' }).then((a) => { s2.done(); return a.image; }),
     ]);
   } catch (e) { s1.fail(); s2.fail(); return fail(e); }
@@ -74,17 +102,17 @@ async function fromFile(blob) {
   const s4 = step('Turning every part into its own vector drawing');
   let groups;
   try { groups = await vectorizeParts(art, found); s4.done(`${groups.length} parts`); } catch (e) { s4.fail(); return fail(e); }
-  build({ plan, groups, step, photo, art, sub: 'From your photo · parts found by Gemini vision · vectorised in the browser' });
+  build({ plan, groups, step, photo, art, context, extras, sub: `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${context ? ' and your notes' : ''} · parts found by Gemini vision · vectorised in the browser` });
 }
 
-async function build({ plan, groups, step, photo, art, sub, description = null, variant = 0 }) {
+async function build({ plan, groups, step, photo, art, sub, description = null, variant = 0, context = '', extras = [] }) {
   // Names copied from the knowledge base can carry a count ("side panel x2"): keep the name clean.
   for (const g of groups) g.name = g.name.replace(/\s*[x×]\s*\d+\s*$/i, '').trim() || g.name;
   plan.parts = (plan.parts || []).map((p) => String(p).replace(/\s*[x×]\s*\d+\s*$/i, '').trim());
   geometry(groups);
   const s = step('Gemini plans the assembly order, inventory and hardware');
   let a;
-  try { a = await api('/api/patent/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant }); s.done(`${a.steps?.length || 0} steps${a.category ? ` · matched “${a.category}”` : ''}`); }
+  try { a = await api('/api/patent/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant, context }); s.done(`${a.steps?.length || 0} steps${a.category ? ` · matched “${a.category}”` : ''}`); }
   catch { a = {}; s.fail(); }
   // Map the plan onto our parts; anything left out goes into the last step, so every part is assembled.
   const idx = (name) => { const n = String(name).toLowerCase(); let i = groups.findIndex((g) => g.name.toLowerCase() === n); if (i < 0) i = groups.findIndex((g) => g.name.toLowerCase().includes(n) || n.includes(g.name.toLowerCase())); return i; };
@@ -97,7 +125,7 @@ async function build({ plan, groups, step, photo, art, sub, description = null, 
   // Identical pieces are drawn separately (four legs) but listed once in the inventory with their count.
   const counts = groups.map((g, i) => count(i)), firstOf = new Map();
   groups.forEach((g, i) => { const k = g.name.toLowerCase(); if (firstOf.has(k)) { counts[firstOf.get(k)] = Math.max(counts[firstOf.get(k)], counts[i] > 1 ? counts[i] : 0) || counts[firstOf.get(k)]; counts[i] = 0; } else firstOf.set(k, i); });
-  M = { photo, art, sub, description, variant, plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
+  M = { photo, art, sub, description, variant, context, extras, plan, groups, steps, title: (a.title || plan.object).toUpperCase(), counts, hardware: (a.hardware || []).slice(0, 6), tools: (a.tools || []).filter((t) => t && t !== 'none').slice(0, 3), people: a.people || 1, category: a.category, like: a.like, notes: (a.notes || []).map(String).slice(0, 4) };
   let tx = 0, ty = 0, tw = 0; for (const g of groups) { tx += g.cx * g.area; ty += g.cy * g.area; tw += g.area; }
   M.center = { x: tx / tw, y: ty / tw };
   pages();
@@ -106,6 +134,9 @@ async function build({ plan, groups, step, photo, art, sub, description = null, 
   $('rsub').textContent = `${plan.object} · ${groups.length} parts · ${steps.length} steps${M.category ? ` · knowledge base: ${M.category}, like ${M.like}` : ''} · ${sub}`;
   $('source').classList.toggle('hidden', !photo);
   if (photo) for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', art, 'Manual-style line art made from the photo']]) { $(id).querySelector('img')?.remove(); $(id).prepend(el('img', { src, alt })); }
+  $('source').querySelectorAll('.extra').forEach((f) => f.remove());
+  if (photo) extras.forEach((u, k) => $('source').append(el('figure', { className: 'extra' }, el('img', { src: u, alt: `Photo ${k + 2}` }), el('figcaption', { textContent: `Photo ${k + 2} (context)` }))));
+  assistantReady();
   partsBar(!photo);
   window.scrollTo(0, 0);
 }
@@ -514,27 +545,41 @@ $('regen').onclick = async () => {
   // Photo: keep the drawing, plan a different assembly.
   const keep = M; $('home').classList.add('hidden'); $('result').classList.add('hidden');
   const step = stepper();
-  build({ plan: keep.plan, groups: keep.groups, step, photo: keep.photo, art: keep.art, sub: keep.sub, variant: v });
+  build({ plan: keep.plan, groups: keep.groups, step, photo: keep.photo, art: keep.art, sub: keep.sub, context: keep.context, extras: keep.extras, variant: v });
 };
 // Voice: hold the mic, speak, release (Gradium speech-to-text), then it is sent as a change.
 let rec = null;
-$('emic').onpointerdown = async () => {
+// Hold-to-talk (Gradium speech-to-text): into the chat on the result page, into the notes box on the start page.
+async function micStart(btn, target) {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
     const ctx = new AudioContext({ sampleRate: 24000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
     proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
     src.connect(proc); proc.connect(ctx.destination);
-    rec = { stream, ctx, proc, chunks }; $('emic').classList.add('on');
-  } catch { say2('ai', 'Allow the microphone to change the manual by voice.'); }
-};
+    rec = { stream, ctx, proc, chunks, btn, target }; btn.classList.add('on');
+  } catch { if (target === 'chat') say2('ai', 'Allow the microphone to talk to the assistant.'); else $('dropNote').textContent = 'Allow the microphone to dictate notes.'; }
+}
+$('emic').onpointerdown = () => micStart($('emic'), 'chat');
+$('notesMic').onpointerdown = () => micStart($('notesMic'), 'notes');
 addEventListener('pointerup', async () => {
   if (!rec) return;
-  const { stream, ctx, proc, chunks } = rec; rec = null; $('emic').classList.remove('on');
+  const { stream, ctx, proc, chunks, btn, target } = rec; rec = null; btn.classList.remove('on');
   proc.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close();
   const n = chunks.reduce((a, c) => a + c.length, 0); if (n < 24000 * 0.4) return;
   const pcm = new Int16Array(n); let o = 0; for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[o++] = Math.max(-1, Math.min(1, c[i])) * 0x7fff;
-  try { const r = await fetch('/api/listen', { method: 'POST', body: pcm.buffer }).then((x) => x.json()); if (r.text) chatEdit(r.text); else say2('ai', "Didn't catch that."); } catch { say2('ai', "Didn't catch that."); }
+  try {
+    const r = await fetch('/api/listen', { method: 'POST', body: pcm.buffer }).then((x) => x.json());
+    if (!r.text) { if (target === 'chat') say2('ai', "Didn't catch that."); return; }
+    if (target === 'chat') chatEdit(r.text); else { const t = $('notes'); t.value = (t.value ? t.value.trim() + ' ' : '') + r.text; t.focus(); }
+  } catch { if (target === 'chat') say2('ai', "Didn't catch that."); }
 });
+// The assistant greets with what it made and offers one-tap changes.
+const SUGGEST = ['Merge steps 1 and 2', 'Split the busiest step', 'Add wall anchoring', 'Make it a two-person job', 'Use the allen key, no screwdriver', 'Give it a new Swedish name'];
+function assistantReady() {
+  $('elog').replaceChildren();
+  say2('ai', `Your manual is ready: ${M.steps.length} step${M.steps.length > 1 ? 's' : ''}, ${new Set(M.groups.map((g) => g.name)).size} kinds of parts${M.category ? `, built like a ${M.category}` : ''}. Tell me what to change, or tap a suggestion.`);
+  $('suggest').replaceChildren(...SUGGEST.map((t) => el('button', { type: 'button', textContent: t, onclick: () => chatEdit(t) })));
+}
 
 window.__man = () => M;
 window.__g3 = () => G3;

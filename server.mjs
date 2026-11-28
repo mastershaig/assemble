@@ -292,11 +292,14 @@ http.createServer(async (req, res) => {
       if (what === 'plan') { if (!str(j.description, 1500)) return json(400, { error: 'Describe the invention' }); return json(200, await patent.plan(j.description.trim()).catch((e) => ({ error: e.message }))); }
       if (what === 'photo' || what === 'lineart') {
         if (!str(j.image, 3_500_000) || !/^data:image\/(png|jpeg|webp);base64,/.test(j.image)) return json(400, { error: 'Send a PNG, JPEG or WebP image' });
-        return json(200, await (what === 'photo' ? patent.photoPlan(j.image, j.mode === 'manual' ? 'manual' : 'patent') : patent.lineArt(j.image, j.style === 'manual' ? 'manual' : 'patent')).catch((e) => ({ error: e.message })));
+        const isImg = (u) => typeof u === 'string' && u.length < 3_500_000 && /^data:image\/(png|jpeg|webp);base64,/.test(u);
+        const extras = Array.isArray(j.extras) ? j.extras.filter(isImg).slice(0, 5) : [];
+        const context = typeof j.context === 'string' ? j.context.slice(0, 1500) : '';
+        return json(200, await (what === 'photo' ? patent.photoPlan(j.image, j.mode === 'manual' ? 'manual' : 'patent', extras, context) : patent.lineArt(j.image, j.style === 'manual' ? 'manual' : 'patent')).catch((e) => ({ error: e.message })));
       }
       if (what === 'assembly') {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad assembly' });
-        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null, Number.isInteger(j.variant) ? Math.min(99, Math.max(0, j.variant)) : 0).catch((e) => ({ error: e.message })));
+        return json(200, await patent.assembly(j.object, j.parts.map(String).slice(0, 20), typeof j.category === 'string' ? j.category.slice(0, 80) : null, Number.isInteger(j.variant) ? Math.min(99, Math.max(0, j.variant)) : 0, typeof j.context === 'string' ? j.context.slice(0, 1500) : '').catch((e) => ({ error: e.message })));
       }
       if (what === 'model3d') {
         if (!str(j.object, 200) || !Array.isArray(j.parts) || !j.parts.length) return json(400, { error: 'bad model request' });
