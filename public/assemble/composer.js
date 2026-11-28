@@ -44,10 +44,18 @@ function addExampleChips() {
   byId('chips').append(...WORD_EXAMPLES.map(([label, text]) => chip(label, () => describeInWords(text))));
 }
 
-async function trySample(url) {
+// Sample photos are our own static files: only same-origin paths under /samples/ are ever fetched.
+function sampleUrl(path) {
+  const url = new URL(path, location.origin);
+  if (url.origin !== location.origin || !/^\/samples\/[\w-]+\.(png|jpe?g|webp)$/.test(url.pathname)) throw new Error('Not a sample photo');
+  return url;
+}
+
+async function trySample(path) {
   setTab('photo');
   photos = [];
-  await addPhotos([await fetch(url).then((r) => r.blob())]);
+  const response = await fetch(sampleUrl(path), { credentials: 'same-origin', redirect: 'error' });
+  await addPhotos([await response.blob()]);
   submitPhotos();
 }
 
