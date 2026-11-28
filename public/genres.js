@@ -144,7 +144,7 @@ export function gallery(G) {
   const incoming = [];
   // The player's weapon (the hero), held in first person.
   scene.add(camera);
-  const gun = G.tpl.hero ? (() => { const g = new THREE.Group(); const m = G.hero.inst.object.clone(true); m.visible = true; m.position.y = -G.tpl.hero.height / 2; g.add(m); g.position.set(2.1, -1.5, -4.2); g.rotation.y = -0.35; g.scale.setScalar(0.75); camera.add(g); return g; })() : null;
+  const gun = G.tpl.hero ? (() => { const g = new THREE.Group(); const m = G.hero.inst.object.clone(true); m.visible = true; m.position.y = -G.tpl.hero.height / 2; g.add(m); g.position.set(2.0, -1.35, -4.2); g.rotation.y = -0.45; g.scale.setScalar(Math.min(0.75, 2.6 / Math.max(0.1, G.tpl.hero.width))); camera.add(g); return g; })() : null;
   S.lives = Math.max(S.lives, 5); G.hudUpdate();
   const pop = () => {
     const free = slots.filter((s) => !s.busy);
@@ -231,7 +231,8 @@ export function stacker(G) {
   const base = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 4), new THREE.MeshStandardMaterial({ color: new THREE.Color(G.W.ground).offsetHSL(0, 0, -0.08), roughness: 0.7 }));
   base.position.y = 0.4; base.receiveShadow = true; base.castShadow = true;
   scene.add(base);
-  const placeProp = (p) => { p.x = THREE.MathUtils.randFloat(-20, 20); p.z = THREE.MathUtils.randFloat(-24, -10); p.inst.object.position.set(p.x, 0, p.z); p.fixed = true; };
+  // The tower is the whole show: no scenery in the way.
+  const placeProp = (p) => { p.alive = false; scene.remove(p.inst.object); };
   G.ents.filter((e) => e.alive && e.role === 'prop').forEach(placeProp);
   const pieceH = () => G.tpl.hero.height * 0.82;
   let topY = 0.8, topX = 0, lean = 0, cur = null, falling = [], perfect = 0;
