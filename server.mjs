@@ -208,6 +208,7 @@ function mockFor(text, depth) {
 }
 
 http.createServer(async (req, res) => {
+  if (process.env.LOG_REQ && req.url.startsWith('/api')) console.log(new Date().toISOString().slice(11, 23), req.method, req.url);
   try {
     const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     for (const [k, v] of Object.entries(securityHeaders())) if (k !== 'Content-Security-Policy') res.setHeader(k, v);

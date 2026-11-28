@@ -187,7 +187,7 @@ async function assemble(st) {
     await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 8000))]);
   } finally { clearInterval(tick); }
   $('bStatus').textContent = `Drawn, extruded to 3D and rigged in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
-  if (spec.genre === 'custom') await playtest(st);
+  if (spec.genre === 'custom' && !/[?&]safe=1/.test(location.search)) await playtest(st);
   chatMsg('ai', `Your game is live! Photoreal skins pop in as F13 finishes them. Ask me to change anything.`);
   suggestions();
   setTimeout(startGame, 700);
@@ -482,6 +482,11 @@ function newGame() {
   const bits = [];
   const bitGeo = new THREE.IcosahedronGeometry(0.09, 0);
   const burst = (x, y, color, n = 16, sp = 7, z = 0.4) => {
+    // Generated code sometimes swaps arguments (e.g. burst(x, y, z, 0x00ffff, …)); a colour-sized "count" would
+    // spawn tens of thousands of meshes, so detect that order and always cap the particle count.
+    if (typeof color === 'number' && (typeof n === 'string' || n > 255)) [z, color, n, sp] = [color, n, sp, 7];
+    n = Math.max(0, Math.min(40, Math.round(+n || 0)));
+    if (bits.length > 400) return;
     for (let i = 0; i < n; i++) {
       const b = new THREE.Mesh(bitGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true }));
       b.position.set(x, y, z);
