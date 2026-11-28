@@ -202,7 +202,10 @@ function show({ mode, plan, groups, photo, lineArt, sub }) {
   $('rtitle').textContent = plan.title;
   $('rsub').textContent = `${sub} · FIG. 1 view · FIG. 2 exploded`;
   $('source').classList.toggle('hidden', mode !== 'photo');
-  if (mode === 'photo') { $('srcPhoto').src = photo; $('srcArt').src = lineArt; }
+  if (mode === 'photo') {
+    // Images are created only when there is something to show (no empty <img> in the page).
+    for (const [id, src, alt] of [['srcPhoto', photo, 'Your photo'], ['srcArt', lineArt, 'Patent line art made from the photo']]) { $(id).querySelector('img')?.remove(); $(id).prepend(el('img', { src, alt })); }
+  }
   $('pq').value = plan.query;
   window.scrollTo(0, 0);
   priorArt(plan.query);
