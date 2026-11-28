@@ -1,35 +1,52 @@
-// Benchmark step 3: run Assemble's planner (the same code the app uses: photo → parts + furniture type → assembly
-// plan with hardware, tools, notes and steps) on every product photo. KB_PATH selects the knowledge-base version.
-// Run: KB_PATH=lib/furniture-kb.json node --env-file=.env --import ./lib/doh.mjs scripts/bench/run.mjs <label> [split]
+// Benchmark step 3: run Assemble's planner (the same code the app uses: photo → pieces + furniture type → assembly
+// plan → joinery and step rules) on every product photo.
+// Modes: "photo" (default) sees only the product photo, exactly like a user upload. "notes" also gives the planner
+// the seller's fittings list ("In the box: 8 × dowel, …"), built from the manual's inventory: information a seller
+// has, so it is scored and reported separately.
+// Run: node --env-file=.env --import ./lib/doh.mjs scripts/bench/run.mjs <label> [split] [photo|notes]
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { planFromPhotos } from '../../lib/vision.mjs';
 import { planAssembly } from '../../lib/manual.mjs';
+import { stripCount } from '../../lib/hardware.mjs';
 import { splitOf } from './split.mjs';
 
 const DIR = join(import.meta.dirname, '..', '..', 'public', '_eval', 'bench');
-const label = process.argv[2] || 'baseline';
-const split = process.argv[3] || 'all';
+const PARALLEL = 4;
 
-const products = JSON.parse(await readFile(join(DIR, 'products.json'), 'utf8')).filter((p) => split === 'all' || splitOf(p.slug) === split);
-const file = join(DIR, `pred-${label}.json`);
-const out = {};
-try { Object.assign(out, JSON.parse(await readFile(file, 'utf8'))); } catch {}
-const todo = products.filter((p) => !out[p.slug]);
-let k = 0;
-const worker = async () => {
-  while (todo.length) {
-    const p = todo.shift();
-    try {
-      const img = `data:image/jpeg;base64,${(await readFile(join(DIR, `${p.slug}.jpg`))).toString('base64')}`;
-      const plan = await planFromPhotos(img, 'manual');
-      const parts = (plan.parts || []).map((x) => String(x).replace(/\s*[x×]\s*\d+\s*$/i, '').trim()).filter(Boolean);
-      const a = await planAssembly(plan.object, parts.length ? parts : [plan.object], plan.category);
-      out[p.slug] = { object: plan.object, category: a.category || plan.category || null, parts, hardware: a.hardware || [], tools: a.tools || [], notes: a.notes || [], people: a.people || 1, steps: (a.steps || []).length, inventory: a.inventory || [] };
-      console.log(++k, p.slug, '→', out[p.slug].category, '·', out[p.slug].steps, 'steps ·', out[p.slug].hardware.map((h) => `${h.count}x ${h.type}`).join(', '));
-    } catch (e) { console.log('fail', p.slug, e.message); }
-    await writeFile(file, JSON.stringify(out, null, 1));
-  }
-};
-await Promise.all([worker(), worker(), worker(), worker()]);
-console.log(label, split, 'predictions', Object.keys(out).length);
+// What a seller would type from their own parts list.
+export function sellerNotes(truth) {
+  const items = (truth.hardware || []).filter((item) => +item.count > 0).map((item) => `${item.count} × ${item.type}`);
+  return items.length ? `In the box: ${items.join(', ')}.` : '';
+}
+
+async function predict(product, truth, mode) {
+  const photo = `data:image/jpeg;base64,${(await readFile(join(DIR, `${product.slug}.jpg`))).toString('base64')}`;
+  const plan = await planFromPhotos(photo);
+  const parts = (plan.parts || []).map(stripCount).filter(Boolean);
+  const notes = mode === 'notes' ? sellerNotes(truth) : '';
+  const a = await planAssembly(plan.object, parts.length ? parts : [plan.object], plan.category, 0, notes);
+  return { object: plan.object, category: a.category || plan.category || null, parts, hardware: a.hardware || [], tools: a.tools || [], notes: a.notes || [], people: a.people || 1, steps: (a.steps || []).length, stepTarget: a.stepTarget || null, inventory: a.inventory || [] };
+}
+
+async function main(label, split, mode) {
+  const products = JSON.parse(await readFile(join(DIR, 'products.json'), 'utf8')).filter((p) => split === 'all' || splitOf(p.slug) === split);
+  const truth = JSON.parse(await readFile(join(DIR, 'truth.json'), 'utf8'));
+  const file = join(DIR, `pred-${label}.json`);
+  const out = await readFile(file, 'utf8').then(JSON.parse, () => ({}));
+  const todo = products.filter((p) => !out[p.slug] && (mode !== 'notes' || truth[p.slug]));
+  let done = 0;
+  const worker = async () => {
+    for (let p = todo.shift(); p; p = todo.shift()) {
+      try {
+        out[p.slug] = await predict(p, truth[p.slug] || {}, mode);
+        console.log(++done, p.slug, '→', out[p.slug].category, '·', out[p.slug].steps, 'steps');
+      } catch (e) { console.log('fail', p.slug, e.message); }
+      await writeFile(file, JSON.stringify(out, null, 1));
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  console.log(label, split, mode, 'predictions', Object.keys(out).length);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main(process.argv[2] || 'baseline', process.argv[3] || 'all', process.argv[4] || 'photo');

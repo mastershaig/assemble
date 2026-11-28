@@ -23,14 +23,19 @@ export function partMatcher(groups) {
 
 const indices = (list) => list.map((_, i) => i);
 
-// Every part is assembled exactly once: parts the plan forgot go into the last step; without a plan, biggest first.
+// A step brings parts, works with fittings (fit dowels, turn cam locks, anchor to the wall) or is a step the planner's
+// rules added on purpose (kind: drawer sub-assembly, adjusting doors). Empty leftovers are dropped.
+export const isUsefulStep = (step) => step.add.length > 0 || Boolean(step.kind) || (step.hardware || []).some((item) => +item.count > 0);
+
+// Every part is assembled exactly once: parts the plan forgot go into the last step that brings parts; without a
+// plan, biggest first.
 export function assignPartsToSteps(plannedSteps, groups, indexOf) {
   const used = new Set();
   const claim = (i) => i >= 0 && !used.has(i) && used.add(i);
-  const steps = (plannedSteps || []).map((step) => ({ ...step, add: (step.add || []).map(indexOf).filter(claim) })).filter((step) => step.add.length);
-  if (!steps.length) return largestFirst(groups).map((i) => ({ add: [i], hardware: [], tool: 'none' }));
+  const steps = (plannedSteps || []).map((step) => ({ ...step, add: (step.add || []).map(indexOf).filter(claim) })).filter(isUsefulStep);
+  if (!steps.some((step) => step.add.length)) return largestFirst(groups).map((i) => ({ add: [i], hardware: [], tool: 'none' }));
   const forgotten = indices(groups).filter((i) => !used.has(i));
-  steps[steps.length - 1].add.push(...forgotten);
+  steps.findLast((step) => step.add.length).add.push(...forgotten);
   return steps;
 }
 

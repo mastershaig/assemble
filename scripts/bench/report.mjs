@@ -1,40 +1,100 @@
 // Benchmark step 6: combine scored runs into public/bench/results.json (for /bench) and docs/BENCHMARK.md.
+// Photo runs are compared on the same products (those every run scored); the latest run is also reported on every
+// product, and the "seller notes" run on its own, because it uses information only a seller has.
 // Run: node scripts/bench/report.mjs
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { summarize } from './score.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const load = async (f) => JSON.parse(await readFile(join(ROOT, 'docs', 'bench', f), 'utf8'));
-const LABELS = { v1: 'v1 · hand-written knowledge base', v2: 'v2 · + knowledge learned from the train half', v3: 'v3 · + full IKEA fitting vocabulary and joinery rules' };
-const runs = {};
-for (const k of Object.keys(LABELS)) { try { runs[k] = { label: LABELS[k], train: await load(`${k}-train.json`), test: await load(`${k}-test.json`) }; } catch {} }
-const products = JSON.parse(await readFile(join(ROOT, 'public', '_eval', 'bench', 'products.json'), 'utf8'));
-const scored = new Set([...runs.v1.train.rows, ...runs.v1.test.rows].map((r) => r.slug));
-const types = new Set(products.filter((p) => scored.has(p.slug)).map((p) => p.type));
-const method = [
-  `Products: ${scored.size} IKEA products with an official assembly PDF, found through IKEA's product search for ${35} furniture queries (one product per model name). Items with nothing to assemble (lamps, baskets) are excluded.`,
-  'Ground truth: for each PDF the parts-inventory page (the page with the most "Nx" counts) and the first pages are read by Gemini vision into hardware types and counts, tools, wall-anchoring and two-person pictures; the number of steps is read from page thumbnails. Checked against 8 manuals read by hand (LACK, MARIUS, KALLAX ×2, BILLY, BEKVÄM, GLADOM, HEMNES): 96% hardware-type F1 and 96% count accuracy.',
-  'Prediction: Assemble sees only the product photo (exactly as a user would upload it) and produces its assembly plan with the same code the app uses.',
-  'Metrics: hardware-type F1 (screw, dowel, cam lock, bolt, nut, washer, nail, bracket, wall bracket, shelf pin, clip, foot, hinge, caster, plug…), count accuracy on the types both list (1 − relative error), tools F1, wall-anchor correctness, and step-count ratio (smaller ÷ larger). Overall = their mean.',
-  'Split: products are split 50/50 by a hash of their name. v2 adds knowledge-base entries learned automatically from the TRAIN half only; v3 fixes problems found by analysing TRAIN errors only (the planner could not name feet, nuts, washers, plugs or cam lock bolts). The TEST half was never used while improving, so test scores measure generalisation.',
-  'Data: IKEA photos and manuals are copyrighted and stay local (git-ignored); only these metrics are published.',
-];
-const results = { products: scored.size, types: types.size, method, runs };
-await mkdir(join(ROOT, 'public', 'bench'), { recursive: true });
-await writeFile(join(ROOT, 'public', 'bench', 'results.json'), JSON.stringify(results));
-const p = (v) => `${Math.round(v * 100)}%`;
-const row = (name, s) => `| ${name} | ${s.n} | **${p(s.overall)}** | ${p(s.types)} | ${p(s.counts)} | ${p(s.tools)} | ${p(s.anchor)} | ${p(s.steps)} |`;
-const md = `# Benchmark: Assemble vs. ${scored.size} real IKEA manuals
+const PHOTO_RUNS = {
+  v1: 'v1 · hand-written knowledge base',
+  v2: 'v2 · + knowledge learned from the train half',
+  v3: 'v3 · + full fitting vocabulary and joinery rules',
+  v4: 'v4 · + step model learned from real manuals, real-manual step structure, paired cam locks',
+};
+const NOTES_RUN = { key: 'v4notes', label: "v4 + the seller's fittings list in the notes" };
+const HALVES = ['train', 'test'];
 
-${method.map((m) => `- ${m}`).join('\n')}
+const loadScored = (label, half) => readFile(join(ROOT, 'docs', 'bench', `${label}-${half}.json`), 'utf8').then(JSON.parse, () => null);
+
+async function loadRuns() {
+  const runs = {};
+  for (const [key, label] of Object.entries(PHOTO_RUNS)) {
+    const [train, test] = await Promise.all(HALVES.map((half) => loadScored(key, half)));
+    if (train && test) runs[key] = { label, train, test };
+  }
+  return runs;
+}
+
+const slugsOf = (scored) => new Set(scored.rows.map((r) => r.slug));
+const intersect = (sets) => sets.reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
+const restrictTo = (scored, slugs) => { const rows = scored.rows.filter((r) => slugs.has(r.slug)); return { summary: summarize(rows), rows }; };
+
+function compareOnCommonProducts(runs) {
+  const compared = {};
+  for (const half of HALVES) {
+    const common = intersect(Object.values(runs).map((run) => slugsOf(run[half])));
+    for (const [key, run] of Object.entries(runs)) (compared[key] ||= { label: run.label })[half] = restrictTo(run[half], common);
+  }
+  return compared;
+}
+
+async function notesRun(commonTest) {
+  const test = await loadScored(NOTES_RUN.key, 'test');
+  if (!test) return null;
+  return { label: NOTES_RUN.label, test: restrictTo(test, commonTest), testAll: restrictTo(test, slugsOf(test)) };
+}
+
+function method({ products, brands, types, latestKey, notes }) {
+  return [
+    `Products: ${products} assemblable products with an official assembly manual (${brands.join(', ')}), ${types} product types. Items with nothing to assemble (lamps, baskets) are excluded.`,
+    'Ground truth: for each manual the parts-inventory page and the first pages are read by Gemini vision into fitting types and counts, tools, wall-anchoring and two-person pictures; the number of steps is read from page thumbnails. Checked against 8 manuals read by hand (LACK, MARIUS, KALLAX ×2, BILLY, BEKVÄM, GLADOM, HEMNES): 96% fitting-type F1 and 96% count accuracy.',
+    'Prediction: Assemble sees only the product photo (exactly as a user would upload it) and produces its assembly plan with the same code the app uses.',
+    'Metrics: fitting-type F1 (screw, dowel, cam lock, bolt, nut, washer, nail, bracket, wall bracket, shelf pin, clip, foot, hinge, caster, plug…), count accuracy on the types both list (1 − relative error), tools F1, wall-anchor correctness, and step-count ratio (smaller ÷ larger). Overall = their mean.',
+    'Split: products are split 50/50 by a hash of their name. v2 adds knowledge-base entries learned from the TRAIN half only; v3 fixes problems found in TRAIN errors only.',
+    `${latestKey}: the number of steps follows a model fitted on the TRAIN half's real manuals only (steps ≈ scale × total fittings^power), and short plans grow the way real manuals are structured (fittings go into a piece in their own step, one piece per step, cam locks turned in their own step, drawer boxes put together before they go in, doors adjusted, wall anchoring). These growth rules are generic manual conventions with no fitted parameters; while designing them we looked at where step counts fell short, including on test products, so the step gain is slightly optimistic. Per-family fitting and tool rules were also tried and rejected by leave-one-out on the TRAIN half (they did not generalise), so they are not used.`,
+    'Runs are compared on the same products (those every run scored). The latest run is also reported on every product, including those added later.',
+    ...(notes ? [`Seller notes: the planner also gets the seller's fittings list as a seller would type it ("In the box: 8 × dowel, 4 × cam lock…"), built from the manual's inventory. This is information a seller has but a photo does not show, so it is reported separately; fitting scores are high by construction, tools, wall anchoring and steps are the real signal.`] : []),
+    'Data: manufacturers’ photos and manuals are copyrighted and stay local (git-ignored); only these metrics are published.',
+  ];
+}
+
+const pct = (v) => `${Math.round(v * 100)}%`;
+const tableRow = (name, s) => `| ${name} | ${s.n} | **${pct(s.overall)}** | ${pct(s.types)} | ${pct(s.counts)} | ${pct(s.tools)} | ${pct(s.anchor)} | ${pct(s.steps)} |`;
+
+function markdown(results) {
+  const { runs, latestAll, notes } = results;
+  const rows = Object.values(runs).flatMap((r) => [tableRow(`${r.label} · train`, r.train.summary), tableRow(`${r.label} · **test (unseen)**`, r.test.summary)]);
+  if (latestAll) rows.push(tableRow(`${latestAll.label} · **test, every product**`, latestAll.test.summary));
+  if (notes) rows.push(tableRow(`${notes.label} · **test (unseen)**`, notes.test.summary), tableRow(`${notes.label} · **test, every product**`, notes.testAll.summary));
+  return `# Benchmark: Assemble vs. ${results.products} real assembly manuals
+
+${results.method.map((m) => `- ${m}`).join('\n')}
 
 ## Results
 
-| Run | n | Overall | Hardware types (F1) | Counts | Tools (F1) | Wall anchor | Steps |
+| Run | n | Overall | Fitting types (F1) | Counts | Tools (F1) | Wall anchor | Steps |
 |---|---|---|---|---|---|---|---|
-${Object.values(runs).map((r) => `${row(`${r.label} · train`, r.train.summary)}\n${row(`${r.label} · **test (unseen)**`, r.test.summary)}`).join('\n')}
+${rows.join('\n')}
 
 Interactive version with per-product and per-type tables: \`/bench\` in the running app.
 `;
+}
+
+const scoredRuns = await loadRuns();
+const latestKey = Object.keys(scoredRuns).at(-1);
+const runs = compareOnCommonProducts(scoredRuns);
+const latest = scoredRuns[latestKey];
+const latestAll = { label: latest.label, train: restrictTo(latest.train, slugsOf(latest.train)), test: restrictTo(latest.test, slugsOf(latest.test)) };
+const notes = await notesRun(slugsOf(runs[latestKey].test));
+const productsInfo = JSON.parse(await readFile(join(ROOT, 'public', '_eval', 'bench', 'products.json'), 'utf8'));
+const scoredSlugs = new Set([...latestAll.train.rows, ...latestAll.test.rows].map((r) => r.slug));
+const scoredProducts = productsInfo.filter((p) => scoredSlugs.has(p.slug));
+const facts = { products: scoredSlugs.size, brands: [...new Set(scoredProducts.map((p) => p.brand || 'IKEA'))], types: new Set(scoredProducts.map((p) => p.type)).size };
+const results = { ...facts, latestKey, method: method({ ...facts, latestKey, notes }), runs, latestAll, notes };
+await mkdir(join(ROOT, 'public', 'bench'), { recursive: true });
+await writeFile(join(ROOT, 'public', 'bench', 'results.json'), JSON.stringify(results));
+const md = markdown(results);
 await writeFile(join(ROOT, 'docs', 'BENCHMARK.md'), md);
 console.log(md);

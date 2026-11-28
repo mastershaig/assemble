@@ -1,5 +1,7 @@
 // Chat and voice edits: Gemini answers a request with a list of typed edits, applied here to the manual.
 // Pure functions (no DOM), so they run in Node tests.
+import { isUsefulStep } from './assembly-plan.js';
+
 const MAX_TITLE = 30, MAX_COUNT = 99, MAX_PEOPLE = 4;
 
 const stepAt = (manual, number) => manual.steps[(+number || 0) - 1];
@@ -26,7 +28,7 @@ const EDITS = {
   },
   split(manual, { step }) {
     const target = stepAt(manual, step);
-    if (!target) return;
+    if (!target || namesIn(manual, target).length < 2) return;
     const oneStepPerName = namesIn(manual, target).map((name, k) => ({ ...target, add: target.add.filter((i) => manual.groups[i].name === name), say: k === 0 ? target.say : `Add the ${name}.` }));
     manual.steps.splice(step - 1, 1, ...oneStepPerName);
   },
@@ -44,7 +46,7 @@ const EDITS = {
 
 export function applyEdits(manual, edits) {
   for (const edit of edits) if (Object.hasOwn(EDITS, edit.type)) EDITS[edit.type](manual, edit);
-  manual.steps = manual.steps.filter((step) => step.add.length);
+  manual.steps = manual.steps.filter(isUsefulStep);
 }
 
 // What Gemini sees of the manual when asked for a change.

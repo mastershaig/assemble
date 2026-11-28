@@ -1,0 +1,9 @@
+{
+ "about": "Learned by scripts/bench/learn-rules.mjs from the train half of the benchmark (real manuals only).",
+ "trainManuals": 71,
+ "stepModel": {
+  "scale": 1.03,
+  "power": 0.69,
+  "fittedOn": 68
+ }
+}
