@@ -995,7 +995,7 @@ const FEATURED = [
   ['md-_DgZEN3', '🥞 Pancake Stack', 'Stack'],
 ];
 function featured() {
-  $('featured').replaceChildren(h('h3', { textContent: 'Featured · one per hit-game template' }),
+  $('featured').replaceChildren(h('h2', { textContent: 'Featured · one per hit-game template' }),
     ...FEATURED.map(([id, title, like]) => h('a', { title: `like ${like}`, onclick: () => { location.hash = 'g=' + id; open(id); } }, title, h('small', { textContent: ` like ${like}` }))));
 }
 featured();
@@ -1005,7 +1005,7 @@ async function loadPopular() {
     const s = await api('/api/scores?game=');
     if (!s.popular?.length) return;
     $('popular').classList.remove('hidden');
-    $('popular').replaceChildren(h('h3', { textContent: `Spawned at Big Berlin Hack · ${s.plays} plays` }),
+    $('popular').replaceChildren(h('h2', { textContent: `Spawned at Big Berlin Hack · ${s.plays} plays` }),
       ...s.popular.map((g) => h('a', { onclick: () => { location.hash = 'g=' + g.game; open(g.game); } }, g.title + ' ', h('b', { textContent: `★${g.best}` }))));
   } catch {}
 }

@@ -30,7 +30,7 @@
   .chip { font-size:14px; padding:7px 13px; border-radius:999px; background:var(--panel); color:var(--muted); border:1px solid var(--line); cursor:pointer; }
   .chip:hover { color:var(--ink); border-color:var(--accent); }
   .popular { width:min(700px,100%); font-size:14px; color:var(--muted); }
-  .popular h3 { margin:6px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+  .popular h2 { margin:6px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; }
   .popular a { display:inline-block; margin:3px 6px 3px 0; padding:6px 12px; border-radius:10px; background:var(--panel); border:1px solid var(--line); color:var(--ink); cursor:pointer; }
   .popular a b { color:var(--accent); }
   .popular a small { color:#9690bd; }
@@ -86,7 +86,7 @@
   .ptools .grp button { border:0; }
   .ptools .right { position:absolute; right:0; display:flex; gap:6px; }
   .mech { position:absolute; right:14px; bottom:62px; width:280px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:12px; z-index:5; box-shadow:0 12px 40px rgba(0,0,0,.45); }
-  .mech h4 { margin:0; font-size:14px; }
+  .mech h2 { margin:0; font-size:14px; }
   .mech label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
   .mech label b { color:var(--ink); }
   .mech input[type=range] { width:100%; accent-color:#3b5bdb; }
@@ -257,7 +257,7 @@
     <div class="right"><button type="button" id="mechBtn">⚙ Mechanics</button></div>
   </div>
   <div class="mech hidden" id="mech">
-    <h4>Mechanics</h4>
+    <h2>Mechanics</h2>
     <label>Speed <b id="mSpeedV"></b><input type="range" id="mSpeed" min="1" max="3" step="0.25"></label>
     <label>Goal (points) <b id="mGoalV"></b><input type="range" id="mGoal" min="5" max="40" step="1"></label>
     <label>Lives <b id="mLivesV"></b><input type="range" id="mLives" min="1" max="5" step="1"></label>
