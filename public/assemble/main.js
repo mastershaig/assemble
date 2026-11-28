@@ -9,6 +9,7 @@ import { initComposer, describeInWords } from './composer.js';
 import { initAssistant, greet, postMessage } from './assistant.js';
 import { initPageViewer } from './page-viewer.js';
 import { initPlayer, openPlayer } from './player.js';
+import { initGame, openGame } from './game.js';
 import { reset3dModel } from './scene3d.js';
 import { exportManual, loadExample, saveExample, showGallery, exampleInHash, showExampleInHash, clearHash } from './examples.js';
 
@@ -74,9 +75,11 @@ function init() {
   initAssistant({ onManualChanged: afterEdit, onRedraw: describeInWords });
   initPageViewer();
   initPlayer();
+  initGame();
   byId('new').onclick = () => showScreen('home');
   byId('print').onclick = () => print();
   byId('play').onclick = () => { if (currentManual()) openPlayer(currentManual()); };
+  byId('build').onclick = () => { if (currentManual()) openGame(currentManual()); };
   byId('regen').onclick = regenerate;
   byId('f13redraw').onclick = redrawWithF13;
   showGallery(openExample);

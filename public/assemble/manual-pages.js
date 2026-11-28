@@ -16,12 +16,15 @@ const allParts = (manual) => manual.groups.map((_, i) => i);
 const wholePiece = (manual, box) => drawScene(manual.groups, { built: allParts(manual), arriving: [], box, highlight: manual.highlight });
 
 // Name, the finished piece, people and tools needed, safety notes.
+const COVER_NOTES_PER_ROW = 2;
+
 function coverPage(manual) {
-  let svg = svgText(16, 34, manual.title, 22) + wholePiece(manual, { x: 18, y: 50, w: 174, h: 170 });
+  let svg = svgText(16, 34, manual.title, 22) + wholePiece(manual, { x: 18, y: 50, w: 174, h: 160 });
   svg += personIcon(18, 250);
   if (manual.people > 1) svg += personIcon(32, 250);
-  manual.tools.forEach((tool, k) => { svg += hardwareGlyph(tool, 60 + k * 26, 250, 1.1); });
-  manual.notes.forEach((note, k) => { svg += safetyNote(note, 196 - (k + 1) * 30, 246); });
+  manual.tools.forEach((tool, k) => { svg += hardwareGlyph(tool, 56 + k * 22, 250, 1.1); });
+  // Safety notes stack right-aligned, two per row, so they never run into the tools.
+  manual.notes.forEach((note, k) => { svg += safetyNote(note, 196 - ((k % COVER_NOTES_PER_ROW) + 1) * 30, 246 - Math.floor(k / COVER_NOTES_PER_ROW) * 30); });
   return svg + '<line x1="16" y1="280" x2="194" y2="280" stroke="#000" stroke-width="0.4"/>' + svgText(16, 288, 'Drawn with F13 Espresso · Assemble', 4, 400);
 }
 
@@ -70,19 +73,26 @@ function hardwareCells(manual, partCells) {
 }
 
 // What is built so far (grey), the next parts arriving (black) with arrows, hardware and tool for this step.
+const STEP_HARDWARE = { perRow: 3, maxRows: 2, w: 36, h: 30, right: 194 };
+
 function stepPages(manual) {
   const built = [];
   return manual.steps.map((step, n) => {
+    const fittings = (step.hardware || []).filter((item) => item && item.count).slice(0, STEP_HARDWARE.perRow * STEP_HARDWARE.maxRows);
+    const rows = Math.ceil(fittings.length / STEP_HARDWARE.perRow);
     let svg = svgText(14, 34, n + 1, 26);
-    (step.hardware || []).filter((item) => item && item.count).forEach((item, k) => { svg += stepHardware(item, 120 + k * 36); });
-    if (step.tool && step.tool !== 'none') svg += hardwareGlyph(step.tool, 92, 16, 1.1);
-    svg += drawScene(manual.groups, { built: [...built], arriving: step.add, box: { x: 16, y: 54, w: 178, h: 220 }, highlight: manual.highlight });
+    fittings.forEach((item, k) => { svg += stepHardware(item, ...stepHardwareSlot(k)); });
+    if (step.tool && step.tool !== 'none') svg += hardwareGlyph(step.tool, 52, 16, 1.1);
+    const top = 54 + Math.max(0, rows - 1) * STEP_HARDWARE.h;
+    svg += drawScene(manual.groups, { built: [...built], arriving: step.add, box: { x: 16, y: top, w: 178, h: 274 - top }, highlight: manual.highlight });
     built.push(...step.add);
     return svg;
   });
 }
 
-const stepHardware = (item, x) => `<rect x="${x}" y="14" width="32" height="26" rx="3" fill="none" stroke="#000" stroke-width="0.5"/>` + hardwareGlyph(item.type, x + 2, 17, 1) + svgText(x + 21, 32, `${item.count}x`, 5.5, 800, 'middle');
+// Fitting boxes fill the header from the right, three per row, at most two rows.
+const stepHardwareSlot = (k) => [STEP_HARDWARE.right - ((k % STEP_HARDWARE.perRow) + 1) * STEP_HARDWARE.w, 14 + Math.floor(k / STEP_HARDWARE.perRow) * STEP_HARDWARE.h];
+const stepHardware = (item, x, y) => `<rect x="${x}" y="${y}" width="32" height="26" rx="3" fill="none" stroke="#000" stroke-width="0.5"/>` + hardwareGlyph(item.type, x + 2, y + 3, 1) + svgText(x + 21, y + 18, `${item.count}x`, 5.5, 800, 'middle');
 
 const CHECK_MARK = '<circle cx="105" cy="262" r="12" fill="none" stroke="#000" stroke-width="1.6"/><path d="M99 262l4.5 4.5L112 257" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
 const finishedPage = (manual) => wholePiece(manual, { x: 18, y: 40, w: 174, h: 200 }) + CHECK_MARK;

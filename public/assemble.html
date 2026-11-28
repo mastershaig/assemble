@@ -156,11 +156,36 @@
   .player .btn[aria-pressed="true"] { background:#0058a3; color:#fff; border-color:#0058a3; }
   .player .note { color:#444 !important; font-variant-numeric:tabular-nums; }
 
+  /* Build it yourself (game) */
+  .game { position:fixed; inset:0; z-index:15; background:#000c; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .game .gbox { position:relative; background:#fff; color:#111; border-radius:12px; width:min(1100px,100%); height:min(760px,100%); display:flex; flex-direction:column; overflow:hidden; }
+  .gtop { display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid #e5e5e5; flex-wrap:wrap; font-size:14px; }
+  .gtop b { font-size:16px; letter-spacing:.04em; }
+  .gtop .gstat { color:#555; font-variant-numeric:tabular-nums; }
+  .gtop .btn { background:#fff; color:#111; border-color:#ccc; }
+  .gtop .btn[aria-pressed="true"] { border-color:#111; }
+  .gstage { flex:1; min-height:0; touch-action:none; user-select:none; }
+  .gstage svg { display:block; width:100%; height:100%; }
+  .gpart { cursor:grab; }
+  .gpart.dragging { cursor:grabbing; filter:drop-shadow(0 2px 3px #0005); }
+  .gpart.placed { cursor:default; }
+  .gpart:not(.dragging) { transition:transform .22s ease-out; }
+  .ghint { animation:gpulse .4s ease-in-out 4 alternate; }
+  .ghint path { fill:#ffcc00 !important; stroke:#c9a200 !important; }
+  @keyframes gpulse { from { opacity:.35 } to { opacity:.95 } }
+  .gsay { padding:8px 14px; border-top:1px solid #e5e5e5; font-size:14px; color:#333; min-height:38px; }
+  .gend { position:absolute; inset:0; background:#fffffff2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:24px; }
+  .gend h3 { margin:0; font-size:clamp(26px,4vw,40px); letter-spacing:-0.02em; }
+  .gend p { margin:0 0 8px; color:#444; max-width:520px; }
+  .gend .acts2 { display:flex; gap:8px; }
+  .gend .pri { background:#111; color:#fff; border-color:#111; }
+  .gend .btn { background:#fff; color:#111; border-color:#ccc; }
+  @media (prefers-reduced-motion: reduce) { .gpart:not(.dragging) { transition:none; } .ghint { animation:none; } }
   @media (max-width: 980px) { .result { grid-template-columns:1fr; } .assistant { position:static; max-height:none; order:2; } .proof { grid-template-columns:1fr 1fr; } }
   @media (max-width: 560px) { main { padding:20px 16px 60px; } .proof { grid-template-columns:1fr; } nav.links { display:none; } .examples > .row { grid-template-columns:1fr; gap:4px; } .row > b { padding-top:0; } }
   @media print {
     @page { size:A4 portrait; margin:0; }
-    body { background:#fff; } header.top, #home, #steps, .rhead, .source, .player, .assistant, .partsbar, .note { display:none !important; }
+    body { background:#fff; } header.top, #home, #steps, .rhead, .source, .player, .game, .assistant, .partsbar, .note { display:none !important; }
     main { padding:0; max-width:none; } .result { display:block; } .pages { display:block; }
     .page { border:0; box-shadow:none; border-radius:0; page-break-after:always; transform:none; }
     .page svg { width:210mm; height:297mm; }
@@ -219,7 +244,7 @@
       <div>
         <div class="rhead">
           <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div><div class="sub sources hidden" id="rsources"></div></div>
-          <div class="acts"><button class="pri" id="play">Watch the video</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
+          <div class="acts"><button class="pri" id="play">Watch the video</button><button class="btn" id="build" type="button" title="Drag the parts into place against the clock">Build it yourself</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
         </div>
         <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Line art → vector parts</figcaption></figure></div>
         <div class="partsbar" id="partsbar"></div>
@@ -246,6 +271,14 @@
       <button class="btn" id="labels" title="Show the named parts" aria-pressed="true">Labels</button><button class="btn" id="voice" title="Voice narration" aria-pressed="false">🔇</button>
       <button class="btn" id="close">Close</button>
     </div>
+  </div>
+</div>
+<div class="game hidden" id="game" role="dialog" aria-label="Build it yourself">
+  <div class="gbox">
+    <div class="gtop"><b id="gTitle"></b><span class="gstat" id="gProgress"></span><span class="gstat" id="gTime">0:00</span><span class="gstat" id="gScore"></span><span style="margin-left:auto"></span><button class="btn" id="gHint" type="button" title="Show where the next part goes (−25 points)">Hint</button><button class="btn" id="gVoice" type="button" aria-pressed="true" title="Björn's voice (Gradium)">Voice on</button><button class="btn" id="gClose" type="button">Close</button></div>
+    <div class="gstage" id="gStage" aria-label="Drag every part onto the faint outline"></div>
+    <div class="gsay" id="gSay" aria-live="polite"></div>
+    <div class="gend hidden" id="gEnd"><h3 id="gRank"></h3><p id="gStats"></p><div class="acts2"><button class="pri" id="gAgain" type="button">Play again</button><button class="btn" id="gBack" type="button">Back to manual</button></div></div>
   </div>
 </div>
 <div class="zoom hidden" id="zoom" role="dialog" aria-label="Page zoom">
