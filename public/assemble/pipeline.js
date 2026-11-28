@@ -3,6 +3,7 @@
 import { api, vectorizeParts, f13Groups, f13PhotoGroups, geometry } from '../engine.js';
 import { cleanPartNames, assembleManual } from './assembly-plan.js';
 import { piecesToGroups } from './iso.js';
+import { geometricManual } from './precise.js';
 
 const drawingStyle = (variant) => `IKEA-style assembly instruction drawing, isometric 3/4 view, simple clean outlines${variant ? `, alternative design ${variant}` : ''}`;
 const photosLabel = (count) => (count > 1 ? `all ${count} photos` : 'the photo');
@@ -120,7 +121,19 @@ async function planManual({ plan, groups, addStep, origin }) {
   const given = Object.entries(origin).filter(([, value]) => value !== undefined);
   const fullOrigin = { description: null, variant: 0, context: '', extras: [], research: null, ...Object.fromEntries(given) };
   const assembly = await planAssembly(plan, groups, fullOrigin, addStep);
-  return assembleManual({ plan, groups, assembly, origin: fullOrigin });
+  const planned = assembleManual({ plan, groups, assembly, origin: fullOrigin });
+  const manual = fullOrigin.pieces ? geometricManual(planned) : planned;
+  return { ...manual, title: productModelName(plan.product) || manual.title };
+}
+
+const BRANDS = /^(ikea|jysk|sauder|wayfair)$/i;
+// A recognised product keeps its real name ("IKEA KALLAX shelf" → KALLAX); otherwise the manual gets an invented one.
+export function productModelName(product) {
+  const words = String(product || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
+  const afterBrand = words.findIndex((w) => BRANDS.test(w)) + 1;
+  const shouted = words.find((w) => w.length >= 3 && w === w.toUpperCase() && /\p{L}/u.test(w) && !BRANDS.test(w));
+  const candidate = shouted || (afterBrand > 0 ? words[afterBrand] : null);
+  return candidate && /^\p{L}{3,}$/u.test(candidate) ? candidate.toUpperCase() : null;
 }
 
 // Optional too: without a plan the parts go in one by one, biggest first.

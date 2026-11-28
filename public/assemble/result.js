@@ -32,7 +32,8 @@ function showResearchSources(research) {
 
 function subtitle(manual) {
   const knowledge = manual.category ? ` · knowledge base: ${manual.category}, like ${manual.like}` : '';
-  return `${manual.plan.object} · ${kindsOfParts(manual)} kinds of parts · ${manual.steps.length} steps${knowledge} · ${manual.sub}`;
+  const checked = manual.check ? ` · physics check: ${manual.check.attached}/${manual.check.of} steps attach to what is built` : '';
+  return `${manual.plan.object} · ${kindsOfParts(manual)} kinds of parts · ${manual.steps.length} steps${knowledge} · ${manual.sub}${checked}`;
 }
 
 export function renderPages(manual) {

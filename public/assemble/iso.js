@@ -36,11 +36,38 @@ export function visibleFaces(piece) {
 
 const polygonArea = (poly) => Math.abs(poly.reduce((sum, [x, y], k) => { const [nx, ny] = poly[(k + 1) % poly.length]; return sum + x * ny - nx * y; }, 0)) / 2;
 
+// World-space extent of a piece (rotation treated as its bounding box).
+function extent(piece) {
+  const half = boxSize(piece).map((v) => Math.abs(v) / 2);
+  const ry = (piece.rot?.[1] || 0) * DEG, c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
+  const spread = [half[0] * c + half[2] * s, half[1], half[0] * s + half[2] * c];
+  return { min: piece.pos.map((v, k) => v - spread[k]), max: piece.pos.map((v, k) => v + spread[k]) };
+}
+
+const TOUCH = 0.05; // cm: boards that touch still count as separated
+// The viewer looks from +x, +y, +z: a piece lying entirely on the far side of another along any axis is drawn first.
+// For boards that do not overlap (real furniture) this ordering is exact, unlike sorting by centre point.
+const isBehind = (a, b) => [0, 1, 2].some((k) => a.max[k] <= b.min[k] + TOUCH);
+
+export function backToFront(pieces) {
+  const boxes = pieces.map(extent);
+  const centreDepth = (i) => dot(pieces[i].pos, TOWARD_VIEWER);
+  const mustPrecede = pieces.map((_, i) => pieces.map((__, j) => j).filter((j) => j !== i && isBehind(boxes[j], boxes[i]) && !isBehind(boxes[i], boxes[j])));
+  const order = [], done = new Set();
+  while (order.length < pieces.length) {
+    const ready = pieces.map((_, i) => i).filter((i) => !done.has(i) && mustPrecede[i].every((j) => done.has(j)));
+    // A cycle (overlapping pieces) falls back to the farthest remaining centre.
+    const candidates = ready.length ? ready : pieces.map((_, i) => i).filter((i) => !done.has(i));
+    const next = candidates.reduce((best, i) => (centreDepth(i) < centreDepth(best) ? i : best));
+    order.push(next); done.add(next);
+  }
+  return order.map((i) => pieces[i]);
+}
+
 // Groups for the manual engine, farthest piece first so nearer pieces cover it.
 export function piecesToGroups(pieces) {
   if (!Array.isArray(pieces) || pieces.length < MIN_PIECES) return null;
-  const byDepth = [...pieces].sort((a, b) => dot(a.pos, TOWARD_VIEWER) - dot(b.pos, TOWARD_VIEWER));
-  return byDepth.map((piece) => {
+  return backToFront(pieces).map((piece) => {
     const polys = visibleFaces(piece);
     const [ax, ay] = project(piece.pos);
     return { name: piece.part, polys, solid: polys.map(() => false), kind: 'f13', area: polys.reduce((sum, poly) => sum + polygonArea(poly), 0), ax, ay, piece };

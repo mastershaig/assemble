@@ -94,12 +94,18 @@ function partLabels(groups, arriving, offsets, fit, box) {
 
 // progress: 0 = arriving parts fully pulled out, 1 = in place. On paper the first parts are simply placed;
 // the video (animateFirst) brings them in too.
-export function drawScene(groups, { built, arriving, box, progress = 0, labels = false, highlight = null, ghosts = true, animateFirst = false }) {
+// Where everything goes in the box: arrival offsets and the fit (scale and translation from drawing to page).
+export function sceneLayout(groups, { built, arriving, box, progress = 0, ghosts = true, animateFirst = false }) {
   const placed = [...built, ...arriving];
   const ghostParts = ghosts ? allParts(groups).filter((i) => !placed.includes(i)) : [];
   const size = drawingSize(groups);
   const offsets = arrivalOffsets(groups, built, arriving, size, !built.length && !animateFirst ? 1 : progress);
   const fit = fitToBox(groups, [...placed, ...(ghosts ? ghostParts : allParts(groups))], offsets, box);
+  return { ghostParts, size, offsets, fit };
+}
+
+export function drawScene(groups, { built, arriving, box, progress = 0, labels = false, highlight = null, ghosts = true, animateFirst = false }) {
+  const { ghostParts, size, offsets, fit } = sceneLayout(groups, { built, arriving, box, progress, ghosts, animateFirst });
   const at = { x: fit.x, y: fit.y, scale: fit.scale };
   const builtOpacity = arriving.length ? BUILT_OPACITY_WHILE_ADDING : 1;
   let svg = ghostParts.map((i) => placedPart({ group: groups[i], ...at, opacity: GHOST_OPACITY })).join('');

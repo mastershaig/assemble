@@ -1,5 +1,6 @@
 // Saved example manuals (vector parts, steps, inventory as JSON) open instantly, even offline and without API keys.
 import { api, el, load, geometry } from '../engine.js';
+import { piecesToGroups } from './iso.js';
 import { byId, show } from './dom.js';
 
 const THUMB = { w: 420, h: 594, quality: 0.82 };
@@ -9,14 +10,14 @@ const roundPoints = (poly) => poly.map(([x, y]) => [roundTenth(x), roundTenth(y)
 const compactGroup = (g) => ({ name: g.name, kind: g.kind, area: g.area, ax: roundTenth(g.ax), ay: roundTenth(g.ay), solid: g.solid, polys: g.polys.map(roundPoints) });
 
 export function exportManual(manual) {
-  const { photo, art, sub, description, context, research, pieces, coverGroups, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
+  const { photo, art, sub, description, context, research, pieces, coverGroups, check, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
   return {
     v: 1, photo, art, sub, description, context, research,
     plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category },
     title, counts, hardware, tools, people, category, like, notes,
-    steps: steps.map((step) => ({ add: step.add, hardware: step.hardware || [], tool: step.tool || 'none', say: step.say || '' })),
+    steps: steps.map((step) => ({ add: step.add, hardware: step.hardware || [], tool: step.tool || 'none', say: step.say || '', ...(step.kind ? { kind: step.kind } : {}), ...(step.callouts ? { callouts: step.callouts } : {}) })),
     groups: groups.map(compactGroup),
-    ...(pieces ? { pieces } : {}),
+    ...(pieces ? { pieces, check } : {}),
     ...(coverGroups ? { coverGroups: coverGroups.map(compactGroup) } : {}),
   };
 }
@@ -25,7 +26,9 @@ export async function loadExample(slug) {
   const response = await fetch(`/examples/${slug}.json`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const saved = await response.json();
-  return { ...saved, extras: [], groups: geometry(saved.groups), ...(saved.coverGroups ? { coverGroups: geometry(saved.coverGroups) } : {}) };
+  // Manuals drawn from pieces are redrawn from them (same order as when saved), so they keep their link to the 3D pieces.
+  const groups = saved.pieces ? piecesToGroups(saved.pieces) : saved.groups;
+  return { ...saved, extras: [], groups: geometry(groups), ...(saved.coverGroups ? { coverGroups: geometry(saved.coverGroups) } : {}) };
 }
 
 // Dev helper: save the manual as an instant example (the server must run with ALLOW_EXAMPLE_SAVE=1).

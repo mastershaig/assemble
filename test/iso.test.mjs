@@ -23,3 +23,12 @@ test('pieces are drawn farthest first, so the front board covers the back panel'
 test('fewer than three pieces is not a manual', () => {
   assert.equal(piecesToGroups([board('a', [1, 1, 1], [0, 0, 0])]), null);
 });
+
+test('a small divider beside a long shelf is ordered by geometry, not by centre point', () => {
+  const shelf = board('shelf', [140, 1.5, 39], [0, 38, 0]);
+  const divider = board('divider', [1.5, 33, 39], [35, 20, 0]); // below the shelf, centre nearer to the viewer
+  const side = board('side', [3.8, 140, 39], [72, 70, 0]);
+  const order = piecesToGroups([side, shelf, divider]).map((g) => g.name);
+  assert.ok(order.indexOf('divider') < order.indexOf('shelf'), order.join());
+  assert.ok(order.indexOf('divider') < order.indexOf('side'), order.join());
+});
