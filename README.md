@@ -15,7 +15,7 @@ A PNG generator could not do any of this:
 
 | Template | Plays like | Controls |
 |---|---|---|
-| `lanes` | Subway Surfers / Temple Run: run into the screen, 3 lanes | ← → or swipe, Space jump, click throw |
+| `lanes` | Subway Surfers, Coastline Rush, Truck Rush: run or drive into the screen on a built track (highway, ocean boardwalk, city street, neon, snow) | ← → or swipe, Space jump, click throw |
 | `slicer` | Fruit Ninja: swipe to slice, avoid the bombs | hold and swipe |
 | `hopper` | Crossy Road: hop across traffic | ↑ / click hop, ← → sidestep |
 | `arena` | Vampire Survivors: hordes from every side | WASD move, mouse aim and fire |

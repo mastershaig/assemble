@@ -982,6 +982,8 @@ $('share').onclick = async () => { if (!spec) return; await api('/api/save', { s
 // One showcase per template, pre-generated so they open instantly.
 const FEATURED = [
   ['4Fze0Z-y6y', '🚇 Berlin U-Bahn Dash', 'Subway Surfers'],
+  ['Es2_IA9p24', '🦔 Hedgehog Beach Dash', 'Coastline Rush'],
+  ['9awRUQqCGQ', '🚚 Highway Heavyweight', 'Truck Rush'],
   ['nghbRm7v1n', '🍣 Sushi Slicer', 'Fruit Ninja'],
   ['VIUc99YVdH', '🐔 Roadside Fowl Frenzy', 'Crossy Road'],
   ['pZkFzTj8kZ', '🧙 Wizard Spell Clash', 'Vampire Survivors'],
