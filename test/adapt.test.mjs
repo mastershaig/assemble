@@ -32,3 +32,13 @@ test('a chat answer that changes nothing in the build is recognised', async () =
   assert.equal(sameBuild(spec, { ...spec, minutes: 50 }), true);
   assert.equal(sameBuild(spec, { ...spec, custom: { ...spec.custom, parts: [...spec.custom.parts, { id: 'P2', name: 'slat', size: [1300, 15, 70], pos: [0, 70, 0] }] } }), false);
 });
+
+test('a leg left straddling an edge is moved fully under the part it holds up', async () => {
+  const { seatLegs } = await import('../lib/custom-spec.mjs');
+  const rail = { id: 'R', name: 'side rail', size: [50, 200, 1775], pos: [675, 250, 12] };
+  const leg = { id: 'L', name: 'leg', shape: 'cyl', size: [50, 150, 50], pos: [650, 75, -875] }; // a quarter under the rail
+  const [, seated] = seatLegs([rail, leg]);
+  assert.deepEqual(seated.pos, [675, 75, -850.5]); // now entirely under the rail, at its end
+  const splayed = { ...leg, rot: [0.15, 0, 0] };
+  assert.equal(seatLegs([rail, splayed])[1], splayed); // turned legs are left as designed
+});
