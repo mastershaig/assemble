@@ -12,13 +12,8 @@ const PHOTO_RUNS = {
   v2: 'v2 · + knowledge learned from the train half',
   v3: 'v3 · + full fitting vocabulary and joinery rules',
   v4: 'v4 · + step model learned from real manuals, real-manual step structure, paired cam locks',
-  v5b: "v5 · the app's 3D guide: pieces measured off the photo → joinery → planner engine",
 };
-// The newest seller-notes run that exists.
-const NOTES_RUNS = [
-  { key: 'v5bnotes', label: "v5 + the seller's fittings list in the notes" },
-  { key: 'v4notes', label: "v4 + the seller's fittings list in the notes" },
-];
+const NOTES_RUN = { key: 'v4notes', label: "v4 + the seller's fittings list in the notes" };
 const HALVES = ['train', 'test'];
 
 const loadScored = (label, half) => readFile(join(ROOT, 'docs', 'bench', `${label}-${half}.json`), 'utf8').then(JSON.parse, () => null);
@@ -46,11 +41,9 @@ function compareOnCommonProducts(runs) {
 }
 
 async function notesRun(commonTest) {
-  for (const run of NOTES_RUNS) {
-    const test = await loadScored(run.key, 'test');
-    if (test) return { label: run.label, test: restrictTo(test, commonTest), testAll: restrictTo(test, slugsOf(test)) };
-  }
-  return null;
+  const test = await loadScored(NOTES_RUN.key, 'test');
+  if (!test) return null;
+  return { label: NOTES_RUN.label, test: restrictTo(test, commonTest), testAll: restrictTo(test, slugsOf(test)) };
 }
 
 function method({ products, brands, types, latestKey, notes }) {
@@ -60,8 +53,7 @@ function method({ products, brands, types, latestKey, notes }) {
     'Prediction: Assemble sees only the product photo (exactly as a user would upload it) and produces its assembly plan with the same code the app uses.',
     'Metrics: fitting-type F1 (screw, dowel, cam lock, bolt, nut, washer, nail, bracket, wall bracket, shelf pin, clip, foot, hinge, caster, plug…), count accuracy on the types both list (1 − relative error), tools F1, wall-anchor correctness, and step-count ratio (smaller ÷ larger). Overall = their mean.',
     'Split: products are split 50/50 by a hash of their name. v2 adds knowledge-base entries learned from the TRAIN half only; v3 fixes problems found in TRAIN errors only.',
-    `v4: the number of steps follows a model fitted on the TRAIN half's real manuals only (steps ≈ scale × total fittings^power), and short plans grow the way real manuals are structured (fittings go into a piece in their own step, one piece per step, cam locks turned in their own step, drawer boxes put together before they go in, doors adjusted, wall anchoring). These growth rules are generic manual conventions with no fitted parameters; while designing them we looked at where step counts fell short, including on test products, so the step gain is slightly optimistic. Per-family fitting and tool rules were also tried and rejected by leave-one-out on the TRAIN half (they did not generalise), so they are not used.`,
-    ...(latestKey === 'v5b' ? ["v5: the app's current furniture path, exactly what the 3D guide and the manual sheets show. Gemini measures every board in the photo, the joinery engine decides where each board joins and which fitting each joint takes, and the planner engine builds the steps; the fittings and tools are then completed from the furniture type's real manuals (the knowledge base learned from the TRAIN half), and tall or anchored types get a wall-anchoring step. These completion rules were designed from TRAIN errors only; the TEST half was run once. Compared with v4 it gives a real 3D build of the actual piece, anchors better and gets closer to the real number of steps, but picks the exact fittings and tools less accurately."] : []),
+    `${latestKey}: the number of steps follows a model fitted on the TRAIN half's real manuals only (steps ≈ scale × total fittings^power), and short plans grow the way real manuals are structured (fittings go into a piece in their own step, one piece per step, cam locks turned in their own step, drawer boxes put together before they go in, doors adjusted, wall anchoring). These growth rules are generic manual conventions with no fitted parameters; while designing them we looked at where step counts fell short, including on test products, so the step gain is slightly optimistic. Per-family fitting and tool rules were also tried and rejected by leave-one-out on the TRAIN half (they did not generalise), so they are not used.`,
     'Runs are compared on the same products (those every run scored). The latest run is also reported on every product, including those added later.',
     ...(notes ? [`Seller notes: the planner also gets the seller's fittings list as a seller would type it ("In the box: 8 × dowel, 4 × cam lock…"), built from the manual's inventory. This is information a seller has but a photo does not show, so it is reported separately; fitting scores are high by construction, tools, wall anchoring and steps are the real signal.`] : []),
     'Data: manufacturers’ photos and manuals are copyrighted and stay local (git-ignored); only these metrics are published.',
