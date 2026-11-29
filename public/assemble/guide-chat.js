@@ -36,7 +36,7 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
   const ask = async (request) => {
     if (!request) return;
     log.append(message('me', request));
-    const thinking = message('ai', '…');
+    const thinking = message('ai', 'Working on it: rebuilding the guide takes about 15 seconds…');
     log.append(thinking);
     log.scrollTop = log.scrollHeight;
     try {
