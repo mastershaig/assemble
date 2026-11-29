@@ -175,7 +175,7 @@ function renderManual() {
 function flatChat(manual, { onRedraw = null, onChange = null, refresh }) {
   return {
     photo: () => manual()?.photo || null,
-    greeting: 'Ask for any change: merge or split steps, rename it, move a part to another step, change the fittings. Type, or click the mic, speak, and click it again.',
+    greeting: 'Ask for any change: merge or split steps, rename it, move a part to another step, change the fittings. Type, or use the mic: click, speak, click again (or hold it while you speak).',
     placeholder: 'e.g. merge steps 2 and 3',
     send: async (request) => {
       const current = manual();

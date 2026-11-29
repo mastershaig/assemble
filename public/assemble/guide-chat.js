@@ -6,7 +6,7 @@ import { bindTalkButton } from './dictation.js';
 import { icon } from './guide-copy.js';
 
 const MAX_REQUEST = 500;
-const GREETING = 'Ask for any change: sizes, counts, doors, drawers, legs like in the photo, a new name. Type, or click the mic, speak, and click it again. 📎 adds another photo.';
+const GREETING = 'Ask for any change: sizes, counts, doors, drawers, legs like in the photo, a new name. Type, or use the mic: click, speak, click again (or hold it while you speak). 📎 adds another photo.';
 const MAX_EXTRA_PHOTOS = 2, PHOTO_SIZE = 1024;
 
 // host: the guide element; spec(): the current spec; photo(): the product photo; onSpec(spec): apply a changed spec.
