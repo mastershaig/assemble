@@ -5,7 +5,7 @@ import { byId } from './dom.js';
 import { currentManual } from './session.js';
 import { applyEdits, manualSummary } from './manual-edits.js';
 import { kindsOfParts } from './assembly-plan.js';
-import { bindHoldToTalk } from './dictation.js';
+import { bindTalkButton } from './dictation.js';
 import { EDIT_SUGGESTIONS } from './catalog.js';
 
 let onManualChanged = () => {}, onRedraw = () => {};
@@ -19,8 +19,8 @@ export function initAssistant(handlers) {
     byId('ein').value = '';
     requestChange(request);
   };
-  bindHoldToTalk(byId('emic'), {
-    onText: requestChange,
+  bindTalkButton(byId('emic'), {
+    onText: (text) => { const box = byId('ein'); box.value = [box.value.trim(), text].filter(Boolean).join(' '); box.focus(); },
     onDenied: () => postMessage('ai', 'Allow the microphone to talk to the assistant.'),
     onMissed: () => postMessage('ai', "Didn't catch that."),
   });

@@ -151,7 +151,9 @@
 #guide .gchat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--ink); }
 #guide .gchat-input { flex: 1 1 auto; min-width: 0; border: 1px solid #b9c0ca; padding: 8px 10px; font: inherit; font-size: 13.5px; border-radius: 2px; }
 #guide .gchat-mic, #guide .gchat-send { border: 1px solid var(--ink); background: #fff; color: var(--ink); padding: 0 10px; cursor: pointer; border-radius: 2px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; }
-#guide .gchat-mic.on { background: #c23a1e; color: #fff; border-color: #c23a1e; }
+#guide .gchat-mic.on { background: #c23a1e; color: #fff; border-color: #c23a1e; animation: gchat-recording 1.2s ease-in-out infinite; }
+#guide .gchat-mic.busy { opacity: .55; cursor: progress; }
+@keyframes gchat-recording { 50% { box-shadow: 0 0 0 4px rgba(194, 58, 30, .25); } }
 #guide .gchat-send { background: var(--accent); }
 #guide.seller .gchat-open, #guide.seller .gchat-panel { display: none; }
 @media (max-width: 640px) {

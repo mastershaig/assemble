@@ -35,7 +35,9 @@
   .btn:hover { border-color:var(--navy); }
   .icon { width:40px; height:40px; display:inline-grid; place-items:center; padding:0; border-radius:var(--r); }
   .icon svg { width:18px; height:18px; }
-  .icon.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .icon.on { background:var(--bad); color:#fff; border-color:var(--bad); animation:recording 1.2s ease-in-out infinite; }
+  .icon.busy { opacity:.55; cursor:progress; }
+  @keyframes recording { 50% { box-shadow:0 0 0 4px rgba(194,58,30,.25); } }
   .mono { font-family:var(--mono); letter-spacing:.06em; text-transform:uppercase; }
   /* Home, "blueprint": one navy drawing-board band. Left: the input (drop zone, words, samples). Right: a drawing
      sheet where finished guides build themselves in 3D, with a title block. Below: the process in one line, one
@@ -300,7 +302,7 @@
           <div class="photo-pane hidden" id="panePhoto">
             <div class="tray" id="tray"><label class="drop" id="drop" for="file"><b>+ Add photo</b><span>other angles, the parts, the box label</span></label></div>
             <div class="dropnote" id="dropNote" role="status"></div>
-            <div class="notes"><label class="sr" for="notes">Notes for the guide</label><textarea id="notes" maxlength="1200" placeholder="Anything you know (optional): “80 cm wide, 3 drawers, comes with 12 cam locks”"></textarea><button class="btn icon" type="button" id="notesMic" title="Hold to speak (Gradium)" aria-label="Hold to speak"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+            <div class="notes"><label class="sr" for="notes">Notes for the guide</label><textarea id="notes" maxlength="1200" placeholder="Anything you know (optional): “80 cm wide, 3 drawers, comes with 12 cam locks”"></textarea><button class="btn icon" type="button" id="notesMic" title="Click to speak, click again to stop" aria-label="Click to speak, click again to stop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
             <div class="go"><span class="note">The first photo is drawn; all photos and notes inform the plan.</span><button class="go-pill" id="go" type="button" disabled>Make the guide →</button></div>
           </div>
           <form class="search" id="ask" autocomplete="off">
@@ -346,10 +348,10 @@
     </nav>
     <div class="result">
       <aside class="assistant" aria-label="Assistant">
-        <header><h3>Adapt this manual</h3><p class="note" style="margin:2px 0 0">Ask for any change: type, or hold the mic and speak.</p></header>
+        <header><h3>Adapt this manual</h3><p class="note" style="margin:2px 0 0">Ask for any change: type, or click the mic, speak, and click it again.</p></header>
         <div class="elog" id="elog" aria-live="polite"></div>
         <div class="suggest" id="suggest"></div>
-        <form class="eform" id="eform"><label class="sr" for="ein">Change the manual</label><input id="ein" maxlength="400" placeholder="e.g. merge steps 2 and 3" autocomplete="off"><button class="btn icon" type="button" id="emic" title="Hold to speak (Gradium)" aria-label="Hold to speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="pri" style="padding:10px 14px">Send</button></form>
+        <form class="eform" id="eform"><label class="sr" for="ein">Change the manual</label><input id="ein" maxlength="400" placeholder="e.g. merge steps 2 and 3" autocomplete="off"><button class="btn icon" type="button" id="emic" title="Click to speak, click again to stop" aria-label="Click to speak, click again to stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="pri" style="padding:10px 14px">Send</button></form>
       </aside>
       <div>
         <div class="rhead">

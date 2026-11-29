@@ -2,11 +2,11 @@
 // bench") goes to Gemini, which edits the product spec; the server checks it builds, and the guide rebuilds in place.
 import { api, el, shrink } from '../engine.js';
 import { setSvg } from '../svg.js';
-import { bindHoldToTalk } from './dictation.js';
+import { bindTalkButton } from './dictation.js';
 import { icon } from './guide-copy.js';
 
 const MAX_REQUEST = 500;
-const GREETING = 'Ask for any change: sizes, counts, doors, drawers, legs like in the photo, a new name. Type, or hold the mic and speak. 📎 adds another photo.';
+const GREETING = 'Ask for any change: sizes, counts, doors, drawers, legs like in the photo, a new name. Type, or click the mic, speak, and click it again. 📎 adds another photo.';
 const MAX_EXTRA_PHOTOS = 2, PHOTO_SIZE = 1024;
 
 // host: the guide element; spec(): the current spec; photo(): the product photo; onSpec(spec): apply a changed spec.
@@ -22,7 +22,7 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
   const change = send || changeSpec;
   const log = el('div', { className: 'gchat-log', ariaLive: 'polite' }, message('ai', greeting));
   const input = el('input', { className: 'gchat-input', maxLength: MAX_REQUEST, placeholder, autocomplete: 'off', ariaLabel: 'Change the build' });
-  const mic = el('button', { className: 'gchat-mic', type: 'button', title: 'Hold to speak', ariaLabel: 'Hold to speak' });
+  const mic = el('button', { className: 'gchat-mic', type: 'button', title: 'Click to speak', ariaLabel: 'Click to speak' });
   setSvg(mic, icon('mic', 16));
   const picker = el('input', { type: 'file', accept: 'image/*', hidden: true });
   const attach = el('button', { className: 'gchat-mic', type: 'button', title: 'Add another photo', ariaLabel: 'Add another photo', textContent: '📎', onclick: () => picker.click() });
@@ -65,7 +65,8 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
     ask(typed || MATCH_PHOTO);
   };
   form.onsubmit = (e) => { e.preventDefault(); const request = input.value.trim(); input.value = ''; ask(request); };
-  bindHoldToTalk(mic, { onText: ask, onDenied: () => log.append(message('ai', 'Allow the microphone to talk to me.')), onMissed: () => log.append(message('ai', 'I did not catch that.')) });
+  // What was said lands in the box, to read (and fix) before sending.
+  bindTalkButton(mic, { onText: (text) => { input.value = [input.value.trim(), text].filter(Boolean).join(' '); input.focus(); }, onDenied: () => log.append(message('ai', 'Allow the microphone to talk to me.')), onMissed: () => log.append(message('ai', 'I did not catch that.')) });
   host.append(opener, panel);
 }
 

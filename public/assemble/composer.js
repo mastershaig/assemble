@@ -3,7 +3,7 @@
 import { el, shrink } from '../engine.js';
 import { byId, isHidden, setVisible } from './dom.js';
 import { setSvg } from '../svg.js';
-import { bindHoldToTalk } from './dictation.js';
+import { bindTalkButton } from './dictation.js';
 import { SAMPLE_PHOTOS, WORD_EXAMPLES, ABSURD_EXAMPLES } from './catalog.js';
 
 // The few examples offered as "Try" chips under the input bar.
@@ -27,7 +27,7 @@ export function initComposer(handlers) {
   bindDropZone(byId('searchBox'));
   bindDropZone(byId('bigDrop'));
   addEventListener('paste', pastePhotos);
-  bindHoldToTalk(byId('notesMic'), { onText: appendToNotes, onDenied: () => { byId('dropNote').textContent = 'Allow the microphone to dictate notes.'; } });
+  bindTalkButton(byId('notesMic'), { onText: appendToNotes, onDenied: () => { byId('dropNote').textContent = 'Allow the microphone to dictate notes.'; } });
   addExampleChips();
 }
 
