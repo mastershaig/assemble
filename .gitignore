@@ -8,3 +8,7 @@ node_modules/
 public/_eval/
 distil/**/*key*.json
 distil/**/*.tar
+
+# deploy diagnostics output
+deploy/caddy-check.txt
+deploy/app-check.txt

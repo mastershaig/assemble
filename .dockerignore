@@ -4,3 +4,8 @@ public/_eval
 .impeccable
 cache
 .env
+distil
+docs
+test
+scripts
+deploy/*.txt
