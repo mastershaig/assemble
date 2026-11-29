@@ -25,10 +25,45 @@ export function el(tag, props = {}, ...kids) {
 export const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 
 // Downscale an image blob to at most max px on its long side, on white, as a JPEG data URL.
+// The browser decodes the whole picture first, so oversized files and images with huge pixel counts (read from the
+// file header, before decoding) are refused: a crafted image cannot exhaust the tab.
+const MAX_IMAGE_BYTES = 40 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 100_000_000;
 export async function shrink(blob, max = 1024) {
-  const img = await load(URL.createObjectURL(blob));
-  const s = Math.min(1, max / Math.max(img.width, img.height));
-  return whiteCanvas(img, Math.round(img.width * s), Math.round(img.height * s)).canvas.toDataURL('image/jpeg', 0.88);
+  if (blob.size > MAX_IMAGE_BYTES) throw new Error('This image is too large (up to 40 MB).');
+  const dims = imageDimensions(new Uint8Array(await blob.slice(0, 256 * 1024).arrayBuffer()));
+  if (dims && dims.w * dims.h > MAX_IMAGE_PIXELS) throw new Error('This image has too many pixels (up to 100 megapixels).');
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await load(url);
+    const s = Math.min(1, max / Math.max(img.width, img.height));
+    return whiteCanvas(img, Math.round(img.width * s), Math.round(img.height * s)).canvas.toDataURL('image/jpeg', 0.88);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// Width and height from a PNG, GIF, WebP or JPEG header, or null for other formats.
+export function imageDimensions(b) {
+  const u16be = (i) => (b[i] << 8) | b[i + 1], u16le = (i) => b[i] | (b[i + 1] << 8), u24le = (i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+  const u32be = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+  const ascii = (i, n) => String.fromCharCode(...b.subarray(i, i + n));
+  if (b.length >= 24 && b[0] === 0x89 && ascii(1, 3) === 'PNG') return { w: u32be(16), h: u32be(20) };
+  if (b.length >= 10 && ascii(0, 3) === 'GIF') return { w: u16le(6), h: u16le(8) };
+  if (b.length >= 30 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') {
+    const chunk = ascii(12, 4);
+    if (chunk === 'VP8X') return { w: u24le(24) + 1, h: u24le(27) + 1 };
+    if (chunk === 'VP8L') return { w: (u16le(21) & 0x3fff) + 1, h: (((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)) & 0x3fff) + 1 };
+    if (chunk === 'VP8 ') return { w: u16le(26) & 0x3fff, h: u16le(28) & 0x3fff };
+  }
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const marker = b[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { w: u16be(i + 7), h: u16be(i + 5) };
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0xff) { i += marker === 0xff ? 1 : 2; continue; }
+      i += 2 + u16be(i + 2);
+    }
+  }
+  return null;
 }
 
 // ---------- Part geometry ----------

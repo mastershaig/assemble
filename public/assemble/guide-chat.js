@@ -51,7 +51,11 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
     const file = picker.files[0];
     picker.value = '';
     if (!file) return;
-    const url = await shrink(file, PHOTO_SIZE);
+    let url;
+    try { url = await shrink(file, PHOTO_SIZE); } catch (e) {
+      log.append(message('ai', e.message || 'This image could not be read.'));
+      return;
+    }
     extras.push(url);
     if (extras.length > MAX_EXTRA_PHOTOS) extras.shift();
     log.append(el('div', { className: 'gchat-msg me' }, el('img', { src: url, alt: 'Attached photo', className: 'gchat-photo' })));

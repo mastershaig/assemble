@@ -84,7 +84,7 @@ async function addPhotos(files) {
   for (const file of [...files]) {
     if (photos.length >= MAX_PHOTOS) { note.textContent = 'Up to 6 photos.'; break; }
     if (!isImage(file)) { note.textContent = 'Only images: photos, sketches or renders.'; continue; }
-    photos.push({ url: await shrink(file, photos.length ? CONTEXT_PHOTO_PX : MAIN_PHOTO_PX), blob: file });
+    try { photos.push({ url: await shrink(file, photos.length ? CONTEXT_PHOTO_PX : MAIN_PHOTO_PX), blob: file }); } catch (e) { note.textContent = e.message || 'This image could not be read.'; }
   }
   drawTray();
 }
