@@ -1,6 +1,6 @@
 # Assemble: demo, video and pitch
 
-**One line:** a photo of any furniture becomes a step-by-step 3D assembly guide and a printable manual; anything else is drawn part by part by F13 Espresso and assembled like a scale-model kit.
+**One line:** a photo of any piece of furniture becomes a step-by-step 3D assembly guide and a printable wordless manual — every board drawn by F13 Espresso, every fitting planned by the joinery engine.
 
 **Before recording or pitching**
 - Run the server with the cache on (no `NO_CACHE`), and open every gallery guide once so F13's drawings are cached.
@@ -15,13 +15,13 @@
 3. **Photo in (20 s).** Drop a photo of a chest of drawers from a shop page. The checklist runs: Gemini reads it, measures the boards, the joinery engine plans the build.
 4. **The guide (30 s).** Start building: boards fly in, dowels go in, cam locks turn, drawers slide in. Drag to turn it around. The faint photo in the corner shows it is the same piece. Scroll down to the manual sheets: cover, inventory, step sheets. "Manual" opens the page a seller drops into their listing.
 5. **Change it (10 s).** Type "make the legs splayed like in the photo": the guide rebuilds.
-6. **Not furniture (15 s).** The sports car: F13 Espresso redrew the photo as named vector parts; they come together step by step; hit **360°** to orbit the block model.
+6. **Second product (15 s).** Open the tall bookcase from the gallery: shelves drop in with dowels and cam locks, the wall bracket goes on last. Hit **360°** to orbit the block model.
 7. **Proof and close (10 s).** "Benchmarked against 311 real manuals from three brands. 83% match with the seller's notes. Wordless guides for any product, from one photo."
 
 ## 5-minute pitch
 
 1. **Story (45 s).** Sellers, makers, small brands: manuals are slow, expensive and need translating. Wordless manuals solve it, but nobody can afford them.
-2. **Live demo (2 min).** A furniture photo from any shop → the 3D guide; then the car. Show the orbit, the manual sheets, the edit.
+2. **Live demo (2 min).** A furniture photo from any shop → the 3D guide. Show the orbit, the manual sheets, the edit. Then a second product from the gallery.
 3. **Why it works (45 s).** F13 gives us structure, not pixels. A part called `side-panel` can be counted, fitted, ordered, animated and error-checked. That's the entire product: inventory from names, hardware from joints, animation from order, quality gate from name mismatches.
 4. **Who pays (30 s).** Marketplace sellers, furniture brands, manufacturers shipping to many countries. A guide per product, no illustrator, no translation.
 5. **Next (30 s).** QR code on the box linking to the animated guide, exact hardware positions from CAD files, more product families.
