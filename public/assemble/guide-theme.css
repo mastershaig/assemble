@@ -215,3 +215,10 @@
 /* Manual pictures not rendered yet (they render as their sheet nears the screen): a quiet box, not the alt text. */
 .msheet img:not([src]) { visibility: hidden; aspect-ratio: 900 / 640; width: 100%; height: auto; } /* keeps its place, no broken-image icon */
 .mpart img:not([src]) { aspect-ratio: 240 / 170; }
+
+/* The step panel never loses its buttons: a long "You need" list scrolls inside the panel and the footer stays put
+   (the pane used height:100% of an auto-height parent, so it grew past the panel and the footer was cut off). */
+#guide .panel { overflow: hidden; }
+#guide .panel-inner { display: flex; flex-direction: column; }
+#guide .panel-inner > .pane { flex: 1 1 auto; height: auto; min-height: 0; }
+#guide .pane-foot { flex: none; }
