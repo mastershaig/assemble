@@ -41,7 +41,7 @@ export function scatter(groups, parts, bounds, random = Math.random) {
   return loose;
 }
 
-const sameName = (a, b) => a.name.toLowerCase() === b.name.toLowerCase();
+const sameName = (a, b) => String(a.name ?? '').toLowerCase() === String(b.name ?? '').toLowerCase();
 
 // The free target nearest to where the part was dropped, within the snap tolerance; identical parts are
 // interchangeable. -1 when nothing is close enough.

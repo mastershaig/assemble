@@ -133,14 +133,18 @@ const partNamesOf = (manual) => [...new Set(manual.groups.map((g) => g.name))];
 // Drops part drawings that show the whole object, and of two parts drawn the same (a "muzzle" that came out as the nose)
 // keeps the drawing only for the smaller part, which is what such a close-up shows. Also for manuals saved before this.
 const SAME_DRAWING = 0.5; // share of piece names two drawings have in common (of the smaller one)
+const MAX_SAVED_ART = 40; // saved guides come from links: bound the drawings compared pairwise below
 function dropWrongArt(manual) {
   if (!manual.partArt) return;
   const names = partNamesOf(manual);
-  for (const [name, svg] of Object.entries(manual.partArt)) if (showsOtherParts(svg, name, names)) delete manual.partArt[name];
+  Object.entries(manual.partArt).forEach(([name, svg], k) => {
+    if (k >= MAX_SAVED_ART || typeof svg !== 'string' || svg.length > MAX_PART_ART_CHARS || showsOtherParts(svg, name, names)) delete manual.partArt[name];
+  });
   const area = (name) => manual.groups.filter((g) => g.name === name).reduce((sum, g) => sum + (g.area || 0), 0);
   const drawn = Object.keys(manual.partArt);
+  const pieces = new Map(drawn.map((name) => [name, piecesOf(manual.partArt[name])]));
   for (const a of drawn) for (const b of drawn) {
-    if (a >= b || !manual.partArt[a] || !manual.partArt[b] || sameKind(a, b) || overlap(piecesOf(manual.partArt[a]), piecesOf(manual.partArt[b])) < SAME_DRAWING) continue;
+    if (a >= b || !manual.partArt[a] || !manual.partArt[b] || sameKind(a, b) || overlap(pieces.get(a), pieces.get(b)) < SAME_DRAWING) continue;
     delete manual.partArt[area(a) > area(b) ? a : b];
   }
 }

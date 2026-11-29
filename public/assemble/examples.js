@@ -2,6 +2,7 @@
 import { api, el, load, geometry } from '../engine.js';
 import { piecesToGroups } from './iso.js';
 import { byId, show } from './dom.js';
+import { manualProblem } from './manual-check.js';
 
 const THUMB = { w: 420, h: 594, quality: 0.82 };
 const roundTenth = (v) => Math.round(v * 10) / 10;
@@ -38,6 +39,7 @@ async function loadSaved(base, pattern, key, tail) {
   const response = await fetch(url, { redirect: 'error', credentials: 'same-origin' });
   if (!response.ok) throw new Error(response.status === 404 ? 'This guide is not saved here any more.' : `HTTP ${response.status}`);
   const saved = await response.json();
+  if (manualProblem(saved)) throw new Error('This guide cannot be opened: it is damaged or too large.');
   // Manuals drawn from pieces are redrawn from them (same order as when saved), so they keep their link to the 3D pieces.
   const groups = saved.pieces ? piecesToGroups(saved.pieces) : saved.groups;
   return { ...saved, extras: [], groups: geometry(groups), ...(saved.coverGroups ? { coverGroups: geometry(saved.coverGroups) } : {}) };
