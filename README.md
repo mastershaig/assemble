@@ -82,7 +82,12 @@ Four iterations, each trained only on one half and tested on the other. Full met
 | **Tavily** | Looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result | `lib/research.mjs` |
 | **Aikido** | Security scanning; all findings fixed (no innerHTML, sanitised SVG, CSP with script hashes, SRI, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
 
-We also trained a small model with **distil labs** (Qwen3.5-2B, Gemini as teacher) that turns chat requests into typed manual edits — **74.7% correct** vs Gemini's 74.1%, at half the latency (1.0 s vs 1.7 s). Not switched on in the live app, but the training pipeline is in `distil/`.
+We trained two of our own models with **distil labs** (a large GLM-5.3 model as teacher), each scored on held-out data it never saw:
+
+- **Chat edits (live in the app):** a Qwen3.5-2B that turns a typed or spoken request into typed manual edits. It makes the exact right edit **76%** of the time vs Gemini's **72%**, with about half the latency (≈1 s); requests that resemble training examples were removed from the test set so the score is not flattered. The app asks it first and falls back to Gemini (`lib/edit-model.mjs`).
+- **Furniture planner (trained, not yet switched on):** a Qwen3.5-9B trained on 142 real assembly manuals (IKEA, JYSK, Ameriwood; train half only). On the 166 unseen products of our benchmark it scores **67.8%** vs our planner's **63.1%** (+4.7, 95% CI +2.6 to +6.9), on a par with Claude Opus (68.8%). Synthetic manuals made it worse; real manuals are what helped.
+
+Pipelines and run logs: `distil/` and `distil-planner/`.
 
 ## Run it
 
@@ -92,7 +97,7 @@ Requires Node 22+. **Zero npm dependencies.**
 cp .env.example .env      # F13_API_KEY, GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY
 npm start                 # or: npm run start:doh  (DNS-over-HTTPS for broken networks)
 open http://localhost:5173
-npm test                  # 73 unit tests (node:test)
+npm test                  # 82 unit tests (node:test)
 ```
 
 Every F13, Gemini, Gradium and Tavily response is cached under `cache/`, so anything that ran once replays instantly. `NO_CACHE=1` to ask again. Without any keys the gallery still works.
@@ -127,8 +132,9 @@ Every F13, Gemini, Gradium and Tavily response is cached under `cache/`, so anyt
 | `public/assemble/flat-guide.js`, `orbit-view.js`, `scene3d.js`, `f13-art.js` | The guide renderer, 360° view, F13 drawings |
 | `public/vendor/planner/` | The 3D planner engine (MIT, see `THIRD_PARTY_NOTICES.md`) |
 | `scripts/bench/` | Benchmark: collect, ground truth, run, score, report |
-| `distil/` | Model distillation pipeline (distil labs) |
-| `test/` | 73 unit tests |
+| `distil/`, `distil-planner/` | Our two distil labs models: training data, runs and scores |
+| `lib/edit-model.mjs` | Calls our chat-edit model, with Gemini as fallback |
+| `test/` | 82 unit tests |
 
 ## For the judges
 

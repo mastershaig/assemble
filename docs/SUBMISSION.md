@@ -22,7 +22,7 @@ You can change any guide by chatting or speaking: "make the legs splayed like in
 
 **Benchmarked against 311 real assembly manuals** (IKEA, JYSK, Ameriwood; 128 product types). From the photo alone, the generated plan matches the official manual **63% overall** on products never seen during development; with the seller's fittings list, **83%**. Wall anchoring is correct 89% of the time. Ground truth from each PDF agrees 96% with manuals read by hand. Dashboard at `/bench`.
 
-We also trained a 2B model with **distil labs** (Gemini as teacher) that turns chat requests into typed manual edits as accurately as Gemini (74.7% vs 74.1%) at half the latency.
+We also trained two models of our own with **distil labs**, scored on held-out data: a 2B chat-edit model that powers the guide's chat (76% exact edits vs Gemini's 72%, about half the latency, Gemini as fallback), and a 9B furniture planner trained on 142 real assembly manuals that scores 67.8% vs our planner's 63.1% on the 166 unseen benchmark products, on a par with Claude Opus (not yet switched on).
 
 ## Partner technologies
 
@@ -31,7 +31,7 @@ We also trained a 2B model with **distil labs** (Gemini as teacher) that turns c
 3. **Gradium**: spoken narration (TTS) and hold-to-talk voice for notes and changes (STT).
 4. **Tavily**: looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result.
 5. **Aikido**: security scanning; all findings fixed (see `docs/SECURITY.md`).
-6. **distil labs**: trained a 2B chat-edit model from Gemini's outputs — 74.7% correct at half the latency.
+6. **distil labs**: two of our own models. A 2B chat-edit model, live in the app's chat (76% exact edits vs Gemini's 72% on held-out requests, about half the latency, Gemini as fallback), and a 9B furniture planner trained on 142 real manuals (67.8% vs our planner's 63.1% on 166 unseen products).
 
 ## Links
 
