@@ -5,6 +5,7 @@ import { byId, setVisible, show } from './dom.js';
 import { applyBlueprintColors } from './blueprint.js';
 
 const SHOWCASE_MAX = 6;
+const SHOWCASE_CANDIDATES = 24;
 const HOLD_MS = 3200; // how long a finished piece stays before the next one builds
 const STAGE_MARGINS = { t: 30, r: 24, b: 24, l: 24 };
 const FILTERS = [
@@ -69,7 +70,8 @@ async function startShowcase(examples) {
 
 // Guides with a product spec are built live by the 3D engine; the rest show their cover.
 async function loadShowcaseItems(examples) {
-  const candidates = examples.filter((x) => !isForFun(x));
+  // Bounded fan-out: at most a few dozen well-formed entries are fetched, however long the catalog is.
+  const candidates = examples.filter((x) => /^[a-z0-9-]{2,40}$/.test(x?.slug || '') && !isForFun(x)).slice(0, SHOWCASE_CANDIDATES);
   const vendor = await loadEngine();
   const loaded = await Promise.all(candidates.map(async (example) => {
     const saved = await fetch(`/examples/${example.slug}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);

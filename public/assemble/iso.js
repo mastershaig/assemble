@@ -6,6 +6,7 @@ const TOWARD_VIEWER = [Math.sin(AZIMUTH) * Math.cos(ELEVATION), Math.sin(ELEVATI
 const SCREEN_RIGHT = [Math.cos(AZIMUTH), 0, -Math.sin(AZIMUTH)];
 const SCREEN_UP = [-Math.sin(ELEVATION) * Math.sin(AZIMUTH), Math.cos(ELEVATION), -Math.sin(ELEVATION) * Math.cos(AZIMUTH)];
 const MIN_PIECES = 3;
+const MAX_PIECES = 60; // the depth sort below compares every pair of pieces
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const project = (p) => [dot(p, SCREEN_RIGHT), -dot(p, SCREEN_UP)];
@@ -66,7 +67,7 @@ export function backToFront(pieces) {
 
 // Groups for the manual engine, farthest piece first so nearer pieces cover it.
 export function piecesToGroups(pieces) {
-  if (!Array.isArray(pieces) || pieces.length < MIN_PIECES) return null;
+  if (!Array.isArray(pieces) || pieces.length < MIN_PIECES || pieces.length > MAX_PIECES) return null;
   return backToFront(pieces).map((piece) => {
     const polys = visibleFaces(piece);
     const [ax, ay] = project(piece.pos);
