@@ -46,9 +46,18 @@ async function loadSaved(base, pattern, key, tail) {
 }
 
 // Every generated guide is saved on the server; its id goes in the address (#m=<id>) so a refresh opens it again.
+// A busy server (rate limit) or a network blip must not lose the link: the save is retried a few times.
+const SAVE_RETRY_MS = [1000, 3000, 6000];
 export async function saveGenerated(manual) {
-  const { id } = await api('/api/manuals', { manual: exportManual(manual) });
-  return id;
+  const body = { manual: exportManual(manual) };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return (await api('/api/manuals', body)).id;
+    } catch (error) {
+      if (attempt >= SAVE_RETRY_MS.length || /bad manual/.test(error.message)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, SAVE_RETRY_MS[attempt]));
+    }
+  }
 }
 
 // Dev helper: save the manual as an instant example (the server must run with ALLOW_EXAMPLE_SAVE=1).

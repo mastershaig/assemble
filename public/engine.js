@@ -115,7 +115,8 @@ const analyseForFigure = (svg) => analyse(svg, { wMm: DRAWING_AREA_MM.w, hMm: DR
 
 export async function f13Groups(plan, step, { style, general = false }) {
   const drawing = step('F13 Espresso draws each part as a separate named vector shape');
-  const first = await drawWithF13(`${plan.object}: ${plan.parts.join(', ')}; ${style}, each part a separate named shape, no text, no background`);
+  // Exactly the listed parts: "a time machine" alone once came back as a car with a hood, tires and bumpers.
+  const first = await drawWithF13(`${plan.object}, drawn as exactly these parts and nothing else: ${plan.parts.join(', ')}; ${style}, each part a separate named shape, no text, no background`);
   drawing.done();
   const tracing = step('Tracing each part into clean black line art');
   const analysis = await analyseWithExplodedFallback(first.svg, plan);
