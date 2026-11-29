@@ -1,12 +1,13 @@
 // Click-to-talk: one click starts recording (the button turns red), the next click stops it, and Gradium
 // speech-to-text turns what was said into text. The button pulses while the text is on its way.
 const SAMPLE_RATE = 24000; // what the speech-to-text endpoint expects (16-bit mono PCM)
+const SILENT = 0.01; // loudest sample below this: the microphone gave only silence
 const MIN_SECONDS = 0.4;
 const MAX_SECONDS = 60; // a forgotten recording stops by itself
 const IDLE_TITLE = 'Click to speak, click again to stop';
 let recording = null; // the take in progress: { button, handlers, stopped, stream?, context?, processor?, chunks, timer }
 
-// handlers: onText(text), onDenied() when the microphone is blocked, onMissed() when nothing was understood.
+// handlers: onText(text), onDenied() when the microphone is blocked, onMissed(why) when nothing was understood.
 export function bindTalkButton(button, handlers) {
   button.title = IDLE_TITLE;
   button.setAttribute('aria-label', IDLE_TITLE);
@@ -27,7 +28,8 @@ async function startRecording(button, handlers) {
   take.timer = setTimeout(() => { if (recording === take) finishRecording(); }, MAX_SECONDS * 1000);
   // The audio context is made inside the click: made after the permission prompt, Chrome may keep it suspended
   // (no gesture any more) and the recording comes back silent.
-  take.context = new AudioContext({ sampleRate: SAMPLE_RATE });
+  // Recorded at the microphone's own rate (forcing 24 kHz can give silence in Chrome) and converted when sent.
+  take.context = new AudioContext();
   take.context.resume().catch(() => {});
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
@@ -63,13 +65,17 @@ async function finishRecording() {
   stopCapture(take);
   if (!wasCapturing) return; // stopped before the microphone opened: nothing was recorded, nothing is sent
   const { chunks, handlers, button } = take;
+  const rate = take.context.sampleRate;
   const samples = chunks.reduce((n, chunk) => n + chunk.length, 0);
-  if (samples < SAMPLE_RATE * MIN_SECONDS) return handlers.onMissed?.();
+  if (samples < rate * MIN_SECONDS) return handlers.onMissed?.('That was too short: click the mic, speak, then click it again.');
+  const loudest = chunks.reduce((max, chunk) => chunk.reduce((m, v) => Math.max(m, Math.abs(v)), max), 0);
+  if (loudest < SILENT) return handlers.onMissed?.('I only heard silence: check which microphone your browser uses.');
   showState(button, 'busy');
   try {
-    const { text } = await fetch('/api/voice/listen', { method: 'POST', body: toPcm16(chunks, samples).buffer }).then((r) => r.json());
-    if (text) handlers.onText(text); else handlers.onMissed?.();
-  } catch { handlers.onMissed?.(); }
+    const res = await fetch('/api/voice/listen', { method: 'POST', body: toPcm16(chunks, samples, rate).buffer });
+    const { text, error } = await res.json();
+    if (text) handlers.onText(text); else handlers.onMissed?.(error ? `Speech-to-text failed: ${error}` : 'I did not catch any words, try again a bit closer to the mic.');
+  } catch { handlers.onMissed?.('Speech-to-text is not reachable right now.'); }
   finally { showState(button, 'idle'); }
 }
 
@@ -82,9 +88,16 @@ function showState(button, state) {
   button.setAttribute('aria-label', title);
 }
 
-function toPcm16(chunks, samples) {
-  const pcm = new Int16Array(samples);
+// Float samples at the microphone's rate → 16-bit PCM at 24 kHz (linear interpolation).
+function toPcm16(chunks, samples, rate) {
+  const all = new Float32Array(samples);
   let offset = 0;
-  for (const chunk of chunks) for (const value of chunk) pcm[offset++] = Math.max(-1, Math.min(1, value)) * 0x7fff;
+  for (const chunk of chunks) { all.set(chunk, offset); offset += chunk.length; }
+  const step = rate / SAMPLE_RATE;
+  const pcm = new Int16Array(Math.floor(samples / step));
+  for (let i = 0; i < pcm.length; i++) {
+    const at = i * step, k = Math.floor(at), next = all[Math.min(k + 1, samples - 1)];
+    pcm[i] = Math.max(-1, Math.min(1, all[k] + (next - all[k]) * (at - k))) * 0x7fff;
+  }
   return pcm;
 }

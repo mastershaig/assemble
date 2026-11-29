@@ -22,7 +22,7 @@ export function initAssistant(handlers) {
   bindTalkButton(byId('emic'), {
     onText: (text) => { const box = byId('ein'); box.value = [box.value.trim(), text].filter(Boolean).join(' '); box.focus(); },
     onDenied: () => postMessage('ai', 'Allow the microphone to talk to the assistant.'),
-    onMissed: () => postMessage('ai', "Didn't catch that."),
+    onMissed: (why) => postMessage('ai', why || "Didn't catch that."),
   });
 }
 

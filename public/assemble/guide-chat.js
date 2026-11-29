@@ -66,7 +66,7 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
   };
   form.onsubmit = (e) => { e.preventDefault(); const request = input.value.trim(); input.value = ''; ask(request); };
   // What was said lands in the box, to read (and fix) before sending.
-  bindTalkButton(mic, { onText: (text) => { input.value = [input.value.trim(), text].filter(Boolean).join(' '); input.focus(); }, onDenied: () => log.append(message('ai', 'Allow the microphone to talk to me.')), onMissed: () => log.append(message('ai', 'I did not catch that.')) });
+  bindTalkButton(mic, { onText: (text) => { input.value = [input.value.trim(), text].filter(Boolean).join(' '); input.focus(); }, onDenied: () => log.append(message('ai', 'Allow the microphone to talk to me.')), onMissed: (why) => log.append(message('ai', why || 'I did not catch that.')) });
   host.append(opener, panel);
 }
 
