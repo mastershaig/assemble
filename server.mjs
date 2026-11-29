@@ -9,8 +9,11 @@ import { serveStatic } from './lib/static.mjs';
 
 const PORT = process.env.PORT || 5173;
 const HOUR = 60 * 60_000;
-// Every API call: per IP and per session, per minute. Paid model calls: also per IP and per session, per hour,
-// and one budget (count per hour and calls at once) for the whole deployment.
+// Every API call: per IP and per session, per minute. Paid model calls: also per IP and per session, per hour, and a
+// cap on paid requests at once in this process. The aggregate Gemini/F13 spend is bounded below the routes: every
+// provider attempt (retries and fan-out included) passes withinBudget in lib/provider-budget.mjs, an hourly count shared
+// by every process and container of the deployment (a counter file in the mounted cache folder), so no route, visitor
+// or instance can push the deployment past PROVIDER_CALLS attempts per hour.
 const limiter = createRateLimiter({ max: +process.env.RATE_LIMIT || 120, windowMs: 60_000 });
 const paidLimiter = createRateLimiter({ max: +process.env.PAID_LIMIT || 600, windowMs: HOUR });
 const providerBudget = createBudget({ max: +process.env.PROVIDER_BUDGET || 5000, windowMs: HOUR, parallel: +process.env.PROVIDER_PARALLEL || 48 });
