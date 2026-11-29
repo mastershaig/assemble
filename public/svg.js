@@ -42,7 +42,8 @@ export function parseSvg(text) {
 // adopted (an HTML root, such as an unclosed <div>, is dropped).
 export function setSvg(host, markup) {
   let doc = new DOMParser().parseFromString(String(markup), 'image/svg+xml');
-  let nodes = doc.querySelector('parsererror') ? null : [doc.documentElement];
+  // Markup without xmlns parses as a non-SVG element: the HTML parser puts <svg> in the SVG namespace, so it is used then.
+  let nodes = doc.querySelector('parsererror') || doc.documentElement.namespaceURI !== SVG_NS ? null : [doc.documentElement];
   if (!nodes) {
     doc = new DOMParser().parseFromString(`<body>${markup}</body>`, 'text/html');
     nodes = [...doc.body.children];

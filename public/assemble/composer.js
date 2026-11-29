@@ -49,7 +49,7 @@ function submitBar() {
 function addExampleChips() {
   const chip = (label, onclick, isPhoto = false) => {
     const button = el('button', { className: 'chip', type: 'button', onclick, title: isPhoto ? 'Try this sample photo' : 'Try this description' });
-    if (isPhoto) { const glyph = el('span', { ariaHidden: 'true' }); setSvg(glyph, CAMERA_ICON); button.append(glyph.firstElementChild); }
+    if (isPhoto) { const glyph = el('span', { ariaHidden: 'true' }); setSvg(glyph, CAMERA_ICON); if (glyph.firstElementChild) button.append(glyph.firstElementChild); }
     button.append(label);
     return button;
   };
