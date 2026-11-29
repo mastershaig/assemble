@@ -49,7 +49,10 @@ async function startRecording(button, handlers) {
     const processor = context.createScriptProcessor(4096, 1, 1);
     take.processor = processor;
     processor.onaudioprocess = (e) => { if (!take.stopped) take.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
-    context.createMediaStreamSource(stream).connect(processor);
+    // Kept on the take: an unreferenced microphone source is garbage-collected by Chrome and the recording goes
+    // silent after a second or so.
+    take.source = context.createMediaStreamSource(stream);
+    take.source.connect(processor);
     processor.connect(context.destination);
   } catch {
     stopCapture(take);
@@ -63,6 +66,7 @@ function stopCapture(take) {
   clearTimeout(take.timer);
   showState(take.button, 'idle');
   take.processor?.disconnect();
+  take.source?.disconnect();
   take.stream?.getTracks().forEach((track) => track.stop());
   if (take.context && take.context.state !== 'closed') take.context.close();
 }
