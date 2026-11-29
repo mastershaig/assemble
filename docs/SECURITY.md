@@ -16,7 +16,7 @@ and loaded with Subresource Integrity.
 | SSRF | The server makes outbound requests only to fixed API hosts (F13, Gemini, Gradium, Tavily); no URL from a request is ever fetched. Source links that Tavily returns are shown only if they are `http(s)` URLs, open with `rel="noopener noreferrer"`, and sample photos are fetched only from same-origin `/samples/` paths. | `lib/f13.mjs`, `lib/gemini.mjs`, `lib/gradium.mjs`, `lib/research.mjs`, `public/assemble/result.js`, `public/assemble/composer.js` |
 | Path traversal | Static files: the path is decoded and normalized, then resolved and checked to stay inside `public/`. Dotfiles and `_private` folders (such as `public/_eval/`) are refused, and so are unknown file types and non-GET methods. Every cache file name is a hash; example slugs must match `^[a-z0-9-]{2,40}$`. Covered by unit tests. | `lib/static.mjs`, `test/server.test.mjs` |
 | Request bodies | Each route has a body limit: 256 KB by default, 4 MB on the image routes (`/api/vision/*`, `/api/manual/*`, `/api/f13/*`), 6 MB for recorded speech (`/api/voice/listen`). `Content-Length` is checked before the body is read. JSON is parsed safely: invalid JSON returns 400, and only a plain object is accepted. Every field is type-checked and length-checked. `/api/examples` (saving demo manuals) is off unless `ALLOW_EXAMPLE_SAVE=1` is set on a developer machine. | `lib/http.mjs`, `lib/routes.mjs` |
-| Abuse / cost | In-memory rate limit per IP on every API route (120 requests per minute, `RATE_LIMIT` to change it). A client over the limit gets `429` with `Retry-After`. | `lib/http.mjs`, `server.mjs` |
+| Abuse / cost | Every API call needs the signed visitor session the page sets (HttpOnly, SameSite=Strict, 12 h) and must be same-origin. Limits per IP and per session: 120 calls a minute (`RATE_LIMIT`), 600 paid model calls an hour (`PAID_LIMIT`), plus one budget for the whole deployment (`PROVIDER_BUDGET` 5000/hour, `PROVIDER_PARALLEL` 48 at once). `X-Forwarded-For` counts only from a private-network proxy, last entry. Over a limit: `429`/`503`. | `lib/session.mjs`, `lib/http.mjs`, `server.mjs` |
 | Error handling | Unexpected errors return a generic `Internal server error`. Details go only to the server log. | `lib/http.mjs` (`sendError`) |
 | Secrets | All keys live in `.env`, which is git-ignored. `.env.example` has empty values. The full git history was checked for key patterns (AIza, sk-, tvly-, Bearer, ghp_, AKIA, private keys) and for the actual key values: none were found. | `.gitignore` |
 | Runtime | Node 22+ is declared in `package.json` (`engines`). There are no npm dependencies, so there are no transitive CVEs. | `package.json` |
@@ -27,6 +27,23 @@ The repository started as a wider hackathon playground. Everything not used by A
 its API routes: the game studio and its AI-written game modules, ClickHouse scores, lesson and tactile-diagram generators,
 the physics demos, and the patent-figure tool with its web-page and image proxy (the only code that fetched URLs). The API is now 12 routes under `/api/f13`, `/api/vision`, `/api/manual`, `/api/research`, `/api/voice`
 and `/api/examples`, listed in `lib/routes.mjs`.
+
+## Aikido AI code analysis (2026-11-29)
+
+All 9 open issues, fixed in code:
+
+| Aikido issue | Fix | Commit |
+|---|---|---|
+| Uncontrolled resource consumption (high): disk via `/api/manuals`, answer cache, F13/TTS cache, example save | Every cache write goes through `storeFile` (per-folder file/byte/entry budgets, LRU eviction); manuals are shape- and size-checked (`manual-check.js`, body limit 4 MB); example catalog capped at 100 | `0cf3f9b`, `78ab4a8` |
+| Uncontrolled resource consumption (low): victim-browser DoS from saved manuals, part art, images, catalog, game crash; collector buffering | Saved manuals re-checked on open; steps/pieces/part drawings bounded; type-safe name match; 40 MB / 100 MP image cap before decoding; showcase fan-out capped; collector bodies size-capped | `78ab4a8`, `f49c2fd`, `19956ab`, `b672099` |
+| Missing authentication for critical function (provider-backed routes, voice) | Signed visitor session required on every API route, same-origin check, per-session quotas; example save only from the machine itself | `55e7f82` |
+| Missing rate limiting (guide generation, aggregate Gemini budget, `X-Forwarded-For` bypass) | Hourly paid-call quota per IP and session, deployment-wide provider budget and concurrency cap, trusted-proxy-only forwarded address | `55e7f82` |
+| Path traversal (`scripts/vendor-planner.mjs`) | realpath containment for reads under `src/` and writes under `public/vendor/planner/` | `041342b` |
+| Insufficient verification of data authenticity (three.js addons) | SRI entries for `OrbitControls.js` and `RoundedBoxGeometry.js` in the import map; 3D pieces validated | `1f8a488` |
+| Exposure of sensitive information (hold-to-talk) | A release during the pending microphone request cancels it; only an active hold is sent | `f3c0198` |
+| Improper input validation (Tavily text in prompts; SVG CSS overlay) | Research quoted as untrusted reference text, never as notes; sanitizer drops `<style>`, `style`, outside `url()` | `0c87ed6`, `0f4644c` |
+| XSS (malformed `partArt` escaping the SVG boundary) | `setSvg` adopts only SVG-namespace elements from an element allowlist | `0f4644c` |
+| SSRF (`scripts/bench/collect.mjs`) | Host allowlist with re-checked redirects (`fetch-safe.mjs`) | `b672099` |
 
 ## Aikido results before this pass
 
