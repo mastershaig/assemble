@@ -227,16 +227,13 @@ export function plainName(object) {
 
 // Optional too: without a plan the parts go in one by one, biggest first.
 const MAX_CONTEXT = 1500;
-// The person's notes come first and win; what Tavily found online follows as a hint.
-function plannerContext(notes, research) {
-  const found = research?.summary ? `Found online for a similar product (a hint, may not match exactly): ${research.summary}` : '';
-  return [notes, found].filter(Boolean).join('\n\n').slice(0, MAX_CONTEXT);
-}
+// The person's notes go as notes; what Tavily found online goes separately, and the server quotes it as untrusted.
+const plannerNotes = (notes) => String(notes || '').slice(0, MAX_CONTEXT);
 
 async function planAssembly(plan, groups, { variant, context, research }, addStep) {
   const step = addStep('Gemini plans the assembly order, inventory and hardware');
   try {
-    const assembly = await api('/api/manual/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant, context: plannerContext(context, research), general: isGeneral(plan) });
+    const assembly = await api('/api/manual/assembly', { object: plan.object, parts: groups.map((g) => g.name), category: plan.category, variant, context: plannerNotes(context), research: research?.summary || '', general: isGeneral(plan) });
     step.done(`${assembly.steps?.length || 0} steps${assembly.category ? ` · matched “${assembly.category}”` : ''}`);
     return assembly;
   } catch {
