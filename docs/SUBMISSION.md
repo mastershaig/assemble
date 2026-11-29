@@ -28,7 +28,7 @@ We also trained two of our own models with **distil labs**: a chat-edit model (l
 
 1. **F13 Espresso**: the core engine. Photo (reference image) or words → SVG with named parts. Draws the finished build, all fitting and tool icons. Its part names drive the inventory, the step plan, the quality gate, the labels and the video.
 2. **Google Gemini** (gemini-3.5-flash, embeddings): reads photos, measures boards, adapts proven designs, plans assemblies, chat changes, the 360° block model, similarity search over 2,225 products.
-3. **Gradium**: spoken narration (TTS) and hold-to-talk voice for notes and changes (STT).
+3. **Gradium**: spoken narration (TTS) and click-to-talk voice for notes and changes (STT).
 4. **Tavily**: looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result.
 5. **Aikido**: security scanning; all findings fixed (see `docs/SECURITY.md`).
 6. **distil labs**: two of our own models — a chat-edit model (live in the app, faster than Gemini, Gemini as fallback) and a furniture planner trained on 140+ real manuals.

@@ -37,7 +37,7 @@ Assemble makes one from a photo.
 
 - **The 3D guide.** A cover with the finished piece, then one step at a time: boards fly in, hardware call-outs show where each dowel and cam lock goes, and the panel lists what you need. Drag to turn the whole thing around; replay, pause, slow it down.
 - **The printable manual.** Below the guide: cover, everything-in-the-box page with counts, one sheet per step. Print as PDF or open the clean "Manual" page, ready to drop into a product listing.
-- **Edit by chat or voice.** "Make the legs splayed like in the photo", "four doors, not two", "add more screw details" — the guide rebuilds. Attach more photos so it sees what you mean. Hold the mic to speak instead of type.
+- **Edit by chat or voice.** "Make the legs splayed like in the photo", "four doors, not two", "add more screw details" — the guide rebuilds. Attach more photos so it sees what you mean. Click the mic, speak, click again: the words land in the box.
 - **360° view.** Gemini rebuilds the piece from boxes and cylinders in centimetres; three.js plays the same assembly in 3D. Drag to orbit; auto-rotate.
 
 ## How it works
@@ -71,7 +71,7 @@ We tested Assemble against **311 official assembly manuals** from three major br
 |---|---|---|
 | **F13 Espresso** | The core. Redraws photos and draws from words as SVG with a name on every part. Draws the finished build, every fitting icon — its part names drive the inventory, the step plan, the quality gate, the labels and the video. | `lib/f13.mjs`, `public/engine.js`, `public/assemble/f13-art.js`, `flat-guide.js` |
 | **Google Gemini** | Reads photos, measures boards, adapts proven designs, plans assemblies, chat edits, the 360° block model, embeddings for similarity search over 2,225 products | `lib/vision.mjs`, `lib/pieces.mjs`, `lib/spec.mjs`, `lib/adapt.mjs`, `lib/manual.mjs`, `lib/embed.mjs` |
-| **Gradium** | Spoken step narration (TTS) and hold-to-talk voice for notes and chat changes (STT) | `lib/gradium.mjs`, `lib/voice.mjs` |
+| **Gradium** | Spoken step narration (TTS) and click-to-talk voice for notes and chat changes (STT) | `lib/gradium.mjs`, `lib/voice.mjs` |
 | **Tavily** | Looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result | `lib/research.mjs` |
 | **Aikido** | Security scanning; all findings fixed (no innerHTML, sanitised SVG, CSP with script hashes, SRI, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
 
