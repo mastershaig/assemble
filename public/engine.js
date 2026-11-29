@@ -29,10 +29,13 @@ export const load = (src) => new Promise((ok, bad) => { const i = new Image(); i
 // file header, before decoding) are refused: a crafted image cannot exhaust the tab.
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 100_000_000;
+const MAX_UNREAD_BYTES = 4 * 1024 * 1024; // other formats (AVIF, BMP…): no header check, so only small files
 export async function shrink(blob, max = 1024) {
   if (blob.size > MAX_IMAGE_BYTES) throw new Error('This image is too large (up to 40 MB).');
   const dims = imageDimensions(new Uint8Array(await blob.slice(0, 256 * 1024).arrayBuffer()));
   if (dims && dims.w * dims.h > MAX_IMAGE_PIXELS) throw new Error('This image has too many pixels (up to 100 megapixels).');
+  // A header we cannot read gives no pixel count: only small files are decoded then (fail closed).
+  if (!dims && blob.size > MAX_UNREAD_BYTES) throw new Error('Please use a JPEG, PNG, WebP or GIF photo.');
   const url = URL.createObjectURL(blob);
   try {
     const img = await load(url);
