@@ -1,30 +1,45 @@
-// Safe SVG handling and F13 part naming. Every SVG (F13 drawings, generated manual pages) passes
-// through cleanSvg before it reaches the page, so nothing executable can be injected.
+// Safe SVG handling and F13 part naming. Every SVG (F13 drawings, generated manual pages, saved part art) passes
+// through cleanSvg before it reaches the page: only SVG drawing elements survive, with no scripts, no CSS and no
+// outside links, so nothing executable can be injected and nothing can be laid over the page.
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Strip everything executable from a parsed SVG: scripts, embedded documents, event handlers, animations that could
-// rewrite links, and any link that is not a local #fragment or an inline raster image.
+// The drawing elements the app and F13 use (plus their harmless relatives). Anything else is removed with its content.
+const ALLOWED = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan',
+  'title', 'desc', 'defs', 'symbol', 'use', 'clipPath', 'mask', 'pattern', 'marker', 'linearGradient', 'radialGradient', 'stop', 'image',
+  'filter', 'feGaussianBlur', 'feOffset', 'feMerge', 'feMergeNode', 'feFlood', 'feComposite', 'feColorMatrix', 'feBlend', 'feDropShadow']);
+const LOCAL_LINK = /^\s*(#|data:image\/(png|jpe?g|gif|webp);)/i;
+const hasOutsideUrl = (value) => [...value.matchAll(/url\(\s*['"]?\s*([^)'"\s]*)/gi)].some((m) => !m[1].startsWith('#'));
+
+// Strip everything that is not a plain drawing: unknown or non-SVG elements, event handlers, CSS (style elements and
+// attributes), links that are not a local #fragment or an inline raster image, url() references to anything but
+// #fragments, and javascript: values. An outer <svg> keeps no class, so app CSS cannot position it either.
 export function cleanSvg(root) {
-  for (const bad of root.querySelectorAll('script, foreignObject, iframe, embed, object, handler, listener, set')) bad.remove();
-  for (const a of root.querySelectorAll('animate, animateMotion, animateTransform')) if (/href|^on/i.test(a.getAttribute('attributeName') || '')) a.remove();
+  for (const el of [...root.querySelectorAll('*')]) if (!isAllowed(el)) el.remove();
   for (const el of [root, ...root.querySelectorAll('*')]) {
     for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name)) el.removeAttribute(a.name);
-      else if (/href$/i.test(a.name) && !/^\s*(#|data:image\/(png|jpe?g|gif|webp);)/i.test(a.value)) el.removeAttribute(a.name);
+      const name = a.name.toLowerCase();
+      const unsafe = name.startsWith('on') || name === 'style' || name === 'xml:base' || /javascript:/i.test(a.value)
+        || (/href$/.test(name) && !LOCAL_LINK.test(a.value)) || (!/href$/.test(name) && hasOutsideUrl(a.value));
+      if (unsafe) el.removeAttribute(a.name);
     }
   }
+  if (root.localName === 'svg') root.removeAttribute('class'); // an outer <svg> is the only element CSS can position
   return root;
 }
 
+const isAllowed = (el) => el.namespaceURI === SVG_NS && ALLOWED.has(el.localName);
+
 export function parseSvg(text) {
   const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
-  if (root.nodeName.toLowerCase() !== 'svg') throw new Error('Not an SVG');
+  if (root.namespaceURI !== SVG_NS || root.localName !== 'svg') throw new Error('Not an SVG');
   cleanSvg(root);
   for (const t of root.querySelectorAll('title, desc')) t.remove();
   return document.importNode(root, true);
 }
 
 // Put SVG markup built by the app into an element without innerHTML: parsed in an inert document, cleaned, then
-// adopted. Falls back to the HTML parser if the markup is not well-formed XML.
+// adopted. Falls back to the HTML parser if the markup is not well-formed XML; either way only SVG elements are
+// adopted (an HTML root, such as an unclosed <div>, is dropped).
 export function setSvg(host, markup) {
   let doc = new DOMParser().parseFromString(String(markup), 'image/svg+xml');
   let nodes = doc.querySelector('parsererror') ? null : [doc.documentElement];
@@ -32,6 +47,7 @@ export function setSvg(host, markup) {
     doc = new DOMParser().parseFromString(`<body>${markup}</body>`, 'text/html');
     nodes = [...doc.body.children];
   }
+  nodes = nodes.filter(isAllowed);
   nodes.forEach(cleanSvg);
   host.replaceChildren(...nodes.map((n) => document.importNode(n, true)));
 }
