@@ -4,7 +4,7 @@
 
 Upload a photo of *any* piece of furniture — from any brand, any shop, any angle — and Assemble turns it into a **step-by-step 3D assembly guide** with a **printable wordless manual**, ready in under a minute. Every board flies into place in the right order, with the exact dowels, cam locks and screws it needs. Drag to orbit it 360°. Print the manual as PDF, or hand the link to a customer.
 
-**No keys needed to explore:** the gallery on the start page opens seven finished guides instantly.
+**Live demo: https://assemble.178-104-39-197.sslip.io/** — upload your own furniture photo, or open one of the eight finished guides in the gallery instantly (no keys needed).
 
 https://github.com/user-attachments/assets/placeholder-video
 

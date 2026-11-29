@@ -37,7 +37,7 @@ We also trained two of our own models with **distil labs**: a chat-edit model (l
 
 - Repo: https://github.com/mastershaig/assemble
 - Video: _(add Loom/YouTube link)_
-- Live: _(add the deployed link)_
+- Live: https://assemble.178-104-39-197.sslip.io/
 - Run locally: `cp .env.example .env` (add keys) → `npm start` → http://localhost:5173. The gallery works without any keys.
 
 ## For the judges: what to click
