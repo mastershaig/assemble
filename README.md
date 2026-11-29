@@ -8,6 +8,8 @@ Upload a photo of *any* piece of furniture — from any brand, any shop, any ang
 
 [![Watch the demo](https://cdn.loom.com/sessions/thumbnails/a9dd79cff14d40b0aeae5ae5b2e49410-with-play.gif)](https://www.loom.com/share/a9dd79cff14d40b0aeae5ae5b2e49410)
 
+![Assemble — upholstered bed frame with 3D dimensions and F13 Espresso drawing](docs/product-screenshot.png)
+
 ---
 
 ## The idea
