@@ -71,3 +71,37 @@ test('input validators', () => {
 test('only the Assemble API is exposed', () => {
   assert.deepEqual([...ROUTES.keys()].map((k) => k.split(' ')[1].split('/')[2]).filter((v, i, a) => a.indexOf(v) === i).sort(), ['examples', 'f13', 'guide', 'manual', 'manuals', 'research', 'vision', 'voice']);
 });
+
+test('client IP: forwarded addresses count only from a private proxy, and only the entry it added', async () => {
+  const { clientIp } = await import('../lib/http.mjs');
+  const req = (peer, xff) => ({ socket: { remoteAddress: peer }, headers: xff ? { 'x-forwarded-for': xff } : {} });
+  process.env.TRUST_PROXY = '1';
+  try {
+    assert.equal(clientIp(req('172.18.0.2', '6.6.6.6, 1.2.3.4')), '1.2.3.4');
+    assert.equal(clientIp(req('8.8.8.8', '6.6.6.6')), '8.8.8.8');
+  } finally { delete process.env.TRUST_PROXY; }
+  assert.equal(clientIp(req('172.18.0.2', '1.2.3.4')), '172.18.0.2');
+});
+
+test('provider budget caps calls per window and calls at once', async () => {
+  const { createBudget } = await import('../lib/http.mjs');
+  const budget = createBudget({ max: 3, windowMs: 1000, parallel: 2 });
+  const a = budget.take(0), b = budget.take(0);
+  assert.ok(a && b);
+  assert.equal(budget.take(0), null); // two running
+  a();
+  assert.ok(budget.take(0));
+  assert.equal(budget.take(0), null); // three used this window
+  b();
+  assert.ok(budget.take(2000));
+});
+
+test('sessions: signed cookies are accepted, forged or expired ones are not', async () => {
+  const { newToken, sessionOf } = await import('../lib/session.mjs');
+  const token = newToken(undefined, 1_000_000_000_000);
+  const req = (t) => ({ headers: { cookie: `x=1; assemble_session=${t}` } });
+  assert.ok(sessionOf(req(token), 1_000_000_000_000));
+  assert.equal(sessionOf(req(token.slice(0, -2) + 'aa'), 1_000_000_000_000), null);
+  assert.equal(sessionOf(req(token), 1_000_000_000_000 + 13 * 3600_000), null);
+  assert.equal(sessionOf({ headers: {} }), null);
+});
