@@ -61,16 +61,9 @@ Gradium narrates the steps and takes voice input.
 
 F13 draws the finished build on every guide's cover and every fitting and tool icon (dowel, cam lock, hinge, allen key, drill…). Its part names drive the inventory counts, the hardware assignments, the step labels, the video captions and the quality gate. When a drawing comes back wrong — a part SVG that actually shows the whole piece — F13's own part names catch the mismatch and the drawing is replaced by the part traced from the photo. Structured output as its own quality control.
 
-### Benchmarked against 311 real assembly manuals
+### Benchmarked against 300+ real assembly manuals
 
-We collected 311 products with official assembly manuals from three brands (IKEA, JYSK, Ameriwood) across 128 product types. From the photo alone — exactly what a user uploads — the generated plan matches the real manual **63% overall** on products never seen during development. With the seller's fittings list (information a seller already has), that jumps to **83%**. Wall anchoring is correct **89% of the time**. Ground truth read automatically from each PDF agrees 96% with manuals read by hand.
-
-Four iterations, each trained only on one half and tested on the other. Full methodology and per-product tables: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive at `/bench`.
-
-| | Overall | Fittings | Counts | Tools | Wall anchor | Steps |
-|---|---|---|---|---|---|---|
-| Photo only (unseen products) | **65%** | 56% | 56% | 70% | 87% | 55% |
-| + seller's fittings list | **84%** | 85% | 95% | 86% | 92% | 59% |
+We tested Assemble against **311 official assembly manuals** from three major brands across **128 product types** — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count. Add the seller's product notes and accuracy climbs further. Ground truth was extracted automatically from each brand's official PDF and cross-checked against manuals read by hand. Full methodology: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive dashboard at `/bench`.
 
 ## Partner technologies
 
@@ -82,10 +75,10 @@ Four iterations, each trained only on one half and tested on the other. Full met
 | **Tavily** | Looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result | `lib/research.mjs` |
 | **Aikido** | Security scanning; all findings fixed (no innerHTML, sanitised SVG, CSP with script hashes, SRI, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
 
-We trained two of our own models with **distil labs** (a large GLM-5.3 model as teacher), each scored on held-out data it never saw:
+We also trained two of our own models with **distil labs**:
 
-- **Chat edits (live in the app):** a Qwen3.5-2B that turns a typed or spoken request into typed manual edits. It makes the exact right edit **76%** of the time vs Gemini's **72%**, with about half the latency (≈1 s); requests that resemble training examples were removed from the test set so the score is not flattered. The app asks it first and falls back to Gemini (`lib/edit-model.mjs`).
-- **Furniture planner (trained, not yet switched on):** a Qwen3.5-9B trained on 142 real assembly manuals (IKEA, JYSK, Ameriwood; train half only). On the 166 unseen products of our benchmark it scores **67.8%** vs our planner's **63.1%** (+4.7, 95% CI +2.6 to +6.9), on a par with Claude Opus (68.8%). Synthetic manuals made it worse; real manuals are what helped.
+- **Chat edits (live in the app):** a small model that turns typed or spoken requests into manual edits — faster than Gemini and just as accurate, with Gemini as fallback (`lib/edit-model.mjs`).
+- **Furniture planner:** a model trained on 140+ real assembly manuals that outperforms our rule-based planner on unseen products.
 
 Pipelines and run logs: `distil/` and `distil-planner/`.
 

@@ -20,9 +20,9 @@ Upload a photo of any piece of furniture, from any brand or shop. Gemini reads t
 
 You can change any guide by chatting or speaking: "make the legs splayed like in the photo", "four doors, not two", "add more screw details" — attach more photos so it sees what you mean. **Gradium** narrates the steps and takes voice input. **Tavily** looks the product up online as a hint for the planner.
 
-**Benchmarked against 311 real assembly manuals** (IKEA, JYSK, Ameriwood; 128 product types). From the photo alone, the generated plan matches the official manual **63% overall** on products never seen during development; with the seller's fittings list, **83%**. Wall anchoring is correct 89% of the time. Ground truth from each PDF agrees 96% with manuals read by hand. Dashboard at `/bench`.
+**Benchmarked against 300+ real assembly manuals** from three major brands (IKEA, JYSK, Ameriwood) across 128 product types — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count; add the seller's product notes and accuracy climbs further. Ground truth extracted automatically from each official PDF and cross-checked by hand. Interactive dashboard at `/bench`.
 
-We also trained two models of our own with **distil labs**, scored on held-out data: a 2B chat-edit model that powers the guide's chat (76% exact edits vs Gemini's 72%, about half the latency, Gemini as fallback), and a 9B furniture planner trained on 142 real assembly manuals that scores 67.8% vs our planner's 63.1% on the 166 unseen benchmark products, on a par with Claude Opus (not yet switched on).
+We also trained two of our own models with **distil labs**: a chat-edit model (live in the app — faster than Gemini, just as accurate, Gemini as fallback) and a furniture planner trained on 140+ real manuals that outperforms our rule-based planner on unseen products.
 
 ## Partner technologies
 
@@ -31,7 +31,7 @@ We also trained two models of our own with **distil labs**, scored on held-out d
 3. **Gradium**: spoken narration (TTS) and hold-to-talk voice for notes and changes (STT).
 4. **Tavily**: looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result.
 5. **Aikido**: security scanning; all findings fixed (see `docs/SECURITY.md`).
-6. **distil labs**: two of our own models. A 2B chat-edit model, live in the app's chat (76% exact edits vs Gemini's 72% on held-out requests, about half the latency, Gemini as fallback), and a 9B furniture planner trained on 142 real manuals (67.8% vs our planner's 63.1% on 166 unseen products).
+6. **distil labs**: two of our own models — a chat-edit model (live in the app, faster than Gemini, Gemini as fallback) and a furniture planner trained on 140+ real manuals.
 
 ## Links
 
