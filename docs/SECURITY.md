@@ -51,3 +51,5 @@ The last scan was of an older commit. It showed 6 "document write method" XSS fi
 `public/dive.js`, which had already been fixed in later commits. Its 3 surface-monitoring findings (CSP, HSTS,
 clickjacking) were for the domain `testavi.com`, which is not this app. The other findings were low-severity items
 that Aikido had already ignored.
+- Missing rate limiting (aggregate provider budget): every Gemini and F13 attempt, retries and fan-out included, now passes one shared per-process budget (lib/provider-budget.mjs: PROVIDER_CALLS per hour, PROVIDER_CALLS_PARALLEL at once); when spent, calls fail fast with 503 and are not retried.
+- Uncontrolled resource consumption (image decoding): an image whose header gives no pixel count is only decoded when it is at most 4 MB.
