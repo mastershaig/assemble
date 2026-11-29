@@ -108,7 +108,7 @@
   .cat-n { margin-left:6px; color:var(--faint); }
   .pgrid { display:grid; grid-auto-flow:column; grid-auto-columns:132px; gap:14px; overflow-x:auto; padding-bottom:8px; scroll-snap-type:x proximity; }
   .pcard { display:flex; flex-direction:column; gap:6px; background:none; border:0; padding:0; text-align:left; color:var(--ink); cursor:pointer; scroll-snap-align:start; }
-  .pcard-art img { display:block; width:100%; aspect-ratio:210/297; object-fit:cover; object-position:top; background:#fff; border:1px solid var(--line-2); transition:border-color .2s; }
+  .pcard-art img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; object-position:center 32%; background:#fff; border:1px solid var(--line-2); transition:border-color .2s; } /* the cover is cropped to its drawing: no title, no icon row */
   .pcard:hover .pcard-art img { border-color:var(--navy); }
   .pcard-text { display:block; font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); line-height:1.35; }
   .pcard-text b { color:var(--ink); font-weight:600; }
