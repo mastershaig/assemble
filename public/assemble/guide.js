@@ -9,7 +9,7 @@ import { hardwareGlyph } from './pictograms.js';
 import { fittingArt, toolArt as f13ToolArt, finishedRender, drawBuild } from './f13-art.js';
 import { narrate, stopNarration } from './narration.js';
 import { applyBlueprintColors } from './blueprint.js';
-import { TOOL_INFO, WARN_TEXT, BIG_WARNINGS, GLYPH_FOR_KIND, GLYPH_FOR_TOOL, icon, fmtMin } from './guide-copy.js';
+import { TOOL_INFO, WARN_TEXT, BIG_WARNINGS, GLYPH_FOR_KIND, GLYPH_FOR_TOOL, icon } from './guide-copy.js';
 import { manualSheets } from './manual-book.js';
 import { mountChat } from './guide-chat.js';
 import { flatBook, fetchPartArt } from './flat-guide.js';
@@ -327,12 +327,17 @@ function stepPanel() {
   ], [roundBack(), primary(last ? 'Done, finish' : 'Done, next step', next)]);
 }
 
+// Names arrive in capitals from some paths ("TEAL NIGHTSTAND"): one capital letter reads calmer.
+const sentenceCase = (name) => { const s = String(name).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+// "1 h 13" fits the narrow stats box where "1 h 13 min" ran into the next column.
+const shortMin = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`);
+
 function donePanel() {
   const { plan, book } = guide, t = book.totals(), tall = plan.spec.size?.h > 70;
   const item = (text) => el('li', {}, svgSpan(icon('check', 16)), ` ${text}`);
-  return pane('done', el('header', { className: 'pane-head' }, el('h2', { className: 'done-title', textContent: `You built it: ${plan.spec.name.toLowerCase()}.` }), el('p', { className: 'sub center', textContent: 'Step back and admire it.' })), [
+  return pane('done', el('header', { className: 'pane-head' }, el('h2', { className: 'done-title', textContent: `You built it: ${sentenceCase(plan.spec.name)}.` }), el('p', { className: 'sub center', textContent: 'Step back and admire it.' })), [
     book.flat ? flatFigure(book.drawing(), 'Your finished build, drawn by F13 Espresso') : finishedFigure(plan.spec.name),
-    el('dl', { className: 'stats' }, el('div', {}, el('dt', { textContent: 'Typical time' }), el('dd', { textContent: fmtMin(t.minutes || plan.spec.minutes) })), el('div', {}, el('dt', { textContent: 'Steps' }), el('dd', { textContent: String(plan.steps.length) })), el('div', {}, el('dt', { textContent: 'Fittings' }), el('dd', { textContent: String(t.fittings) }))),
+    el('dl', { className: 'stats' }, el('div', {}, el('dt', { textContent: 'Typical time' }), el('dd', { textContent: shortMin(t.minutes || plan.spec.minutes) })), el('div', {}, el('dt', { textContent: 'Steps' }), el('dd', { textContent: String(plan.steps.length) })), el('div', {}, el('dt', { textContent: 'Fittings' }), el('dd', { textContent: String(t.fittings) }))),
     sectionTitle('Before you load it up'),
     el('ul', { className: 'after' }, ...(book.flat ? [item('Check every part sits firmly.'), item('Spare fittings are normal. Keep them with the manual.'), item('Flatten the box for recycling.')]
       : [...(tall ? [item('Double check it’s fixed to the wall.')] : []), item('Tighten every bolt again after a week. Wood settles.'), item('Spare fittings are normal. Tape the bag inside, with the Allen key.'), item('Flatten the box for recycling.')])),
@@ -434,7 +439,7 @@ function closeSeller() {
 
 // The finished piece, rendered by F13 Espresso (photo: true) while the person reads the done page.
 function finishedFigure(name) {
-  const figure = el('figure', { className: 'f13-figure render' }, el('figcaption', { textContent: 'F13 Espresso is rendering your finished piece…' }));
+  const figure = el('figure', { className: 'f13-figure render' }, el('figcaption', { textContent: 'F13 is rendering it…' }));
   finishedRender(name, guide.photo).then((src) => {
     if (src) figure.replaceChildren(el('img', { src, alt: `${name}, rendered by F13 Espresso` }), el('figcaption', { textContent: 'Your finished piece, rendered by F13 Espresso' }));
     else figure.remove();

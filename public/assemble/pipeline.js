@@ -34,7 +34,7 @@ export async function manualFromPhotos(urls, notes, addStep) {
   const [plan, f13, research, pieces, similarGuide] = await Promise.all([describing, drawing, researching, piecing, planning]);
   // The pieces read off this photo describe this exact piece of furniture, so the guide is built from them; the closest
   // proven design is the plan only when there are no pieces (a sofa, say).
-  const guide = (pieces && await guideFromPieces(plainName(plan.object), pieces)) || similarGuide;
+  const guide = (pieces && await guideFromPieces(plainName(plan.object), pieces, plan.category)) || similarGuide;
   const from = `From ${urls.length > 1 ? `${urls.length} photos` : 'your photo'}${notes ? ' and your notes' : ''}`;
   const art = f13 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(f13.svg)}` : null;
   const common = { photo, context: notes, extras, research, ...specOrigin(guide) };
@@ -107,9 +107,10 @@ async function planFromPhoto(photo, extras, plan, notes, research, addStep) {
   return planned(step, () => api('/api/manual/spec', { image: photo, extras, context: notes, research: research?.summary || '', plan: { object: plan.object, product: plan.product || '', category: plan.category } }));
 }
 
-async function guideFromPieces(name, pieces) {
+// type: the furniture type Gemini matched, so the fittings and tools follow that type's real manuals.
+async function guideFromPieces(name, pieces, type = null) {
   try {
-    const reply = await api('/api/manual/custom-spec', { name, pieces });
+    const reply = await api('/api/manual/custom-spec', { name, pieces, ...(type ? { type } : {}) });
     return reply.spec ? reply : null;
   } catch {
     return null;
@@ -124,7 +125,8 @@ async function planFromWords(description, addStep) {
 async function planned(step, request) {
   try {
     const result = await request();
-    if (!result.spec) { step.fail(); return null; }
+    // No furniture design fits (a car, an animal, a time machine): not an error, F13's drawing makes the guide instead.
+    if (!result.spec) { step.done('not furniture · F13 draws it instead'); return null; }
     const like = result.via === 'similar' ? ' · adapted from a proven design' : result.via === 'custom' ? ' · planned from its pieces' : '';
     step.done(`${result.spec.archetype}${like}`);
     return result;

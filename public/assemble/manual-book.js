@@ -22,16 +22,10 @@ export function manualSheets(plan, vendor, drawing) {
 export const sheet = (className, ...children) => el('section', { className: `msheet ${className}` }, ...children.filter(Boolean));
 export const sheetHead = (label, title) => el('header', { className: 'msheet-head' }, el('span', { className: 'msheet-label', textContent: label }), title ? el('h3', { textContent: title }) : null);
 
-// "In the box" over as many A4 pages as it needs: an A4 sheet holds three rows of three parts, and the fittings list
-// goes on the last page (a page of its own when the last one is nearly full).
-const PARTS_PER_SHEET = 9;
-const ROOM_FOR_FITTINGS = 6; // parts that still leave room for the fittings list
+// "In the box" as one sheet: on screen its parts grid scrolls when it is longer than the A4 page, and the fittings list
+// stays at the bottom; printed, the sheet runs over as many pages as it needs. (Returns a list of sheets.)
 export function partSheets(tiles, fittingList) {
-  const pages = [];
-  for (let k = 0; k < tiles.length || !pages.length; k += PARTS_PER_SHEET) pages.push(tiles.slice(k, k + PARTS_PER_SHEET));
-  if (fittingList && pages.at(-1).length > ROOM_FOR_FITTINGS) pages.push([]);
-  return pages.map((page, k) => sheet('parts', sheetHead(k ? 'In the box, continued' : 'In the box', 'Parts'),
-    page.length ? el('div', { className: 'mparts' }, ...page) : null, k === pages.length - 1 ? fittingList : null));
+  return [sheet('parts', sheetHead('In the box', 'Parts'), el('div', { className: 'mparts' }, ...tiles), fittingList)];
 }
 
 function coverSheet(plan, drawing, pictures) {

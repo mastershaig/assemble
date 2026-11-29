@@ -39,6 +39,8 @@ async function predict(product, truth, mode) {
 // The app's furniture path (public/assemble/pipeline.js): describe → pieces (when the photo is known furniture) →
 // custom spec; otherwise the similarity spec. No Tavily lookup, like the older runs.
 const MIN_PIECES = 3;
+// The planner's fitting kinds in the benchmark's vocabulary (its display names mislead: "Allen bolt" is a bolt, not a key).
+const FITTING_OF_KIND = { dowel: 'dowel', cam: 'cam lock', camScrew: 'cam lock bolt', screw: 'screw', nail: 'nail', pin: 'shelf pin', legScrew: 'screw', bolt: 'bolt', bracket: 'wall bracket', angle: 'bracket', plate: 'bracket', glide: 'foot', foot: 'foot', cap: 'plug', nut: 'nut', washer: 'washer', hinge: 'hinge', flatHinge: 'hinge', runner: 'drawer runner', knob: 'knob', handle: 'handle', clip: 'clip', castor: 'caster', strap: 'wall bracket' };
 const isKnownFurniture = (plan) => plan.furniture !== false && Boolean(plan.category) && plan.category !== 'other';
 
 async function predictApp(product, truth, mode) {
@@ -48,7 +50,7 @@ async function predictApp(product, truth, mode) {
   let spec = null, via = 'none';
   if (isKnownFurniture(plan)) {
     const { pieces = [] } = await planPieces({ object: plan.object, category: plan.category, photo, notes, counts: plan.counts || null });
-    if (pieces.length >= MIN_PIECES) { spec = customSpecFromPieces({ name: plan.object, pieces }); via = 'pieces'; }
+    if (pieces.length >= MIN_PIECES) { spec = customSpecFromPieces({ name: plan.object, pieces, type: plan.category }); via = 'pieces'; }
   }
   if (!spec && plan.furniture !== false) {
     const found = await specFromPhoto({ photo, notes, plan: { object: plan.object, product: plan.product || '', category: plan.category } });
@@ -56,7 +58,7 @@ async function predictApp(product, truth, mode) {
   }
   if (!spec) return { object: plan.object, category: plan.category || null, via, hardware: [], tools: [], notes: [], people: 1, steps: 1 };
   const built = buildPlan(spec);
-  const hardware = built.hardware.filter((h) => !h.notIncluded).map((h) => ({ type: h.name, count: h.qty }));
+  const hardware = built.hardware.filter((h) => !h.notIncluded).map((h) => ({ type: FITTING_OF_KIND[h.kind] || h.name, count: h.qty }));
   const tools = built.tools.filter((t) => !t.optional).map((t) => t.id);
   const wall = built.steps.some((s) => s.wall || (s.warnings || []).includes('wall'));
   const people = Math.max(1, ...built.steps.map((s) => +s.people || 1));

@@ -70,7 +70,7 @@
 #guide .hw-box { border-radius: 0; box-shadow: inset 0 0 0 1.5px var(--ink); background: #fff; }
 #guide .hw-box-item b { font-family: var(--mono); }
 #guide .stage-callout { left: auto; right: 24px; top: 150px; border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink); }
-#guide .stage-ctl { left: auto; right: 20px; bottom: 20px; gap: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+#guide .stage-ctl { left: 20px; right: auto; bottom: 20px; gap: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--ink); } /* bottom-left: the floating "Change it" button owns the bottom-right */
 #guide .icon-btn.float, #guide .pill-btn.float { border-radius: 0; background: transparent; box-shadow: none; border-right: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 #guide .icon-btn.float:hover, #guide .pill-btn.float:hover, #guide .pill-btn.float.on { background: #fff3c2; box-shadow: none; }
 #guide .drag-hint, #guide .sheet-caption { left: auto; right: 20px; bottom: 70px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
@@ -198,3 +198,16 @@
 .ref-view img { max-width: min(80vw, 900px); max-height: 80vh; object-fit: contain; background: #fff; border: 1px solid #fff; }
 .ref-view-hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .7); font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
 @media (max-width: 560px) { #guide .ref-photo img { width: 40px; height: 30px; } }
+
+/* "In the box": when the parts (with long names and sizes) do not fit the A4 sheet, the grid scrolls inside it
+   instead of being cut off; printed, the sheet grows over as many pages as it needs. */
+.msheet.parts .mparts { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b9c0ca transparent; padding-right: 2px; }
+.msheet.parts .mfittings { flex: none; }
+@media print { .msheet.parts .mparts { overflow: visible; } #guidePrint .msheet.parts { height: auto; min-height: 275mm; } }
+
+#guide .stage-ctl .icon-btn.float, #guide .stage-ctl .pill-btn.float { background: #fff; background-image: none; box-shadow: none; }
+#guide .stage-ctl .icon-btn.float:hover, #guide .stage-ctl .pill-btn.float:hover, #guide .stage-ctl .pill-btn.float.on { background: #fff3c2; }
+
+/* Done page: stats values fit their third of the box; the F13 render placeholder stays on one short line. */
+#guide .stats dd { font-size: 18px; overflow: hidden; text-overflow: ellipsis; }
+#guide .f13-figure.render figcaption { text-align: center; }
