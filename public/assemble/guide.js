@@ -475,8 +475,7 @@ function toggleVoice(e) {
 }
 
 addEventListener('keydown', (e) => {
-  const gameOpen = byId('game') && !byId('game').classList.contains('hidden'); // "Build it yourself" opens over the guide
-  if (!guide || gameOpen || e.target.closest?.('input, textarea')) return;
+  if (!guide || e.target.closest?.('input, textarea')) return;
   if (e.key === 'ArrowRight') next();
   else if (e.key === 'ArrowLeft') back();
   else if (e.key.toLowerCase() === 'r' && guide.phase === 'steps') guide.stage.replay();

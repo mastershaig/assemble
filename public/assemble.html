@@ -207,30 +207,6 @@
   body.in-guide { overflow:hidden; }
   #guide .gico { display:inline-grid; place-items:center; line-height:0; }
   #guide .tb-actions { display:flex; gap:8px; align-items:center; }
-  /* Build it yourself (game) */
-  .game { position:fixed; inset:0; z-index:15; background:#000c; display:flex; align-items:center; justify-content:center; padding:16px; }
-  .game .gbox { position:relative; background:#fff; color:#111; border-radius:12px; width:min(1100px,100%); height:min(760px,100%); display:flex; flex-direction:column; overflow:hidden; }
-  .gtop { display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid #e5e5e5; flex-wrap:wrap; font-size:14px; }
-  .gtop b { font-size:16px; letter-spacing:.04em; }
-  .gtop .gstat { color:#555; font-variant-numeric:tabular-nums; }
-  .gtop .btn { background:#fff; color:#111; border-color:#ccc; }
-  .gtop .btn[aria-pressed="true"] { border-color:#111; }
-  .gstage { flex:1; min-height:0; touch-action:none; user-select:none; }
-  .gstage svg { display:block; width:100%; height:100%; }
-  .gpart { cursor:grab; }
-  .gpart.dragging { cursor:grabbing; filter:drop-shadow(0 2px 3px #0005); }
-  .gpart.placed { cursor:default; }
-  .gpart:not(.dragging) { transition:transform .22s ease-out; }
-  .ghint { animation:gpulse .4s ease-in-out 4 alternate; }
-  .ghint path { fill:#ffcc00 !important; stroke:#c9a200 !important; }
-  @keyframes gpulse { from { opacity:.35 } to { opacity:.95 } }
-  .gsay { padding:8px 14px; border-top:1px solid #e5e5e5; font-size:14px; color:#333; min-height:38px; }
-  .gend { position:absolute; inset:0; background:#fffffff2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:24px; }
-  .gend h3 { margin:0; font-size:clamp(26px,4vw,40px); letter-spacing:-0.02em; }
-  .gend p { margin:0 0 8px; color:#444; max-width:520px; }
-  .gend .acts2 { display:flex; gap:8px; }
-  .gend .pri { background:#111; color:#fff; border-color:#111; }
-  .gend .btn { background:#fff; color:#111; border-color:#ccc; }
   /* ---------- Inside pages in the guide's blueprint language: navy bars with mono labels, square cards with 1px navy
      borders, yellow for the one main action, grid paper wherever the content is a drawing. ---------- */
   .steps { position:relative; margin:56px auto; padding:0; gap:0; border:1px solid var(--navy); border-radius:var(--r); overflow:hidden; }
@@ -278,33 +254,17 @@
   .player .bar .btn { color:var(--ink); border-color:var(--line-2); font-family:var(--mono); font-size:12px; letter-spacing:.06em; }
   .player .btn[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
   .player .note { color:var(--muted) !important; font-family:var(--mono); }
-  /* Build it yourself */
-  .game { background:rgba(14,35,64,.86); }
-  .game .gbox { border-radius:var(--r); border:1px solid var(--navy); color:var(--ink); }
-  .gtop { background:var(--navy); color:#fff; border-bottom:1px solid var(--navy); font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
-  .gtop b { font-size:13px; letter-spacing:.12em; }
-  .gtop .gstat { color:rgba(255,255,255,.82); }
-  .gtop .btn { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; }
-  .gtop .btn:hover { border-color:var(--sun); }
-  .gtop .btn[aria-pressed="true"] { border-color:#fff; }
-  .gstage { background:var(--grid-paper), #fbfaf6; }
-  .gsay { border-top:1px solid var(--navy); font-family:var(--mono); font-size:12.5px; color:var(--ink); }
-  .gend { background:rgba(251,250,246,.96); }
-  .gend h3 { font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em; }
-  .gend .pri { background:var(--sun); color:var(--navy); border-color:var(--navy); }
-  .gend .btn { color:var(--ink); border-color:var(--line-2); }
   /* Zoom viewer */
   .zoom { background:var(--grid-blue), rgba(18,53,95,.97); }
   .zcontent { box-shadow:none; outline:1px solid #fff; }
   .zbar { background:var(--navy); border-top:1px solid rgba(255,255,255,.14); }
   .zbar .btn { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); font-family:var(--mono); font-size:12px; letter-spacing:.08em; }
   .zbar .btn:hover { border-color:var(--sun); }
-  @media (prefers-reduced-motion: reduce) { .gpart:not(.dragging) { transition:none; } .ghint { animation:none; } }
   @media (max-width: 980px) { .result { grid-template-columns:1fr; } .assistant { position:static; max-height:none; order:2; } .bp-hero { grid-template-columns:1fr; gap:24px; } .hero-sheet { min-height:280px; } .bp-process { grid-template-columns:repeat(2,minmax(0,1fr)); } .bp-process li:nth-child(3) { border-left:0; } .bp-process li:nth-child(n+3) { border-top:1px solid var(--line); } }
   @media (max-width: 560px) { body > main { padding:0 16px 60px; } header.top { padding:0 16px; gap:12px; } nav.links a:not(.bench) { display:none; } .bp-band { padding:24px 16px; } .bp-drop { min-height:140px; } .search-ico { display:none; } .search-box input { font-size:16px; } .bp-process { grid-template-columns:1fr; } .bp-process li + li { border-left:0; border-top:1px solid var(--line); } .bp-fig-head span + span { display:none; } .rtabs { overflow-x:auto; } }
   @media print {
     @page { size:A4 portrait; margin:0; }
-    body { background:#fff; } header.top, #home, #steps, .rtabs, .rhead, .source, .player, .game, #guide, .assistant, .partsbar, .note { display:none !important; }
+    body { background:#fff; } header.top, #home, #steps, .rtabs, .rhead, .source, .player, #guide, .assistant, .partsbar, .note { display:none !important; }
     body > main { padding:0; max-width:none; } .result { display:block; } .pages { display:block; padding:0; border:0; background:none; }
     .page { border:0; box-shadow:none; border-radius:0; page-break-after:always; transform:none; }
     .page svg { width:210mm; height:297mm; }
@@ -382,7 +342,7 @@
 
   <section id="result" class="hidden">
     <nav class="rtabs" id="rtabs" aria-label="This guide">
-      <button type="button" class="rtab hidden" id="tabGuide">01 Guide</button><button type="button" class="rtab on" id="tabPages" aria-current="page">02 Manual pages</button><button type="button" class="rtab" id="tabGame">03 Build it yourself</button><button type="button" class="rtab" id="tabVideo">04 Video</button>
+      <button type="button" class="rtab hidden" id="tabGuide">01 Guide</button><button type="button" class="rtab on" id="tabPages" aria-current="page">02 Manual pages</button><button type="button" class="rtab" id="tabVideo">03 Video</button>
     </nav>
     <div class="result">
       <aside class="assistant" aria-label="Assistant">
@@ -394,7 +354,7 @@
       <div>
         <div class="rhead">
           <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div><div class="sub sources hidden" id="rsources"></div></div>
-          <div class="acts"><button class="pri hidden via-tab" id="stepbuild" type="button" title="The step-by-step guide in 3D: tools, parts, every step">Build step by step</button><button class="pri via-tab" id="play">Watch the video</button><button class="btn via-tab" id="build" type="button" title="Drag the parts into place against the clock">Build it yourself</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
+          <div class="acts"><button class="pri hidden via-tab" id="stepbuild" type="button" title="The step-by-step guide in 3D: tools, parts, every step">Build step by step</button><button class="pri via-tab" id="play">Watch the video</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
         </div>
         <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Line art → vector parts</figcaption></figure></div>
         <p class="note" style="margin:0 0 12px">Click any page to zoom · hover a part name to highlight it on every page.</p>
@@ -423,14 +383,6 @@
   </div>
 </div>
 <div class="planner hidden" id="guide" role="dialog" aria-label="Step-by-step guide"></div>
-<div class="game hidden" id="game" role="dialog" aria-label="Build it yourself">
-  <div class="gbox">
-    <div class="gtop"><b id="gTitle"></b><span class="gstat" id="gProgress"></span><span class="gstat" id="gTime">0:00</span><span class="gstat" id="gScore"></span><span style="margin-left:auto"></span><button class="btn" id="gHint" type="button" title="Show where the next part goes (−25 points)">Hint</button><button class="btn" id="gVoice" type="button" aria-pressed="true" title="The coach's voice (Gradium)">Voice on</button><button class="btn" id="gClose" type="button">Close</button></div>
-    <div class="gstage" id="gameStage" aria-label="Drag every part onto the faint outline"></div>
-    <div class="gsay" id="gSay" aria-live="polite"></div>
-    <div class="gend hidden" id="gEnd"><h3 id="gRank"></h3><p id="gStats"></p><div class="acts2"><button class="pri" id="gAgain" type="button">Play again</button><button class="btn" id="gBack" type="button">Back to manual</button></div></div>
-  </div>
-</div>
 <div class="zoom hidden" id="zoom" role="dialog" aria-label="Page zoom">
   <div class="zview" id="zview"><div class="zcontent" id="zcontent"></div></div>
   <div class="zbar"><button class="btn" id="zprev" title="Previous page">←</button><button class="btn" id="zout" title="Zoom out">−</button><button class="btn" id="zreset" title="Fit">Fit</button><button class="btn" id="zin" title="Zoom in">+</button><button class="btn" id="znext" title="Next page">→</button><span class="note" style="color:#ddd !important">scroll or pinch to zoom · drag to move · double-click to zoom</span><button class="btn" id="zclose" style="margin-left:auto">Close</button></div>

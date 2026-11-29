@@ -9,7 +9,6 @@ import { initComposer, describeInWords } from './composer.js';
 import { initAssistant, greet, postMessage } from './assistant.js';
 import { initPageViewer } from './page-viewer.js';
 import { initPlayer, openPlayer } from './player.js';
-import { initGame, openGame } from './game.js';
 import { openGuide, openFlatGuide, closeGuide, openSellerManual, openFlatSeller } from './guide.js';
 import { reset3dModel } from './scene3d.js';
 import { exportManual, loadExample, loadGenerated, saveExample, saveGenerated, exampleInHash, showExampleInHash, generatedInHash, sellerPageInHash, showGeneratedInHash, clearHash } from './examples.js';
@@ -101,7 +100,6 @@ function openManualGuide(manual) {
     onSeller: () => openManualPage(manual),
     extras: [
       { label: 'Manual', run: () => openManualPage(manual) },
-      { label: 'Build it yourself', run: () => openGame(manual) },
     ],
   }).catch(showFailure);
 }
@@ -119,7 +117,6 @@ function openFlatManualGuide(manual, { isExample = false } = {}) {
     onSeller: () => openManualPage(manual),
     extras: [
       { label: 'Manual', run: () => openManualPage(manual) },
-      { label: 'Build it yourself', run: () => openGame(manual) },
     ],
   });
 }
@@ -187,11 +184,9 @@ function init() {
   initAssistant({ onManualChanged: afterEdit, onRedraw: describeInWords });
   initPageViewer();
   initPlayer();
-  initGame();
   byId('new').onclick = () => showScreen('home');
   byId('print').onclick = () => print();
   byId('play').onclick = () => { if (currentManual()) openPlayer(currentManual()); };
-  byId('build').onclick = () => { if (currentManual()) openGame(currentManual()); };
   byId('stepbuild').onclick = () => { if (currentManual()) present(currentManual()); };
   byId('regen').onclick = regenerate;
   byId('f13redraw').onclick = redrawWithF13;

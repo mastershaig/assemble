@@ -6,8 +6,8 @@ import { buildPages } from './manual-pages.js';
 import { openPageViewer } from './page-viewer.js';
 import { kindsOfParts } from './assembly-plan.js';
 
-// The tab bar on top of the manual: the 3D guide, these pages, the game and the video, each one click away.
-const TAB_TARGETS = { tabGuide: 'stepbuild', tabGame: 'build', tabVideo: 'play' };
+// The tab bar on top of the manual: the 3D guide, these pages, and the video, each one click away.
+const TAB_TARGETS = { tabGuide: 'stepbuild', tabVideo: 'play' };
 let tabsWired = false;
 
 function wireTabs() {
