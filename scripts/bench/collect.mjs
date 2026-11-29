@@ -3,6 +3,7 @@
 // Run: node --env-file=.env --import ./lib/doh.mjs scripts/bench/collect.mjs [maxProducts]
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { LIMITS, safeFetch } from './fetch-safe.mjs';
 
 const DIR = join(import.meta.dirname, '..', '..', 'public', '_eval', 'bench');
 const MAX = +process.argv[2] || 200;
@@ -14,14 +15,20 @@ const QUERIES = ['side table', 'coffee table', 'dining table', 'desk', 'bookcase
   'kitchen island', 'pantry cabinet', 'bathroom shelf', 'mirror cabinet', 'headboard', 'dresser', 'bedside table', 'vanity table', 'garden bench', 'outdoor table'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Product, image and PDF URLs come from the search API's answer, so only IKEA's own hosts are fetched, with size caps.
+const HOSTS = ['sik.search.blue.cdtapps.com', 'www.ikea.com'];
+const get = async (url, maxBytes, headers = UA) => {
+  const res = await safeFetch(url, { hosts: HOSTS, maxBytes, headers, timeout: 60_000 });
+  return { ok: res.ok, body: res.ok ? await res.bytes() : null };
+};
 async function search(q) {
-  const r = await fetch(`https://sik.search.blue.cdtapps.com/us/en/search-result-page?q=${encodeURIComponent(q)}&size=12&types=PRODUCT`, { headers: { ...UA, Accept: 'application/json' } });
-  const d = await r.json();
+  const r = await get(`https://sik.search.blue.cdtapps.com/us/en/search-result-page?q=${encodeURIComponent(q)}&size=12&types=PRODUCT`, LIMITS.json, { ...UA, Accept: 'application/json' });
+  const d = JSON.parse(r.body?.toString('utf8') || '{}');
   return (d.searchResultPage?.products?.main?.items || []).map((i) => i.product).filter(Boolean)
     .map((p) => ({ name: p.name, type: p.typeName, url: p.pipUrl, img: p.mainImageUrl, id: p.id || p.itemNoGlobal, query: q }));
 }
 async function pdfOf(url) {
-  const h = await (await fetch(url, { headers: UA })).text();
+  const h = (await get(url, LIMITS.html)).body?.toString('utf8') || '';
   return (h.match(/https:\/\/www\.ikea\.com\/[a-z]{2}\/[a-z]{2}\/assembly_instructions\/[^"'\s]+?\.pdf/) || [])[0] || null;
 }
 
@@ -42,10 +49,11 @@ for (const q of QUERIES) {
       const pdf = await pdfOf(p.url);
       if (!pdf) continue;
       const slug = `${p.name}-${p.id}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const [img, doc] = await Promise.all([fetch(`${p.img}?f=xl`, { headers: { ...UA, Referer: 'https://www.ikea.com/' } }), fetch(pdf, { headers: { ...UA, Referer: 'https://www.ikea.com/' } })]);
+      const referer = { ...UA, Referer: 'https://www.ikea.com/' };
+      const [img, doc] = await Promise.all([get(`${p.img}?f=xl`, LIMITS.image, referer), get(pdf, LIMITS.pdf, referer)]);
       if (!img.ok || !doc.ok) continue;
-      await writeFile(join(DIR, `${slug}.jpg`), Buffer.from(await img.arrayBuffer()));
-      await writeFile(join(DIR, `${slug}.pdf`), Buffer.from(await doc.arrayBuffer()));
+      await writeFile(join(DIR, `${slug}.jpg`), img.body);
+      await writeFile(join(DIR, `${slug}.pdf`), doc.body);
       out.push({ slug, brand: 'IKEA', name: p.name, type: p.type, query: q, url: p.url, pdf });
       seen.add(p.name); took++;
       console.log(out.length, q, '→', p.name, '·', p.type);

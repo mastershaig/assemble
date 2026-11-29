@@ -6,18 +6,22 @@
 // Run: node --env-file=.env --import ./lib/doh.mjs scripts/bench/collect-brands.mjs [brand…]   (default: all)
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { LIMITS, safeFetch } from './fetch-safe.mjs';
 
 const DIR = join(import.meta.dirname, '..', '..', 'public', '_eval', 'bench');
 const UA = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.8,de;q=0.6' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// Only the brands' own sites and CDNs are fetched, and every body is read with a size cap (fetch-safe.mjs).
+const HOSTS = ['jysk.de', '.jysk.de', '.jysk.com', 'www.ameriwoodhome.com', 'ameriwoodhome.com', 'cdn.shopify.com', '.dorelhome.com'];
+
 // Network blips (DNS, 429, 5xx) are retried with a growing pause; 404s are not.
-async function fetchRetrying(url, timeout) {
+async function fetchRetrying(url, timeout, maxBytes) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) });
-      if (res.ok) return res;
+      const res = await safeFetch(url, { hosts: HOSTS, maxBytes, headers: UA, timeout });
+      if (res.ok) return res.bytes();
       if (res.status !== 429 && res.status < 500) throw Object.assign(new Error(`HTTP ${res.status} ${url}`), { final: true });
       throw new Error(`HTTP ${res.status} ${url}`);
     } catch (e) {
@@ -28,11 +32,11 @@ async function fetchRetrying(url, timeout) {
 }
 async function getText(url) {
   await sleep(1000);
-  return (await fetchRetrying(url, 30000)).text();
+  return (await fetchRetrying(url, 30000, LIMITS.html)).toString('utf8');
 }
-async function getBytes(url) {
+async function getBytes(url, maxBytes) {
   await sleep(600);
-  return Buffer.from(await (await fetchRetrying(url, 60000)).arrayBuffer());
+  return fetchRetrying(url, 60000, maxBytes);
 }
 
 // ---------- JYSK (jysk.de): product pages list their "Aufbauanleitung" PDF; categories come from the sitemap ----------
@@ -127,7 +131,7 @@ async function collectBrand(key, products) {
     try {
       const found = await resolve(c);
       if (!found || pdfsSeen.has(found.pdf)) continue;
-      const [img, pdf] = await Promise.all([getBytes(found.img), getBytes(found.pdf)]);
+      const [img, pdf] = await Promise.all([getBytes(found.img, LIMITS.image), getBytes(found.pdf, LIMITS.pdf)]);
       if (pdf.subarray(0, 4).toString() !== '%PDF') continue;
       await writeFile(join(DIR, `${slug}.jpg`), img);
       await writeFile(join(DIR, `${slug}.pdf`), pdf);
