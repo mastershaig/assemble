@@ -25,11 +25,17 @@ export function exportManual(manual) {
   };
 }
 
-export const loadExample = (slug) => loadSaved(`/examples/${slug}.json`);
-export const loadGenerated = (id) => loadSaved(`/api/manuals?id=${id}`);
+// Slugs and ids come from the address bar, so only well-formed ones are fetched, and only from this site.
+const SLUG = /^[a-z0-9-]{2,40}$/;
+const MANUAL_ID = /^[0-9a-f]{12}$/;
+export const loadExample = (slug) => loadSaved('/examples/', SLUG, slug, (s) => `${s}.json`);
+export const loadGenerated = (id) => loadSaved('/api/manuals', MANUAL_ID, id, (i) => `?id=${i}`);
 
-async function loadSaved(url) {
-  const response = await fetch(url);
+async function loadSaved(base, pattern, key, tail) {
+  if (!pattern.test(String(key))) throw new Error('This guide is not saved here any more.');
+  const url = new URL(base + tail(encodeURIComponent(key)), location.origin);
+  if (url.origin !== location.origin) throw new Error('This guide is not saved here any more.');
+  const response = await fetch(url, { redirect: 'error', credentials: 'same-origin' });
   if (!response.ok) throw new Error(response.status === 404 ? 'This guide is not saved here any more.' : `HTTP ${response.status}`);
   const saved = await response.json();
   // Manuals drawn from pieces are redrawn from them (same order as when saved), so they keep their link to the 3D pieces.
