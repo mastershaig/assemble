@@ -2,8 +2,8 @@
 services:
   web:
     build: { context: .., dockerfile: deploy/Dockerfile }
-    restart: unless-stopped
-    mem_limit: 512m
+    restart: always
+    mem_limit: 1g
     env_file: ../.env
     volumes: ["../cache:/app/cache"]
     networks: [edge]
