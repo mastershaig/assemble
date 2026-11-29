@@ -75,6 +75,8 @@ We tested Assemble against **1,000+ official assembly manuals** from major brand
 | **Tavily** | Looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result | `lib/research.mjs` |
 | **Aikido** | Security scanning; all findings fixed (no innerHTML, sanitised SVG, CSP with script hashes, SRI, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
 
+![Aikido security scan — 0 issues, 34 issues solved](docs/aikido-clean.png)
+
 We also trained two of our own models with **distil labs**:
 
 - **Chat edits (live in the app):** a small model that turns typed or spoken requests into manual edits — faster than Gemini and just as accurate, with Gemini as fallback (`lib/edit-model.mjs`).
