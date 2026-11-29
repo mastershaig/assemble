@@ -1,7 +1,7 @@
 {
   "name": "assemble",
   "private": true,
-  "description": "Assemble: photos or words in, wordless IKEA-style assembly manual out (F13 Espresso + Gemini + Gradium).",
+  "description": "Assemble: photos or words in, wordless flat-pack assembly manual out (F13 Espresso + Gemini + Gradium).",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {

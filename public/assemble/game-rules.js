@@ -86,7 +86,7 @@ const RANKS = [
   [0.65, 'Certified Allen Key Wielder'],
   [0.45, 'Allen key apprentice'],
   [0.25, 'Left with spare screws'],
-  [0, 'Back to the showroom'],
+  [0, 'Back to square one'],
 ];
 
 export function rankFor(points, parts) {

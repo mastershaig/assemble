@@ -1,4 +1,4 @@
-// Wordless pictograms: hardware and tool glyphs (20×20 box), IKEA-style safety notes (26×26 box) and people.
+// Wordless pictograms: hardware and tool glyphs (20×20 box), safety notes (26×26 box) and people.
 const HARDWARE_GLYPHS = [
   [['screwdriver'], '<path d="M10 2v8" stroke-width="1.6"/><rect x="7" y="10" width="6" height="8" rx="2" fill="#000"/>'],
   [['screw', 'bolt'], '<path d="M5 3h10v3H5z" fill="#000"/><path d="M8 6v12l2 2 2-2V6"/><path d="M8 9l4 1M8 12l4 1M8 15l4 1"/>'],

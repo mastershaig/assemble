@@ -1,94 +1,148 @@
-# Assemble: photo in, assembly manual out
+# Assemble
 
-**Big Berlin Hack · F13 track.** Snap a photo of a piece of furniture (or anything else), add what you know, or just describe it in words. **F13 Espresso redraws it as separate, named vector parts**, Assemble works out the order a person would put them together, and you get a **wordless IKEA-style manual**: a cover, a parts inventory with counts and hardware (screws, dowels, cam locks), numbered steps where the next part flies in on an arrow, a finished page, a **step-by-step video with narration**, and a **3D view** you can orbit. Print it as PDF, or change it by chatting or speaking.
+**One photo in. A full assembly guide out.**
 
-**Try it in 10 seconds, no keys needed:** the start page has a gallery of finished manuals (photos, sketches, words and absurd prompts) that open instantly from `public/examples/`. With keys, one click on any example runs the full pipeline live.
+Upload a photo of *any* piece of furniture — from any brand, any shop, any angle — and Assemble turns it into a **step-by-step 3D assembly guide** with a **printable wordless manual**, ready in under a minute. Every board flies into place in the right order, with the exact dowels, cam locks and screws it needs. Drag to orbit it 360°. Print the manual as PDF, or hand the link to a customer.
 
-Tested on real images in `public/samples/` (public domain / CC0): a side table, an antique bookcase, a wooden chair, a cube shelf, a puppy (yes: VALPEN, 11 parts, assembled with dowels), and two line sketches, plus descriptions (bookshelf, bedside table…) and absurd prompts (a time machine, a throne for a cat).
+Not furniture? A sports car, a puppy, a time machine — **F13 Espresso** redraws it as named vector parts and assembles them step by step, like a scale-model kit.
 
-**Benchmarked against real manuals.** 99 IKEA products across 66 types: on the 53 products never used while improving, the generated manual matches IKEA's on hardware types (F1 56%), counts (56%), tools (70%), wall anchoring (87%) and number of steps (40%); overall **62%**, up from 58% for the first version (v2 scored 61%; v3 traded a little anchoring and step accuracy for better hardware). Ground truth is read automatically from each official PDF; on 8 manuals read by hand it agreed 96%. Details: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive at `/bench`.
+**No keys needed to explore:** the gallery on the start page opens seven finished guides instantly.
+
+https://github.com/user-attachments/assets/placeholder-video
+
+---
+
+## The idea
+
+Image generation gives you a flat picture. F13 Espresso gives you **structure**: an SVG where every piece has a name. That changes everything.
+
+A part called `side-panel` can be counted ("2 × side panel"), fitted ("4 dowels + 2 cam locks join it to the bottom"), ordered ("step 1: stand the sides up"), animated ("the panel flies in from the left") and checked ("does the cabinet stand up after this step?"). Pixels can't do any of that.
+
+Assemble is what happens when you treat F13's output as **data, not decoration**:
+
+| F13 gives us | Assemble turns it into |
+|---|---|
+| A named SVG part | An inventory line with a count |
+| Part names like `drawer-front` | The hardware that attaches it (cam locks + runner) |
+| A reference-image redrawing | A per-part vector library for the whole guide |
+| Part-name mismatches (a "foreleg" SVG that shows the whole puppy) | An automatic quality gate: bad drawings are caught and redrawn |
+
+This is not a wrapper around an API. F13's vector output is the **engine** of the entire experience.
 
 ## Why it matters
 
-Small furniture and DIY brands, marketplace sellers and makers ship products with poor or no instructions; good manuals take technical illustrators days, and every text manual must be translated for every market. Wordless manuals need no translation, which is why IKEA uses them. Assemble makes one from a photo in under a minute.
+Small furniture brands, marketplace sellers and makers ship products with poor or no instructions. A good manual takes a technical illustrator days, and every text version must be translated for every market. **Wordless manuals need no translation** — but until now only the biggest brands could afford them.
+
+Assemble makes one from a photo.
+
+## What you get
+
+- **The 3D guide.** A cover with the finished piece, then one step at a time: boards fly in, hardware call-outs show where each dowel and cam lock goes, and the panel lists what you need. Drag to turn the whole thing around; replay, pause, slow it down.
+- **The printable manual.** Below the guide: cover, everything-in-the-box page with counts, one sheet per step. Print as PDF or open the clean "Manual" page, ready to drop into a product listing.
+- **Edit by chat or voice.** "Make the legs splayed like in the photo", "four doors, not two", "add more screw details" — the guide rebuilds. Attach more photos so it sees what you mean. Hold the mic to speak instead of type.
+- **360° view.** Gemini rebuilds the piece from boxes and cylinders in centimetres; three.js plays the same assembly in 3D. Drag to orbit; auto-rotate.
+- **Works on anything.** A car, a puppy, a time machine: F13 Espresso redraws the photo as named parts, they come together step by step like a scale-model kit, and the 360° button shows a block model from every side.
 
 ## How it works
 
 ```
-photo(s) + notes ─┬─► F13 Espresso (reference image): the photo redrawn as an SVG, every piece a named part ─► per-part vectors
-                  │      (fallback when F13 finds < 3 parts: Gemini manual-style line art → Gemini part boxes → ImageTracer per part)
-                  ├─► Gemini vision: object, pieces, product name, furniture type (from the knowledge base)
-                  └─► Tavily: the product looked up online (assembly instructions, hardware) as a hint for the planner
-words ──► Gemini: object + pieces ──► F13 Espresso: SVG with a name on every part ──► per-part vectors
-parts ──► Gemini planner + furniture knowledge base: assembly order, inventory counts, hardware, tools, people, safety notes
-      ──► pages: cover · inventory + hardware · step N = built parts (grey) + next parts (black) flying in on arrows · done
-      ──► video (Gradium narration) · 3D block model (Gemini → three.js) · chat and voice edits (Gemini, Gradium speech-to-text)
+photo(s) + notes
+  └─► Gemini vision: the main item only (cropped from the room), what it is,
+      how many doors / drawers / shelves / legs it has
+furniture ─► Gemini: every board with its size in cm, read off the photo
+          ─► joinery engine: how each board joins the next (dowels, cam locks,
+             screws, hinges, runners), the order a person builds it in, and a
+             physics check that every step stands up
+          ─► the planner engine turns that into the 3D guide + manual sheets
+not furniture ─► F13 Espresso redraws the photo (reference-image prompting)
+                 as an SVG where every piece is a named vector part
+              ─► cleaned into manual lines ─► Gemini plans it like a model kit
+              ─► F13 draws each part whole for the parts list
+Tavily looks the product up online as a hint for the planner.
+Gradium narrates the steps and takes voice input.
 ```
 
-**F13 everywhere.** F13 Espresso draws every manual: from the photo itself (its new reference-image prompting) or from words. Its part names become the parts bar (hover one to highlight that part on every page), the labels in the video, and the inventory. Pages open in a zoom viewer (scroll or pinch, drag, double-click).
+### F13 Espresso is everywhere
 
-**Furniture knowledge base.** `lib/furniture-kb.json` describes how 44 furniture types are really assembled (pieces, hardware, tools, typical number of steps, safety notes): 14 written by hand (five verified against IKEA's printed manuals: LACK, MARIUS, KALLAX, BILLY, BEKVÄM) and 30 learned automatically from the train half of the benchmark. `docs/EVAL.md` compares generated manuals with IKEA's official PDFs.
+F13 draws the finished build on every guide's cover, every fitting and tool icon (dowel, cam lock, hinge, allen key, drill…), and for anything that is not furniture the *entire* guide: the photo redrawn as named vector parts, each part drawn whole for the parts list, and the cover illustration. Drawings that come back wrong (a part drawing that shows the whole object) are caught from F13's own part names and replaced by the part traced from the photo — F13's structured output is its own quality control.
 
-**Photos plus context.** Add up to six photos (other angles, the parts laid out, the box label) and notes, typed or dictated ("80 cm wide, 12 cam locks, the legs screw in by hand"). The first photo is drawn; all photos and notes inform the plan, and notes override guesses. When the photo or notes name a product, Tavily looks it up and the sources are linked on the result.
+### Benchmarked against 311 real assembly manuals
 
-**Edit by chat or voice.** Type, or hold the mic and say a change ("merge steps 2 and 3", "use 8 screws", "call it SNÖFLINGA", "make the legs metal"): Gemini turns it into edits on the manual, or a new F13 drawing when the object itself changes. Regenerate makes a different version.
+We collected 311 products with official assembly manuals from three brands (IKEA, JYSK, Ameriwood) across 128 product types. From the photo alone — exactly what a user uploads — the generated plan matches the real manual **63% overall** on products never seen during development. With the seller's fittings list (information a seller has), that jumps to **83%**. Wall anchoring is correct **89% of the time**. Ground truth read automatically from each PDF agrees 96% with manuals read by hand.
 
-**Assemble anything.** A puppy, a time machine, a throne for a cat: everything gets a straight-faced flat-pack manual with a Swedish name.
+Four iterations, each trained only on one half and tested on the other. Full methodology and per-product tables: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive at `/bench`.
 
-**Video with a true 3D view.** Watch the video builds the piece from scratch, step by step, with captions and Gradium narration; pause, step, scrub, change speed. The 3D button has Gemini rebuild the piece from boxes and cylinders in centimetres, and three.js plays the same assembly in 3D: drag to orbit 360°, or let it auto-rotate.
+| | Overall | Fittings | Counts | Tools | Wall anchor | Steps |
+|---|---|---|---|---|---|---|
+| Photo only (unseen products) | **65%** | 56% | 56% | 70% | 87% | 55% |
+| + seller's fittings list | **84%** | 85% | 95% | 86% | 92% | 59% |
 
 ## Partner technologies
 
-| Partner | What it does | Code |
+| Partner | Role | Where |
 |---|---|---|
-| **F13 Espresso** | Redraws the photo (reference-image prompting) or draws from words, as SVG with a name on every part: the part structure behind steps, inventory, labels and video | `lib/f13.mjs`, `public/engine.js` (`f13Groups`), `public/diagram.js` |
-| **Google Gemini** | Reads photos and notes, redraws them as manual line art, locates parts, plans the assembly with the knowledge base, turns chat requests into edits, builds the 3D block model | `lib/vision.mjs`, `lib/manual.mjs`, `lib/gemini.mjs` |
-| **Gradium** | Narration of the video explainer (TTS) and hold-to-talk dictation of notes and chat edits (STT) | `lib/gradium.mjs`, `lib/voice.mjs` |
-| **Tavily** | Looks the product up online (assembly instructions, hardware) as a hint for the planner; sources linked on the result | `lib/research.mjs` |
-| **Aikido** | Security scanning of this repo; all findings fixed (no innerHTML sinks, sanitised SVG, strict CSP with script hashes, SRI on CDN scripts, safe static serving, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
+| **F13 Espresso** | The core. Redraws photos and draws from words as SVG with a name on every part. Draws the finished build, every fitting icon, every part of non-furniture guides. Its part names drive the inventory, the step plan, the quality gate, the labels and the video. | `lib/f13.mjs`, `public/engine.js`, `public/assemble/f13-art.js`, `flat-guide.js` |
+| **Google Gemini** | Reads photos, measures boards, adapts proven designs, plans assemblies, chat edits, the 360° block model, embeddings for similarity search over 2,225 products | `lib/vision.mjs`, `lib/pieces.mjs`, `lib/spec.mjs`, `lib/adapt.mjs`, `lib/manual.mjs`, `lib/embed.mjs` |
+| **Gradium** | Spoken step narration (TTS) and hold-to-talk voice for notes and chat changes (STT) | `lib/gradium.mjs`, `lib/voice.mjs` |
+| **Tavily** | Looks the product up online (assembly instructions, hardware) as a planner hint; sources linked on the result | `lib/research.mjs` |
+| **Aikido** | Security scanning; all findings fixed (no innerHTML, sanitised SVG, CSP with script hashes, SRI, body limits, rate limiting). See [docs/SECURITY.md](docs/SECURITY.md) | `lib/http.mjs`, `lib/static.mjs`, `public/svg.js` |
+
+We also trained a small model with **distil labs** (Qwen3.5-2B, Gemini as teacher) that turns chat requests into typed manual edits — **74.7% correct** vs Gemini's 74.1%, at half the latency (1.0 s vs 1.7 s). Not switched on in the live app, but the training pipeline is in `distil/`.
 
 ## Run it
 
-Requires Node 22+. No npm dependencies.
+Requires Node 22+. **Zero npm dependencies.**
 
-```
+```bash
 cp .env.example .env      # F13_API_KEY, GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY
-npm start                 # or: npm run start:doh  (DNS-over-HTTPS, for networks with broken DNS)
+npm start                 # or: npm run start:doh  (DNS-over-HTTPS for broken networks)
 open http://localhost:5173
-npm test                  # unit tests (node:test)
+npm test                  # 66 unit tests (node:test)
 ```
 
-Every F13, Gemini, Gradium and Tavily answer is cached under `cache/`, so anything that ran once replays instantly. Without keys, the gallery of finished manuals still works.
+Every F13, Gemini, Gradium and Tavily response is cached under `cache/`, so anything that ran once replays instantly. `NO_CACHE=1` to ask again. Without any keys the gallery still works.
 
 ## API
 
-| Endpoint | Does |
+| Endpoint | What it does |
 |---|---|
-| `POST /api/vision/describe {image, extras?, context?}` | Gemini vision: object, pieces, description, furniture category |
-| `POST /api/vision/lineart {image}` | Gemini image: manual-style line art of the photo |
-| `POST /api/vision/locate {image, parts}` | Gemini vision: where each piece is in the line art |
-| `POST /api/vision/plan {description}` | Gemini: object and pieces from words |
-| `POST /api/f13/draw {prompt, image?}` | F13 Espresso SVG with named parts, from words or a reference photo (rate-limited, retried, cached) |
-| `POST /api/research {subject}` | Tavily: the product's assembly instructions and hardware found online, with sources |
-| `POST /api/manual/assembly {object, parts, category?, variant?, context?}` | Assembly plan: steps, inventory, hardware, tools, people, Swedish name |
-| `POST /api/manual/edit {manual, request}` | Chat or voice request → typed edits |
-| `POST /api/manual/model3d {object, parts, category?, image?}` | 3D block model in centimetres |
-| `POST /api/voice/speak {text}` / `POST /api/voice/listen` (PCM) | Gradium TTS / speech-to-text |
+| `POST /api/vision/describe` | Gemini vision: the object, its pieces, furniture category |
+| `POST /api/vision/lineart` | Gemini: manual-style line art of the photo |
+| `POST /api/vision/locate` | Gemini: where each piece is in the image |
+| `POST /api/vision/plan` | Gemini: object and pieces from a text description |
+| `POST /api/f13/draw` | F13 Espresso: SVG with named parts, from words or a reference photo |
+| `POST /api/research` | Tavily: assembly instructions and hardware found online |
+| `POST /api/manual/assembly` | The full assembly plan: steps, inventory, hardware, tools, safety |
+| `POST /api/manual/edit` | Chat or voice request → typed edits on the manual |
+| `POST /api/manual/model3d` | 3D block model in centimetres for the 360° view |
+| `POST /api/voice/speak` | Gradium TTS |
+| `POST /api/voice/listen` | Gradium speech-to-text |
 
 ## Code map
 
 | Path | What it is |
 |---|---|
-| `server.mjs` | Bootstrap: security headers, rate limit, route table, static files |
-| `lib/routes.mjs` | Every API route with its input validation |
-| `lib/vision.mjs`, `lib/manual.mjs`, `lib/kb.mjs` | Understanding the photo, planning the assembly, the furniture knowledge base |
-| `lib/f13.mjs`, `lib/gemini.mjs`, `lib/gradium.mjs`, `lib/voice.mjs`, `lib/research.mjs`, `lib/cache.mjs` | Model and search clients, and the disk cache |
-| `lib/http.mjs`, `lib/static.mjs` | Body limits, JSON parsing, CSP, safe static serving |
-| `public/engine.js`, `public/diagram.js`, `public/outline.js`, `public/svg.js` | Parts engine: photo → per-part vectors, F13 SVG → named regions, outline tracing, safe SVG |
-| `public/assemble/` | The app: `main.js` (wiring), `composer.js`, `pipeline.js`, `assembly-plan.js`, `manual-edits.js`, `manual-pages.js`, `scene2d.js`, `player.js`, `scene3d.js`, `assistant.js`, `dictation.js`, `narration.js`, `examples.js` … |
-| `scripts/bench/` | The IKEA benchmark: collect, ground truth, run, score, learn the knowledge base, report |
-| `test/` | Unit tests for the server, knowledge base, scoring, outline tracing and manual logic |
+| `server.mjs`, `lib/routes.mjs`, `lib/http.mjs`, `lib/static.mjs` | Server: security headers, rate limits, API routes, safe static files |
+| `lib/vision.mjs`, `lib/pieces.mjs`, `lib/spec.mjs`, `lib/custom-spec.mjs`, `lib/adapt.mjs` | Reading the photo, measuring boards, building a product spec |
+| `lib/manual.mjs`, `lib/rules.mjs`, `lib/kb.mjs` | Assembly planning, step rules, the furniture knowledge base |
+| `lib/f13.mjs`, `lib/gemini.mjs`, `lib/embed.mjs`, `lib/gradium.mjs`, `lib/research.mjs`, `lib/cache.mjs` | Model clients, search, disk cache |
+| `public/assemble/pipeline.js` | The pipeline: photo or words → guide, with fallbacks |
+| `public/assemble/joinery.js`, `precise.js`, `iso.js` | Joints, fittings, build order, physics checks |
+| `public/assemble/guide.js`, `manual-book.js`, `guide-chat.js` | The guide page, manual sheets, chat |
+| `public/assemble/flat-guide.js`, `orbit-view.js`, `scene3d.js`, `f13-art.js` | Non-furniture guide, 360° view, F13 drawings |
+| `public/vendor/planner/` | The 3D planner engine (MIT, see `THIRD_PARTY_NOTICES.md`) |
+| `scripts/bench/` | Benchmark: collect, ground truth, run, score, report |
+| `distil/` | Model distillation pipeline (distil labs) |
+| `test/` | 66 unit tests |
+
+## For the judges
+
+1. Open **Chest of drawers** in the gallery → start building → drag to orbit → scroll down to the manual sheets.
+2. Open **Sports car** → same guide for a non-furniture object, drawn entirely by F13 → click **360°**.
+3. On any guide, type a change: "make the legs splayed" or attach a second photo.
+4. Upload your own furniture photo from any shop.
+5. Open `/bench` for the interactive benchmark dashboard.
 
 ## Credits
 
-Sample photos and sketches are public domain or CC0 (see `public/samples/CREDITS.md`). [three.js](https://threejs.org) and [ImageTracer](https://github.com/jankovicsandras/imagetracerjs) (MIT / public domain) run in the browser. IKEA manuals used for the benchmark are copyrighted and stay local; only metrics are published.
+Sample photos are public domain / CC0 (see `public/samples/CREDITS.md`). [three.js](https://threejs.org) and [ImageTracer](https://github.com/jankovicsandras/imagetracerjs) run in the browser. Third-party code and its licence: `THIRD_PARTY_NOTICES.md`. Brand manuals and photos used for the benchmark are copyrighted and stay local; only metrics are published.

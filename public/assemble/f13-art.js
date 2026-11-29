@@ -1,0 +1,61 @@
+// F13 Espresso draws the guide's art: every fitting and tool, and the finished piece (as vector art and, with
+// photo: true, as a rendered photo). Each drawing is requested once per page and cached by the server.
+import { api, el } from '../engine.js';
+import { setSvg } from '../svg.js';
+
+const ICON_STYLE = 'a single object, simple clean black line drawing, technical manual illustration, white background, no text';
+const FITTING = {
+  dowel: 'a wooden dowel pin', camScrew: 'a cam lock bolt with a thread', cam: 'a round furniture cam lock', screw: 'a wood screw', nail: 'a small nail',
+  pin: 'a shelf support pin', legScrew: 'a double-ended hanger bolt', bolt: 'a hex bolt', plate: 'a mounting plate', bracket: 'an L-shaped metal bracket',
+  runner: 'a drawer runner rail', knob: 'a round cabinet knob', handle: 'a bar cabinet handle', hinge: 'a concealed cabinet hinge', allen: 'an allen key', wrench: 'a wrench',
+};
+const TOOL = { allen: 'an allen key', screwdriver: 'a Phillips screwdriver', flathead: 'a flathead screwdriver', hammer: 'a claw hammer', drill: 'a cordless drill', level: 'a spirit level', tape: 'a tape measure', pencil: 'a pencil', wrench: 'a wrench', knife: 'a box cutter' };
+
+const drawings = new Map();
+
+function drawing(subject) {
+  if (!drawings.has(subject)) drawings.set(subject, api('/api/f13/draw', { prompt: `${subject}, ${ICON_STYLE}`, reuse: true }).then((reply) => reply.svg || null).catch(() => null));
+  return drawings.get(subject);
+}
+
+// The fallback shows at once; F13's drawing replaces it when it arrives.
+function art(subject, fallback, size) {
+  const holder = el('span', { className: 'f13-art', title: 'Drawn by F13 Espresso' }, fallback);
+  drawing(subject).then((svg) => {
+    if (!svg) return;
+    const box = el('span', { className: 'f13-svg' });
+    setSvg(box, svg);
+    const root = box.querySelector('svg');
+    if (root) { root.setAttribute('width', size); root.setAttribute('height', size); }
+    holder.replaceChildren(box);
+  });
+  return holder;
+}
+
+export const fittingArt = (kind, fallback, size) => art(FITTING[kind] || `a furniture ${kind}`, fallback, size);
+export const toolArt = (id, fallback, size) => art(TOOL[id] || `a ${id}`, fallback, size);
+
+// A part drawn whole and on its own (the photo may hide half of it), for the parts list and the arriving part in a step.
+const PART_STYLE = 'the whole part on its own, complete, nothing cut off, simple clean line drawing, white background, no text';
+const partDrawings = new Map();
+// kind: what the part belongs to in one word ("vehicle", "puppy"). "door" alone draws a house door; the full object
+// ("wheel arch of a sports car") makes F13 draw the whole car; "a single vehicle door" draws just that part.
+export function completePartDrawing(name, kind = '') {
+  const part = name.toLowerCase(), of = kind && !part.includes(kind) ? `${kind} ` : '';
+  const prompt = `a single ${of}${part}, one spare part lying on its own, ${PART_STYLE}`;
+  if (!partDrawings.has(prompt)) partDrawings.set(prompt, api('/api/f13/draw', { prompt, reuse: true }).then((reply) => reply.svg || null).catch(() => null));
+  return partDrawings.get(prompt);
+}
+
+// F13 renders the finished piece as a photo (from the person's photo when there is one).
+export async function finishedRender(name, photo) {
+  const reply = await api('/api/f13/draw', { prompt: name, photo: true, ...(photo ? { image: photo } : {}) }).catch(() => null);
+  return reply?.photo || null;
+}
+
+// F13 Espresso illustrates the 3D build itself (a render of the finished model as its reference image), so the drawing
+// always matches the animation: same pieces, same proportions, every piece a named vector part.
+export async function drawBuild(name, modelImage) {
+  const reply = await api('/api/f13/draw', { prompt: `${name}, clean assembly-manual line drawing of exactly this model, every board a separate part`, image: modelImage, reuse: true }).catch(() => null);
+  return reply?.svg || null;
+}

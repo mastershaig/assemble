@@ -97,7 +97,7 @@ function stepPages(manual) {
 const stepHardwareSlot = (k) => [STEP_HARDWARE.right - ((k % STEP_HARDWARE.perRow) + 1) * STEP_HARDWARE.w, 14 + Math.floor(k / STEP_HARDWARE.perRow) * STEP_HARDWARE.h];
 const stepHardware = (item, x, y) => `<rect x="${x}" y="${y}" width="32" height="26" rx="3" fill="none" stroke="#000" stroke-width="0.5"/>` + hardwareGlyph(item.type, x + 2, y + 3, 1) + svgText(x + 21, y + 18, `${item.count}x`, 5.5, 800, 'middle');
 
-// IKEA's magnifier: a circle with the fitting and its count, a thin line to where it goes (one per kind of fitting).
+// Fitting magnifier: a circle with the fitting and its count, a thin line to where it goes (one per kind of fitting).
 const CALLOUT = { r: 11, max: 3, distance: 26, page: { x0: 14, x1: 196, y0: 48, y1: 282 } };
 
 function callouts(list, fit) {

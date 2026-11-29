@@ -10,25 +10,37 @@ const roundPoints = (poly) => poly.map(([x, y]) => [roundTenth(x), roundTenth(y)
 const compactGroup = (g) => ({ name: g.name, kind: g.kind, area: g.area, ax: roundTenth(g.ax), ay: roundTenth(g.ay), solid: g.solid, polys: g.polys.map(roundPoints) });
 
 export function exportManual(manual) {
-  const { photo, art, sub, description, context, research, pieces, coverGroups, check, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
+  const { photo, art, sub, description, context, research, pieces, coverGroups, check, spec, specVia, similar, minutes, plan, groups, steps, title, counts, hardware, tools, people, category, like, notes } = manual;
   return {
     v: 1, photo, art, sub, description, context, research,
-    plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category },
+    plan: { object: plan.object, parts: plan.parts, description: plan.description, category: plan.category, ...(plan.furniture === false ? { furniture: false } : {}) },
     title, counts, hardware, tools, people, category, like, notes,
     steps: steps.map((step) => ({ add: step.add, hardware: step.hardware || [], tool: step.tool || 'none', say: step.say || '', ...(step.kind ? { kind: step.kind } : {}), ...(step.callouts ? { callouts: step.callouts } : {}) })),
     groups: groups.map(compactGroup),
     ...(pieces ? { pieces, check } : {}),
+    ...(spec ? { spec, specVia, similar, minutes } : {}),
+    ...(spec ? { spec } : {}),
     ...(coverGroups ? { coverGroups: coverGroups.map(compactGroup) } : {}),
+    ...(manual.partArt ? { partArt: manual.partArt, partArtKind: manual.partArtKind } : {}), // F13's complete drawings of single parts (flat guide)
   };
 }
 
-export async function loadExample(slug) {
-  const response = await fetch(`/examples/${slug}.json`);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+export const loadExample = (slug) => loadSaved(`/examples/${slug}.json`);
+export const loadGenerated = (id) => loadSaved(`/api/manuals?id=${id}`);
+
+async function loadSaved(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(response.status === 404 ? 'This guide is not saved here any more.' : `HTTP ${response.status}`);
   const saved = await response.json();
   // Manuals drawn from pieces are redrawn from them (same order as when saved), so they keep their link to the 3D pieces.
   const groups = saved.pieces ? piecesToGroups(saved.pieces) : saved.groups;
   return { ...saved, extras: [], groups: geometry(groups), ...(saved.coverGroups ? { coverGroups: geometry(saved.coverGroups) } : {}) };
+}
+
+// Every generated guide is saved on the server; its id goes in the address (#m=<id>) so a refresh opens it again.
+export async function saveGenerated(manual) {
+  const { id } = await api('/api/manuals', { manual: exportManual(manual) });
+  return id;
 }
 
 // Dev helper: save the manual as an instant example (the server must run with ALLOW_EXAMPLE_SAVE=1).
@@ -54,4 +66,9 @@ export async function showGallery(onOpen) {
 const EXAMPLE_HASH = /^#example=([a-z0-9-]+)$/;
 export const exampleInHash = () => location.hash.match(EXAMPLE_HASH)?.[1] ?? null;
 export const showExampleInHash = (slug) => history.replaceState(null, '', `#example=${slug}`);
+// #m=<id> opens a saved guide; #m=<id>/manual its seller manual page.
+const MANUAL_HASH = /^#m=([a-f0-9]{12})(\/manual)?$/;
+export const generatedInHash = () => location.hash.match(MANUAL_HASH)?.[1] ?? null;
+export const sellerPageInHash = () => Boolean(location.hash.match(MANUAL_HASH)?.[2]);
+export const showGeneratedInHash = (id, page = '') => history.replaceState(null, '', `#m=${id}${page}`);
 export const clearHash = () => { if (location.hash) history.replaceState(null, '', location.pathname); };

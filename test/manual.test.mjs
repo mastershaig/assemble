@@ -61,3 +61,28 @@ test('edits that point at missing steps change nothing', () => {
   applyEdits(manual, [{ type: 'merge', step: 1 }, { type: 'merge', step: 9 }, { type: 'unknown' }]);
   assert.equal(manual.steps.length, 3);
 });
+
+test('not furniture: forgotten parts get their own steps and no step adds more than 2 kinds of part', () => {
+  const groups = parts('body', 'door', 'hood', 'wheel', 'mirror', 'light', 'grille', 'wiper', 'plate');
+  const planned = [{ add: ['body'] }, { add: ['door', 'hood', 'wheel', 'mirror'], hardware: [{ type: 'screw', count: 4 }] }];
+  const steps = assignPartsToSteps(planned, groups, partMatcher(groups), { general: true });
+  assert.deepEqual(steps.map((s) => s.add), [[0], [1, 2], [3, 4], [5, 6], [7, 8]]);
+  assert.deepEqual(steps[2].hardware, [{ type: 'screw', count: 4 }]); // fittings stay with the last part of a split step
+  assert.equal(steps[3].say, 'Fit the light and grille.');
+});
+
+test('furniture keeps forgotten parts in the last step', () => {
+  const groups = parts('side', 'shelf', 'back', 'door', 'knob');
+  const steps = assignPartsToSteps([{ add: ['side'] }, { add: ['shelf'] }], groups, partMatcher(groups));
+  assert.deepEqual(steps.map((s) => s.add), [[0], [1, 2, 3, 4]]);
+});
+
+test('a solid block model scores above a hollow shell of the same size', async () => {
+  const { solidity } = await import('../lib/manual.mjs');
+  const shell = [
+    { shape: 'box', size: [200, 4, 100], pos: [0, 120, 0] }, // roof
+    { shape: 'box', size: [200, 80, 4], pos: [0, 70, 48] }, { shape: 'box', size: [200, 80, 4], pos: [0, 70, -48] }, // sides
+  ];
+  const solid = [...shell, { shape: 'box', size: [196, 80, 92], pos: [0, 70, 0] }];
+  assert.ok(solidity(solid) > solidity(shell));
+});

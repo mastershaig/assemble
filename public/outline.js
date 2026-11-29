@@ -60,3 +60,22 @@ function farthestFromChord(points) {
   }
   return { index, distance };
 }
+
+// Straightens a closed ring: repeatedly drops the vertex that bends the outline least (its distance from the line through
+// its neighbours) while that bend is under tolerance. Near-straight runs of traced pixels become one true straight edge;
+// real corners and curves (bends above tolerance) stay.
+export function straighten(ring, tolerance) {
+  const pts = ring.slice();
+  const bend = (i) => {
+    const n = pts.length, [ax, ay] = pts[(i - 1 + n) % n], [bx, by] = pts[i], [cx, cy] = pts[(i + 1) % n];
+    const length = Math.hypot(cx - ax, cy - ay);
+    return length ? Math.abs((cx - ax) * (ay - by) - (ax - bx) * (cy - ay)) / length : Math.hypot(bx - ax, by - ay);
+  };
+  while (pts.length > 3) {
+    let best = -1, least = tolerance;
+    for (let i = 0; i < pts.length; i++) { const d = bend(i); if (d < least) { least = d; best = i; } }
+    if (best < 0) break;
+    pts.splice(best, 1);
+  }
+  return pts;
+}

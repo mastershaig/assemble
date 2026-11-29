@@ -1,0 +1,200 @@
+/* Assemble's "blueprint" look for the step-by-step guide, layered over the engine's stylesheet: the drawing
+   full-bleed on a gridded board, a navy bar with a numbered mono stepper, and the step as a square card on the left. */
+#guide, #showcase {
+  --paper: #ffffff; --page: #f7f6f2; --ink: #0e2340; --ink-2: #3c4b63; --ink-3: #556378;
+  --line: #d6dae0; --line-2: #b9c0ca; --sunk: #eef0f2;
+  --accent: #ffcf1a; --accent-soft: #fff3c2; --accent-ink: #0e2340; --blue: #1d4f91;
+  --r-xl: 3px; --r-lg: 3px; --r: 3px; --r-sm: 2px;
+  --ring: 0 0 0 1px var(--ink); --shadow-1: none; --shadow-2: none;
+  --font-body: 'IBM Plex Sans'; --font-display: 'IBM Plex Sans';
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --board: linear-gradient(rgba(14, 35, 64, .07) 1px, transparent 1px) 0 0 / 24px 24px,
+           linear-gradient(90deg, rgba(14, 35, 64, .07) 1px, transparent 1px) 0 0 / 24px 24px,
+           linear-gradient(rgba(14, 35, 64, .05) 1px, transparent 1px) 0 0 / 120px 120px,
+           linear-gradient(90deg, rgba(14, 35, 64, .05) 1px, transparent 1px) 0 0 / 120px 120px, #f7f6f2;
+}
+
+/* ---------- top bar: navy, logo left, numbered stepper ---------- */
+#guide .guide { grid-template-rows: 56px minmax(0, 1fr); background: var(--page); }
+#guide .topbar { background: #0e2340; color: #fff; grid-template-columns: auto minmax(0, 1fr) auto auto; padding: 0 16px; border-bottom: 1px solid #0e2340; }
+#guide .bp-logo { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px 0 0; border: 0; background: none; color: #fff; cursor: pointer; font-family: var(--mono); font-weight: 600; font-size: 13.5px; letter-spacing: .16em; text-transform: uppercase; }
+#guide .bp-logo span { width: 18px; height: 18px; background: linear-gradient(135deg, transparent 46%, #0e2340 46% 54%, transparent 54%), #ffcf1a; border: 1.5px solid #fff; }
+#guide .tb-title b { color: #fff; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+#guide .tb-title span { color: rgba(255, 255, 255, .65); font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; }
+#guide .stepper { gap: 0; }
+#guide .stp { height: 56px; padding: 0 14px; color: rgba(255, 255, 255, .55); font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; align-items: center; border-left: 1px solid rgba(255, 255, 255, .14); }
+#guide .stp:last-child { border-right: 1px solid rgba(255, 255, 255, .14); }
+#guide .stp.done { color: rgba(255, 255, 255, .85); }
+#guide .stp.now { color: #fff; font-weight: 500; background: rgba(255, 255, 255, .06); }
+#guide .stp-n { color: #ffcf1a; }
+#guide .stp-line { left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; background: rgba(255, 255, 255, .15); }
+#guide .stp-line i { background: #ffcf1a; border-radius: 0; }
+#guide .tb-actions .pill-btn, #guide .voice-btn { height: 34px; border-radius: 2px; background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; }
+#guide .tb-actions .pill-btn:hover, #guide .voice-btn:hover, #guide .voice-btn.on { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px #ffcf1a; color: #fff; }
+
+/* ---------- full-bleed board, card bottom-left ---------- */
+#guide .guide-main { display: block; position: relative; padding: 0; min-height: 0; }
+#guide .sheet { position: absolute; inset: 0; margin: 0; border-radius: 0; background: var(--board); box-shadow: none; }
+/* On wide screens the 3D board starts beside the step card, so the card never hides the model. */
+@media (min-width: 1000px) { #guide .sheet { left: 420px; } }
+#guide .panel { position: absolute; left: 20px; bottom: 20px; top: 20px; width: min(390px, calc(100% - 40px)); height: auto; margin: 0; border-radius: 0; background: #fff; box-shadow: none; border: 1px solid var(--ink); z-index: 8; display: flex; flex-direction: column; }
+#guide .panel::before { content: ""; position: absolute; left: -1px; top: -1px; width: 10px; height: 10px; background: #ffcf1a; z-index: 1; }
+#guide .panel-inner { height: auto; flex: 1; min-height: 0; }
+#guide [data-phase="steps"] .panel, #guide [data-phase="cover"] .panel { top: auto; max-height: calc(100% - 40px); }
+#guide .pane-head .eyebrow, #guide .eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+#guide .step-title, #guide .pane-head h2 { font-family: var(--font-body), sans-serif; font-weight: 600; letter-spacing: -0.015em; }
+#guide .product-name { font-family: var(--mono); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.1; word-break: normal; overflow-wrap: normal; hyphens: manual; }
+#guide .time-pill, #guide .count-pill, #guide .warn-chip { border-radius: 2px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; box-shadow: inset 0 0 0 1px var(--line-2); background: #fff; }
+#guide .section-title { font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+#guide .stats { border-radius: 0; box-shadow: inset 0 0 0 1px var(--ink); }
+#guide .stats dd { font-family: var(--mono); font-weight: 600; letter-spacing: .02em; }
+#guide .needs, #guide .plist, #guide .prep { border-radius: 0; }
+#guide .needs li, #guide .prow { border-radius: 0; }
+#guide .need-qty, #guide .pqty { font-family: var(--mono); font-weight: 600; }
+#guide .callout { border-radius: 0; box-shadow: inset 3px 0 0 #ffcf1a, inset 0 0 0 1px var(--line); }
+#guide .tcard-inner, #guide .tface { border-radius: 0; }
+
+/* square letter tags (panel and on the drawing) */
+#guide .letter, #showcase .letter { border-radius: 2px; box-shadow: inset 0 0 0 1.6px var(--ink); font-family: var(--mono); font-weight: 600; color: var(--ink); }
+
+/* buttons: rectangular; the one primary action is yellow */
+#guide .btn.primary { background: #ffcf1a; color: #0e2340; border-radius: 2px; box-shadow: inset 0 0 0 1px #0e2340; font-weight: 600; }
+#guide .btn.primary:hover:not(:disabled) { background: #ffd84a; }
+#guide .btn.round { width: 52px; border-radius: 2px; background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+#guide .btn.round:hover:not(:disabled) { background: var(--sunk); }
+#guide .pane-foot { border-top: 1px solid var(--line); }
+
+/* ---------- on the drawing: step number, fittings, magnifier, controls ---------- */
+#guide .corner { left: auto; right: 24px; top: 18px; align-items: flex-end; }
+#guide .corner .big-n { font-family: var(--mono); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+#guide .hw-box { border-radius: 0; box-shadow: inset 0 0 0 1.5px var(--ink); background: #fff; }
+#guide .hw-box-item b { font-family: var(--mono); }
+#guide .stage-callout { left: auto; right: 24px; top: 150px; border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink); }
+#guide .stage-ctl { left: auto; right: 20px; bottom: 20px; gap: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+#guide .icon-btn.float, #guide .pill-btn.float { border-radius: 0; background: transparent; box-shadow: none; border-right: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+#guide .icon-btn.float:hover, #guide .pill-btn.float:hover, #guide .pill-btn.float.on { background: #fff3c2; box-shadow: none; }
+#guide .drag-hint, #guide .sheet-caption { left: auto; right: 20px; bottom: 70px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+/* showcase strip on the home page uses the same board */
+#showcase .stage canvas { display: block; }
+
+/* ---------- phones: the board on top, the card below ---------- */
+@media (max-width: 900px) {
+  #guide .guide { grid-template-rows: 52px minmax(240px, 46dvh) minmax(0, 1fr); }
+  #guide .guide-main { display: contents; }
+  #guide .sheet { position: relative; inset: auto; }
+  #guide .panel { position: relative; left: auto; bottom: auto; top: auto; width: auto; max-height: none; margin: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+  #guide .stp { padding: 0 8px; font-size: 11px; }
+  #guide .tb-title { display: none; }
+  #guide .stage-callout { top: 70px; }
+}
+@media (max-width: 640px) {
+  #guide .stp:not(.now) { display: none; }
+  #guide .topbar { padding: 0 8px; }
+}
+
+/* F13 Espresso's art inside the guide: the drawing of the person's photo, the rendered finished piece, fitting and tool icons. */
+#guide .f13-figure { margin: 4px 0 14px; border: 1px solid var(--navy, #0e2340); background: #fff; padding: 8px; }
+#guide .f13-figure img { display: block; width: 100%; max-height: 180px; object-fit: contain; }
+#guide .f13-figure.render img { max-height: 220px; }
+#guide .f13-figure figcaption { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .02em; color: #0e2340; margin-top: 6px; text-transform: uppercase; }
+#guide .f13-art, #guide .f13-svg { display: inline-grid; place-items: center; }
+#guide .f13-svg svg { display: block; }
+#guide .f13-figure .f13-svg { display: block; }
+#guide .f13-figure .f13-svg svg { display: block; width: 100%; height: auto; max-height: 200px; }
+
+/* ---------- the manual below the guide (and the seller page): A4-like sheets from the same model ---------- */
+#guide .guide { height: 100dvh; }
+#guide .gmanual { background: var(--page); border-top: 1px solid var(--ink); padding: 28px clamp(16px, 4vw, 48px) 64px; }
+#guide .gmanual-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 18px; max-width: 1280px; }
+#guide .gmanual-head h2 { margin: 0; font-family: var(--mono); font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
+#guide .gmanual-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#guide .pill-btn.primary-pill { background: var(--accent); color: var(--ink); border-color: var(--ink); }
+.msheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; max-width: 1280px; margin: 0 auto; }
+.msheets.document { grid-template-columns: minmax(0, 760px); justify-content: center; gap: 24px; padding: 24px 16px 64px; }
+.msheet { position: relative; aspect-ratio: 210 / 297; background: #fff; border: 1px solid #0e2340; padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; color: #0e2340; font-family: 'IBM Plex Sans', sans-serif; }
+.msheet img { width: 100%; height: auto; flex: 1 1 auto; min-height: 0; object-fit: contain; }
+.msheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid #0e2340; padding-bottom: 6px; }
+.msheet-label, .msheet-meta, .msheet-fit, .msheet-foot, .mpart-name, .mpart-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.msheet-head h3 { margin: 0; font-size: 14px; }
+.msheet-title { margin: 6px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: clamp(18px, 2vw, 26px); letter-spacing: .04em; text-transform: uppercase; line-height: 1.1; }
+.msheet-art { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #556378; }
+.msheet-art svg { width: 100%; height: 100%; max-height: 100%; }
+.msheet-foot { border-top: 1px solid #0e2340; padding-top: 6px; }
+.msheet-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 34px; line-height: 1; }
+.msheet-step { margin: 0; font-size: 15px; line-height: 1.25; }
+.msheet-fit { margin: 0; color: #3c4b63; }
+.mparts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
+.mpart { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 6px; border: 1px solid #d6dae0; padding: 4px; }
+.mpart img { grid-column: 1 / -1; width: 100%; height: auto; }
+.mpart-label { border: 1px solid #0e2340; padding: 0 4px; }
+.mpart b { font-size: 12px; justify-self: end; }
+.mpart-name { grid-column: 1 / -1; font-size: 11px; letter-spacing: .02em; text-transform: none; }
+.mfittings { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid #d6dae0; columns: 2; font-size: 11.5px; }
+
+/* ---------- seller page: just the manual, a slim navy bar ---------- */
+#guide.seller { background: var(--page); }
+#guide .seller-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #0e2340; color: #fff; }
+#guide .seller-title { flex: 1 1 auto; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#guide .seller-bar .pill-btn { color: #fff; border-color: rgba(255, 255, 255, .6); background: transparent; }
+#guide .seller-bar .pill-btn.primary-pill { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+
+/* ---------- "Change it": the chat docked on the guide ---------- */
+#guide .gchat-open { position: fixed; right: 20px; bottom: 20px; z-index: 6; height: 40px; padding: 0 16px; border: 1px solid var(--ink); background: var(--accent); color: var(--ink); font-family: var(--mono); font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; cursor: pointer; border-radius: 2px; }
+#guide .gchat-panel { position: fixed; right: 20px; bottom: 20px; z-index: 6; width: min(360px, calc(100vw - 32px)); max-height: min(480px, 70vh); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--ink); }
+#guide .gchat-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #0e2340; color: #fff; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+#guide .gchat-close { border: 0; background: none; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+#guide .gchat-log { flex: 1 1 auto; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+#guide .gchat-msg { font-size: 13.5px; line-height: 1.4; padding: 8px 10px; max-width: 88%; border: 1px solid #d6dae0; }
+#guide .gchat-msg.me { align-self: flex-end; background: #0e2340; color: #fff; border-color: #0e2340; }
+#guide .gchat-msg.ai { align-self: flex-start; background: #f7f6f2; }
+#guide .gchat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--ink); }
+#guide .gchat-input { flex: 1 1 auto; min-width: 0; border: 1px solid #b9c0ca; padding: 8px 10px; font: inherit; font-size: 13.5px; border-radius: 2px; }
+#guide .gchat-mic, #guide .gchat-send { border: 1px solid var(--ink); background: #fff; color: var(--ink); padding: 0 10px; cursor: pointer; border-radius: 2px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; }
+#guide .gchat-mic.on { background: #c23a1e; color: #fff; border-color: #c23a1e; }
+#guide .gchat-send { background: var(--accent); }
+#guide.seller .gchat-open, #guide.seller .gchat-panel { display: none; }
+@media (max-width: 640px) {
+  .msheets { grid-template-columns: 1fr; }
+  #guide .gchat-panel { right: 0; left: 0; bottom: 0; width: 100%; max-height: 70vh; }
+}
+
+/* Print / PDF: only the printable book (the same sheets) is printed, one per page. */
+#guidePrint { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body:has(#guidePrint) > *:not(#guidePrint) { display: none !important; }
+  #guidePrint { display: block; }
+  #guidePrint .msheet { border: 0; aspect-ratio: auto; height: 275mm; page-break-after: always; break-after: page; padding: 0; }
+}
+#guide .gchat-photo { display: block; max-width: 160px; max-height: 120px; border: 1px solid #0e2340; }
+.msheet-notes { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #0e2340; }
+.msheet-detail { font-size: 13px; margin: 2px 0 6px; color: #0e2340; }
+
+/* ---------- flat guide: F13's vector parts on the board (no 3D) ---------- */
+#guide .guide.flat .stage { display: grid; place-items: center; padding: 56px 28px 72px; box-sizing: border-box; }
+#guide .flat-board { display: block; width: 100%; height: 100%; max-height: 100%; }
+#guide .pthumb.flat { width: 56px; height: 42px; display: grid; place-items: center; }
+#guide .pthumb.flat svg { width: 100%; height: 100%; display: block; }
+.mpart-art { grid-column: 1 / -1; aspect-ratio: 24 / 17; display: grid; place-items: center; }
+.mpart-art svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 720px) { #guide .guide.flat .stage { padding: 16px 8px 64px; } }
+
+/* "You need" rows: the part picture fits its slot (it was drawn at 96×68 into 56×42 and spilled out), the letter tag
+   keeps its distance from the name, and tip chips get even padding. */
+#guide .needs li { gap: 14px; padding: 8px 16px 8px 12px; }
+#guide .need-art { width: 64px; height: 48px; overflow: hidden; }
+#guide .need-art img, #guide .need-art svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+#guide .need-name > span { display: inline-flex; align-items: center; gap: 8px; }
+#guide .warn-chip { height: 32px; padding: 0 12px; }
+
+/* The reference photo: a faint little thumbnail tucked in the drawing's top-left corner, clear on hover, full size on click. */
+#guide .ref-photo { position: absolute; left: 14px; top: 14px; z-index: 4; display: block; padding: 2px; border: 1px solid var(--line-2, #b9c0ca); background: #fff; opacity: .45; cursor: zoom-in; transition: opacity .2s; }
+#guide .ref-photo img { display: block; width: 48px; height: 36px; object-fit: cover; }
+#guide .ref-photo span { position: absolute; left: 0; top: 100%; margin-top: 4px; white-space: nowrap; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #556378); opacity: 0; transition: opacity .2s; }
+#guide .ref-photo:hover, #guide .ref-photo:focus-visible { opacity: 1; }
+#guide .ref-photo:hover span, #guide .ref-photo:focus-visible span { opacity: 1; }
+.ref-view { position: fixed; inset: 0; z-index: 90; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; padding: 32px; background: rgba(14, 35, 64, .88); cursor: zoom-out; }
+.ref-view img { max-width: min(80vw, 900px); max-height: 80vh; object-fit: contain; background: #fff; border: 1px solid #fff; }
+.ref-view-hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .7); font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 560px) { #guide .ref-photo img { width: 40px; height: 30px; } }

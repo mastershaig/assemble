@@ -50,3 +50,14 @@ test('the physics check passes for a sensible order and catches a floating board
   const floating = [{ pieces: [0] }, { pieces: [4] }]; // the top before any side: nothing holds it
   assert.deepEqual(validateSteps(bookcase, floating).failed, [1]);
 });
+
+test('callouts know the joint line: normal axis, length and the direction to spread fittings along', () => {
+  for (const step of geometricSteps(bookcase).slice(1)) for (const c of step.callouts) {
+    assert.ok([0, 1, 2].includes(c.axis) && [0, 1, 2].includes(c.span) && c.axis !== c.span, JSON.stringify(c));
+    assert.ok(c.length >= 0);
+  }
+  const bottomToSide = findJoints(bookcase).find((j) => j.a === 0 && j.b === 1);
+  assert.equal(bottomToSide.axis, 0); // the bottom meets the side across x
+  assert.equal(bottomToSide.span, 2); // the joint runs along the depth (30 cm) rather than the 2 cm thickness
+  assert.equal(bottomToSide.length, 30);
+});

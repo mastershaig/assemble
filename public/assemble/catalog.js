@@ -27,4 +27,4 @@ export const ABSURD_EXAMPLES = [
   ['A portal to Narnia', 'A wardrobe that is a portal to Narnia: two side panels, a top, two doors, a back panel with a snowy forest and a lamp post'],
 ];
 
-export const EDIT_SUGGESTIONS = ['Merge steps 1 and 2', 'Split the busiest step', 'Add wall anchoring', 'Make it a two-person job', 'Use the allen key, no screwdriver', 'Give it a new Swedish name'];
+export const EDIT_SUGGESTIONS = ['Merge steps 1 and 2', 'Split the busiest step', 'Add wall anchoring', 'Make it a two-person job', 'Use the allen key, no screwdriver', 'Give it a new name'];

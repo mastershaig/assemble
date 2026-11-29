@@ -1,10 +1,12 @@
 // Parts engine: an object becomes a list of separate vector parts, either from a photo (Gemini line art → per-part
 // ImageTracer vectors) or from words (F13 Espresso's named parts).
 /* global ImageTracer */
-import { trace, simplify } from './outline.js';
+import { trace, simplify, straighten } from './outline.js';
 import { analyse, deepest } from './diagram.js';
 
 const PX_PER_MM = 4; // when rasterising F13 drawings
+const STRAIGHT_PX = 1.2; // traced pixel wobble below this becomes a straight edge (F13 drawings only: Gemini line art
+// has thin strokes whose two sides would cross, and ImageTracer already fits straight lines there); not for furniture
 const DRAWING_AREA_MM = { w: 150, h: 175 }; // the area every drawing is scaled into
 
 // ---------- Small browser helpers ----------
@@ -46,33 +48,55 @@ export function geometry(groups) {
 export function partSvg(g, scale) {
   if (g.kind === 'ink') return `<path d="${g.d}" fill="#000" fill-rule="evenodd"/>`;
   const outline = `fill="#fff" stroke="#000" stroke-width="${(0.42 / scale).toFixed(3)}" stroke-linejoin="round"`;
-  return g.polys.map((p, k) => `<path d="${polyPath(p)}" ${g.solid[k] ? 'fill="#000"' : outline}/>`).join('');
+  const path = g.smooth ? smoothPath : polyPath;
+  return g.polys.map((p, k) => `<path d="${path(p)}" ${g.solid[k] ? 'fill="#000"' : outline}/>`).join('');
+}
+
+// A traced outline drawn as a designer would: a vertex where the outline turns sharply stays a corner, gentle bends
+// (a wheel, an arch) become one smooth curve through it, and straight edges stay straight up to their midpoints.
+const SHARP_TURN = (35 * Math.PI) / 180;
+export function smoothPath(points) {
+  const n = points.length;
+  if (n < 3) return polyPath(points);
+  const at = (i) => points[(i + n) % n];
+  const mid = (i) => [(at(i)[0] + at(i + 1)[0]) / 2, (at(i)[1] + at(i + 1)[1]) / 2];
+  const turn = (i) => {
+    const [ax, ay] = at(i - 1), [bx, by] = at(i), [cx, cy] = at(i + 1);
+    const a = Math.atan2(by - ay, bx - ax), b = Math.atan2(cy - by, cx - bx);
+    return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+  };
+  const xy = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  let d = `M${xy(mid(n - 1))}`;
+  for (let i = 0; i < n; i++) d += turn(i) > SHARP_TURN ? `L${xy(at(i))}L${xy(mid(i))}` : `Q${xy(at(i))} ${xy(mid(i))}`;
+  return `${d}Z`;
 }
 
 // ---------- F13 draws named parts, from words or from a photo ----------
 const drawWithF13 = (prompt, image) => api('/api/f13/draw', image ? { prompt, image } : { prompt });
 const analyseForFigure = (svg) => analyse(svg, { wMm: DRAWING_AREA_MM.w, hMm: DRAWING_AREA_MM.h, res: PX_PER_MM });
 
-export async function f13Groups(plan, step, { style }) {
+export async function f13Groups(plan, step, { style, general = false }) {
   const drawing = step('F13 Espresso draws each part as a separate named vector shape');
   const first = await drawWithF13(`${plan.object}: ${plan.parts.join(', ')}; ${style}, each part a separate named shape, no text, no background`);
   drawing.done();
   const tracing = step('Tracing each part into clean black line art');
   const analysis = await analyseWithExplodedFallback(first.svg, plan);
-  const groups = groupsFromAnalysis(analysis);
+  const groups = groupsFromAnalysis(analysis, { general });
   tracing.done(`${groups.length} vector parts`);
   return groups;
 }
 
 // F13 redraws the photo itself as named vector parts. Returns null when it found fewer than 3 parts (the caller then
 // falls back to Gemini line art).
-export async function f13PhotoGroups(photo) {
-  const drawing = await drawWithF13(PHOTO_REQUEST, photo);
+export async function f13PhotoGroups(photo, { parts = [], general = false } = {}) {
+  const request = general ? `${GENERAL_PHOTO_REQUEST}${parts.length ? `: ${parts.join(', ')}` : ''}` : PHOTO_REQUEST;
+  const drawing = await drawWithF13(request, photo);
   const analysis = await analyseForFigure(drawing.svg);
   if (analysis.groups.length < 3) return null;
-  return { groups: groupsFromAnalysis(analysis), svg: drawing.svg };
+  return { groups: groupsFromAnalysis(analysis, { general }), svg: drawing.svg };
 }
-const PHOTO_REQUEST = 'this object, every separate piece (panel, shelf, leg, rail, door, drawer, handle…) as its own part';
+const PHOTO_REQUEST = 'only the main piece of furniture (leave out plants, pots, decor and anything around it), every separate piece (panel, shelf, leg, rail, door, drawer, handle…) as its own part';
+const GENERAL_PHOTO_REQUEST = 'only the main object in the photo, whatever it is (leave out the background and anything around it), every separate piece as its own named part';
 
 // Fewer than 3 parts usually means F13 drew one merged shape: ask once more for an exploded drawing, keep the better one.
 async function analyseWithExplodedFallback(svg, plan) {
@@ -83,12 +107,14 @@ async function analyseWithExplodedFallback(svg, plan) {
   return second.groups.length > first.groups.length ? second : first;
 }
 
-function groupsFromAnalysis({ W, H, groups: named, regions }) {
+// general (not furniture): traced pixel wobble is straightened into true lines.
+function groupsFromAnalysis({ W, H, groups: named, regions }, { general = false } = {}) {
   const mmPerPx = 1 / PX_PER_MM;
   const groups = named.map((g) => ({ name: /^part$/i.test(g.name) ? 'Component' : g.name, polys: [], solid: [], area: g.area, kind: 'f13' }));
   const bySize = [...regions].sort((a, b) => b.px.length - a.px.length);
   for (const r of bySize) {
-    const ring = simplify(trace(regionMask(r, W), r.bw, r.bh), 1.2, 120);
+    const traced = simplify(trace(regionMask(r, W), r.bw, r.bh), 1.2, 120);
+    const ring = general ? straighten(traced, STRAIGHT_PX) : traced;
     if (ring.length < 3) continue;
     groups[r.g].polys.push(ring.map(([x, y]) => [(r.mx + x + 0.5) * mmPerPx, (r.my + y + 0.5) * mmPerPx]));
     // Only compact specks are filled; thin parts (legs, rails, edges) keep an outline so line weight stays even.

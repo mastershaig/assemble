@@ -1,0 +1,69 @@
+base:
+  llm_num_parallel_requests: 32
+  student_model_name: Qwen3.5-2B
+  task: chat-completion
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+synthgen:
+  max_tool_calls_per_turn: 4
+  mutators:
+  - name: request_kind
+    target_distribution:
+    - 0.16
+    - 0.08
+    - 0.16
+    - 0.16
+    - 0.08
+    - 0.08
+    - 0.16
+    - 0.08
+    - 0.04
+    values:
+    - a request to merge, split or reorder steps (merge_step, split_step, swap_steps
+      or move_part)
+    - a request to rename the manual or change a step caption (set_title or set_caption)
+    - a request about hardware counts for the whole manual or one step (set_hardware
+      or set_step_hardware)
+    - a request about tools, safety notes or number of people (set_tools, set_notes
+      or set_people)
+    - a request that changes how many pieces of a part come in the box (set_part_count)
+    - a request that changes the object's look or adds/removes pieces, needing redraw
+    - a request that asks for two or three different changes at once, needing several
+      tool calls
+    - a question about the manual, or a request that is already true, answered in
+      text with no tool call
+    - an off-topic message that has nothing to do with the manual, answered politely
+      with no tool call
+  - name: phrasing
+    target_distribution:
+    - 0.5
+    - 0.3
+    - 0.2
+    values:
+    - typed, short and direct, in English
+    - a speech transcript with filler words or a small transcription error, in English
+    - in German or mixed German and English
+  - name: manual_kind
+    target_distribution:
+    - 0.8
+    - 0.2
+    values:
+    - on a manual for real flat-pack furniture
+    - on a manual for an absurd object (an animal, a vehicle, a fantasy item) built
+      like furniture
+  teacher_temperature: 0.6
+  train_generation_target: 4000
+  validation_instructions: 'Reject the example if any tool call refers to a step number
+    that does not exist in the manual, uses a part name not copied exactly from the
+    manual''s parts list, makes a change the request did not ask for, replaces a list
+    (hardware, step hardware, tools, notes) while dropping items the request did not
+    ask to remove, or uses redraw for a change that does not alter the object''s look
+    or pieces. Reject it if a question or an already-true request has a tool call.
+    Reject it if the manual JSON is malformed or lacks title, parts or steps.
+
+    '
+trace_processing:
+  teacher_model_name: zai.glm-5.3-flash-low-thinking
+tuning:
+  rlvr_llm_as_a_judge_model_name: zai.glm-5.3-flash-low-thinking
+  rlvr_reward_metric: llm-judge-reference-free

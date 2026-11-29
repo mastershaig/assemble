@@ -52,8 +52,8 @@ test('score rewards placing in order, charges hints, misses and time, never belo
   assert.equal(score({ placed: 0, inOrder: 0, hints: 9, misses: 0, seconds: 99 }), 0);
 });
 
-test('ranks go from grandmaster to the showroom', () => {
+test('ranks go from grandmaster to square one', () => {
   assert.equal(rankFor(maxScore(4), 4), 'Flat-pack Grandmaster');
-  assert.equal(rankFor(0, 4), 'Back to the showroom');
+  assert.equal(rankFor(0, 4), 'Back to square one');
   assert.equal(clock(75), '1:15');
 });

@@ -1,0 +1,4422 @@
+[
+ {
+  "slug": "side-table",
+  "request": "Merge steps 1 and 2",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I've merged steps 1 and 2 into a single step.",
+   "edits": [
+    {
+     "type": "merge",
+     "step": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "make it a two-person job",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I've updated the manual to indicate that two people are required for assembly.",
+   "edits": [
+    {
+     "type": "people",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "Use the allen key, no screwdriver",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I updated the tool list to require an allen key instead of a screwdriver.",
+   "edits": [
+    {
+     "type": "tools",
+     "value": [
+      "allen key"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "call it LILLBORD",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I have updated the title of the manual to LILLBORD.",
+   "edits": [
+    {
+     "type": "title",
+     "value": "LILLBORD"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "the drawer should go in last",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "The drawer assembly and insertion is already set as the final step in the manual.",
+   "edits": []
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "how many screws do I need?",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "You will need 2 screws (size 4x18 mm) to assemble the nightstand.",
+   "edits": []
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "step 2 caption: attach the legs firmly",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I have updated the caption for step 2 as requested.",
+   "edits": [
+    {
+     "type": "say",
+     "step": 2,
+     "value": "attach the legs firmly"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "uh can you swap step one and two",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I have swapped steps 1 and 2 as requested.",
+   "edits": [
+    {
+     "type": "swap",
+     "a": 1,
+     "b": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "side-table",
+  "request": "add wall anchoring",
+  "manual": {
+   "title": "NATTBORD",
+   "object": "wooden single drawer nightstand",
+   "parts": [
+    {
+     "name": "drawer front",
+     "count": 1
+    },
+    {
+     "name": "top panel",
+     "count": 1
+    },
+    {
+     "name": "leg",
+     "count": 4
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "handle",
+     "count": 1
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "side panel",
+      "leg"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Insert wooden dowels into the side panels and attach the four legs securely."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "top panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the top panel onto the side frame and turn cam locks to tighten."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "drawer front",
+      "handle"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 2
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the handle to the drawer front with screws and slide the drawer into place."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 8,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 4,
+     "size": "6x35 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 4,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 2,
+     "size": "4x18 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver"
+   ],
+   "notes": [
+    "soft surface"
+   ],
+   "people": 1
+  },
+  "gemini": {
+   "reply": "I added a wall bracket to the hardware and a note to anchor the table to the wall.",
+   "edits": [
+    {
+     "type": "hardware",
+     "value": [
+      {
+       "type": "dowel",
+       "count": 8,
+       "size": "8x30 mm"
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4,
+       "size": "6x35 mm"
+      },
+      {
+       "type": "cam lock",
+       "count": 4,
+       "size": "15x12 mm"
+      },
+      {
+       "type": "screw",
+       "count": 2,
+       "size": "4x18 mm"
+      },
+      {
+       "type": "wall bracket",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "type": "notes",
+     "value": [
+      "soft surface",
+      "anchor to wall"
+     ]
+    }
+   ]
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookcase",
+  "request": "Split the busiest step",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have split step 2 into separate steps for each part.",
+   "edits": [
+    {
+     "type": "split",
+     "step": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "it comes with 16 dowels and 8 cam locks, not screws",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have updated the hardware list to include 16 dowels and 8 cam locks, removing the screws.",
+   "edits": [
+    {
+     "type": "hardware",
+     "value": [
+      {
+       "type": "foot",
+       "count": 4,
+       "size": "25 mm"
+      },
+      {
+       "type": "dowel",
+       "count": 16,
+       "size": "8x30 mm"
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 12,
+       "size": "6x40 mm"
+      },
+      {
+       "type": "cam lock",
+       "count": 8,
+       "size": "15 mm"
+      },
+      {
+       "type": "clip",
+       "count": 9,
+       "size": "10 mm"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "make the doors glass instead of wood",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I am redrawing the cabinet with glass doors on both levels.",
+   "edits": [
+    {
+     "type": "redraw",
+     "description": "a Gothic style wooden display cabinet with glass upper doors and glass lower doors, a plinth base, side panels, a middle countertop, a top cornice, a back panel and three shelves"
+    }
+   ]
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookcase",
+  "request": "remove the plinth base",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have updated the design to remove the plinth base.",
+   "edits": [
+    {
+     "type": "redraw",
+     "description": "Gothic style wooden display cabinet without a plinth base"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "Give it a new name",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have updated the title of the manual to the name GOTIK.",
+   "edits": [
+    {
+     "type": "title",
+     "value": "GOTIK"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "zwei Personen bitte",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I've updated the manual to specify that two people are required for assembly.",
+   "edits": [
+    {
+     "type": "people",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "put the shelves in step 3",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have moved the shelves to step 3.",
+   "edits": [
+    {
+     "type": "move",
+     "part": "shelf",
+     "step": 3
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookcase",
+  "request": "only 2 shelves, not 3",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "The cabinet now comes with 2 shelves.",
+   "edits": [
+    {
+     "type": "count",
+     "part": "shelf",
+     "value": 2
+    }
+   ]
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookcase",
+  "request": "add a note: anchor to the wall",
+  "manual": {
+   "title": "GOTIKUS",
+   "object": "Gothic style wooden display cabinet",
+   "parts": [
+    {
+     "name": "top cornice panel",
+     "count": 1
+    },
+    {
+     "name": "middle countertop panel",
+     "count": 1
+    },
+    {
+     "name": "upper glass door",
+     "count": 2
+    },
+    {
+     "name": "plinth base",
+     "count": 1
+    },
+    {
+     "name": "side panel",
+     "count": 2
+    },
+    {
+     "name": "lower wooden door",
+     "count": 2
+    },
+    {
+     "name": "back panel",
+     "count": 1
+    },
+    {
+     "name": "shelf",
+     "count": 3
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "plinth base"
+     ],
+     "hardware": [
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach four feet to the bottom corners of the plinth base using screws."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "side panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 12
+      },
+      {
+       "type": "dowel",
+       "count": 16
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Screw cam lock bolts and press wooden dowels into side panels."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "middle countertop panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the middle countertop panel into side panels and lock with cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "top cornice panel"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount top cornice panel onto upper side panel dowels and turn cam locks."
+    },
+    {
+     "step": 5,
+     "parts": [
+      "back panel"
+     ],
+     "hardware": [
+      {
+       "type": "clip",
+       "count": 9
+      },
+      {
+       "type": "screw",
+       "count": 9
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Slide back panel into position and secure with backboard clips and screws."
+    },
+    {
+     "step": 6,
+     "parts": [
+      "shelf"
+     ],
+     "hardware": [
+      {
+       "type": "shelf pin",
+       "count": 12
+      }
+     ],
+     "tool": "none",
+     "say": "Insert shelf pins at desired heights and set shelves into place."
+    },
+    {
+     "step": 7,
+     "parts": [
+      "lower wooden door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Mount hinges on lower wooden doors and fasten them to the frame."
+    },
+    {
+     "step": 8,
+     "parts": [
+      "upper glass door"
+     ],
+     "hardware": [
+      {
+       "type": "screw",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach hinges to upper glass doors and secure onto top frame."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "25 mm"
+    },
+    {
+     "type": "dowel",
+     "count": 16,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 12,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 12,
+     "size": "15 mm"
+    },
+    {
+     "type": "screw",
+     "count": 24,
+     "size": "3.5x15 mm"
+    },
+    {
+     "type": "clip",
+     "count": 9,
+     "size": "10 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "allen key"
+   ],
+   "notes": [
+    "anchor to wall",
+    "two people",
+    "soft surface",
+    "check stability"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "The manual already tells you to anchor the cabinet to the wall.",
+   "edits": []
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookshelf",
+  "request": "merge everything into one step",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have merged all of the assembly steps into a single step.",
+   "edits": [
+    {
+     "type": "merge",
+     "step": 4
+    },
+    {
+     "type": "merge",
+     "step": 3
+    },
+    {
+     "type": "merge",
+     "step": 2
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookshelf",
+  "request": "make the back panel come first",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have moved the back panel step to the beginning by swapping step 1 and step 4.",
+   "edits": [
+    {
+     "type": "swap",
+     "a": 1,
+     "b": 4
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookshelf",
+  "request": "use 12 nails for the back panel in its step",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I updated step 4 to use 12 nails instead of 24 for the back panel.",
+   "edits": [
+    {
+     "type": "step_hardware",
+     "step": 4,
+     "value": [
+      {
+       "type": "nail",
+       "count": 12
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookshelf",
+  "request": "what tools are needed?",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "You need a screwdriver and a hammer to complete this assembly.",
+   "edits": []
+  }
+ },
+ {
+  "slug": "bookshelf",
+  "request": "rename to BOKSTOD and make it a one person job",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "Renamed it BOKSTOD and made it a one-person job.",
+   "edits": [
+    {
+     "type": "title",
+     "value": "BOKSTOD"
+    },
+    {
+     "type": "people",
+     "value": 1
+    }
+   ]
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookshelf",
+  "request": "make it taller with 5 shelves",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I am redrawing it as a taller bookshelf with five shelves.",
+   "edits": [
+    {
+     "type": "redraw",
+     "description": "a tall freestanding wooden bookshelf with two side panels, five shelves, a top panel and a back panel"
+    }
+   ]
+  },
+  "fixed": true
+ },
+ {
+  "slug": "bookshelf",
+  "request": "the top panel needs 4 cam locks",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I have added 4 cam locks to step 2 for assembling the top panel.",
+   "edits": [
+    {
+     "type": "step_hardware",
+     "step": 2,
+     "value": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "slug": "bookshelf",
+  "request": "tools: hammer and screwdriver",
+  "manual": {
+   "title": "VÄLLBY",
+   "object": "a freestanding wooden bookshelf assembly",
+   "parts": [
+    {
+     "name": "Back panel",
+     "count": 1
+    },
+    {
+     "name": "Side panel",
+     "count": 2
+    },
+    {
+     "name": "Top panel",
+     "count": 1
+    },
+    {
+     "name": "Top edge",
+     "count": 1
+    },
+    {
+     "name": "Shelf edge",
+     "count": 1
+    },
+    {
+     "name": "Side edge",
+     "count": 2
+    }
+   ],
+   "steps": [
+    {
+     "step": 1,
+     "parts": [
+      "Side panel",
+      "Side edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 8
+      },
+      {
+       "type": "foot",
+       "count": 4
+      }
+     ],
+     "tool": "hammer",
+     "say": "Insert wooden dowels into the side panels and tap the side edges and feet into place."
+    },
+    {
+     "step": 2,
+     "parts": [
+      "Top panel",
+      "Top edge"
+     ],
+     "hardware": [
+      {
+       "type": "dowel",
+       "count": 4
+      },
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Attach the top edge trim strip to the top panel using dowels and cam lock bolts."
+    },
+    {
+     "step": 3,
+     "parts": [
+      "Shelf edge"
+     ],
+     "hardware": [
+      {
+       "type": "cam lock bolt",
+       "count": 4
+      },
+      {
+       "type": "cam lock",
+       "count": 8
+      }
+     ],
+     "tool": "screwdriver",
+     "say": "Fit the shelf edge piece between the main side panels and tighten all cam locks."
+    },
+    {
+     "step": 4,
+     "parts": [
+      "Back panel"
+     ],
+     "hardware": [
+      {
+       "type": "nail",
+       "count": 24
+      },
+      {
+       "type": "wall bracket",
+       "count": 2
+      },
+      {
+       "type": "screw",
+       "count": 6
+      }
+     ],
+     "tool": "hammer",
+     "say": "Slide the back panel into the rear frame slots and nail firmly around the outside edge."
+    }
+   ],
+   "hardware": [
+    {
+     "type": "dowel",
+     "count": 12,
+     "size": "8x30 mm"
+    },
+    {
+     "type": "cam lock bolt",
+     "count": 8,
+     "size": "6x40 mm"
+    },
+    {
+     "type": "cam lock",
+     "count": 8,
+     "size": "15x12 mm"
+    },
+    {
+     "type": "screw",
+     "count": 6,
+     "size": "4x35 mm"
+    },
+    {
+     "type": "nail",
+     "count": 24,
+     "size": "2x20 mm"
+    },
+    {
+     "type": "foot",
+     "count": 4,
+     "size": "20 mm"
+    }
+   ],
+   "tools": [
+    "screwdriver",
+    "hammer"
+   ],
+   "notes": [
+    "soft surface",
+    "two people",
+    "anchor to wall"
+   ],
+   "people": 2
+  },
+  "gemini": {
+   "reply": "I've updated the tools list to hammer and screwdriver.",
+   "edits": [
+    {
+     "type": "tools",
+     "value": [
+      "hammer",
+      "screwdriver"
+     ]
+    }
+   ]
+  }
+ }
+]

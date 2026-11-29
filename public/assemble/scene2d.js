@@ -52,7 +52,7 @@ function fitToBox(groups, parts, offsets, box) {
   return { scale, x: box.x + (box.w - (x1 - x0) * scale) / 2 - x0 * scale, y: box.y + (box.h - (y1 - y0) * scale) / 2 - y0 * scale };
 }
 
-// The part hovered in the parts bar is drawn in IKEA blue.
+// The part hovered in the parts bar is drawn in accent blue.
 const isHighlighted = (group, highlight) => highlight != null && group.name.toLowerCase() === highlight;
 const highlighted = (svg) => svg.replaceAll('"#000"', `"${HIGHLIGHT_BLUE}"`).replace('<path', '<path filter="none"');
 
@@ -87,7 +87,7 @@ function partLabels(groups, arriving, offsets, fit, box) {
     const y = Math.max(tag.ay, previousY + 8), width = tag.name.length * 2.05 + 6, x = Math.min(columnX, box.x + box.w - width);
     previousY = y;
     svg += `<path d="M${tag.ax.toFixed(1)} ${tag.ay.toFixed(1)} L${(x - 1).toFixed(1)} ${y.toFixed(1)}" stroke="${LABEL_LINE}" stroke-width="0.5" fill="none"/><circle cx="${tag.ax.toFixed(1)}" cy="${tag.ay.toFixed(1)}" r="0.9" fill="${LABEL_LINE}"/>`;
-    svg += `<rect x="${x.toFixed(1)}" y="${(y - 3.4).toFixed(1)}" width="${width.toFixed(1)}" height="6.4" rx="3.2" fill="${LABEL_YELLOW}"/><text x="${(x + 3).toFixed(1)}" y="${(y + 1.3).toFixed(1)}" font-family="Noto Sans, Arial, sans-serif" font-size="3.5" font-weight="700" fill="#111">${escapeXml(tag.name)}</text>`;
+    svg += `<rect x="${x.toFixed(1)}" y="${(y - 3.4).toFixed(1)}" width="${width.toFixed(1)}" height="6.4" rx="3.2" fill="${LABEL_YELLOW}"/><text x="${(x + 3).toFixed(1)}" y="${(y + 1.3).toFixed(1)}" font-family="IBM Plex Sans, Arial, sans-serif" font-size="3.5" font-weight="700" fill="#111">${escapeXml(tag.name)}</text>`;
   }
   return svg;
 }
@@ -104,7 +104,8 @@ export function sceneLayout(groups, { built, arriving, box, progress = 0, ghosts
   return { ghostParts, size, offsets, fit };
 }
 
-export function drawScene(groups, { built, arriving, box, progress = 0, labels = false, highlight = null, ghosts = true, animateFirst = false }) {
+// artFor(group, x, y, scale): optional markup that replaces an arriving part (a complete drawing of a part the photo hides).
+export function drawScene(groups, { built, arriving, box, progress = 0, labels = false, highlight = null, ghosts = true, animateFirst = false, artFor = null }) {
   const { ghostParts, size, offsets, fit } = sceneLayout(groups, { built, arriving, box, progress, ghosts, animateFirst });
   const at = { x: fit.x, y: fit.y, scale: fit.scale };
   const builtOpacity = arriving.length ? BUILT_OPACITY_WHILE_ADDING : 1;
@@ -114,7 +115,8 @@ export function drawScene(groups, { built, arriving, box, progress = 0, labels =
   for (const i of arriving) {
     const offset = offsets[i];
     if (Math.hypot(offset.x, offset.y) > size * 0.04) svg += motionArrow(groups[i], offset, fit);
-    svg += placedPart({ group: groups[i], x: fit.x + offset.x * fit.scale, y: fit.y + offset.y * fit.scale, scale: fit.scale, highlight });
+    const x = fit.x + offset.x * fit.scale, y = fit.y + offset.y * fit.scale;
+    svg += artFor?.(groups[i], x, y, fit.scale) || placedPart({ group: groups[i], x, y, scale: fit.scale, highlight });
   }
   if (labels) svg += partLabels(groups, arriving, offsets, fit, box);
   return svg;

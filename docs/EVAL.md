@@ -54,6 +54,6 @@ Pattern across all out-of-sample products: structure and main hardware are right
 
 1. The photo planner now lists only **separate pieces in the box** (no surfaces, holes, bends, compartments).
 2. The assembly planner uses **as few steps as a real manual** and **conservative hardware** (no invented bolts or cam locks; screw-in legs need no tools).
-3. Manuals now carry IKEA-style **notes**: soft surface, two people, anchor to wall, check stability.
+3. Manuals now carry standard assembly **notes**: soft surface, two people, anchor to wall, check stability.
 
 Positioning that follows from this: Assemble produces a **first-draft manual and video in seconds**; the seller confirms the hardware list before printing.

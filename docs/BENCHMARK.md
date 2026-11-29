@@ -1,6 +1,6 @@
-# Benchmark: Assemble vs. 222 real assembly manuals
+# Benchmark: Assemble vs. 311 real assembly manuals
 
-- Products: 222 assemblable products with an official assembly manual (IKEA, JYSK), 117 product types. Items with nothing to assemble (lamps, baskets) are excluded.
+- Products: 311 assemblable products with an official assembly manual (IKEA, JYSK, Ameriwood), 128 product types. Items with nothing to assemble (lamps, baskets) are excluded.
 - Ground truth: for each manual the parts-inventory page and the first pages are read by Gemini vision into fitting types and counts, tools, wall-anchoring and two-person pictures; the number of steps is read from page thumbnails. Checked against 8 manuals read by hand (LACK, MARIUS, KALLAX ×2, BILLY, BEKVÄM, GLADOM, HEMNES): 96% fitting-type F1 and 96% count accuracy.
 - Prediction: Assemble sees only the product photo (exactly as a user would upload it) and produces its assembly plan with the same code the app uses.
 - Metrics: fitting-type F1 (screw, dowel, cam lock, bolt, nut, washer, nail, bracket, wall bracket, shelf pin, clip, foot, hinge, caster, plug…), count accuracy on the types both list (1 − relative error), tools F1, wall-anchor correctness, and step-count ratio (smaller ÷ larger). Overall = their mean.
@@ -21,9 +21,9 @@
 | v3 · + full fitting vocabulary and joinery rules · train | 46 | **73%** | 73% | 59% | 82% | 91% | 60% |
 | v3 · + full fitting vocabulary and joinery rules · **test (unseen)** | 53 | **62%** | 56% | 56% | 70% | 87% | 40% |
 | v4 · + step model learned from real manuals, real-manual step structure, paired cam locks · train | 46 | **73%** | 73% | 59% | 82% | 91% | 63% |
-| v4 · + step model learned from real manuals, real-manual step structure, paired cam locks · **test (unseen)** | 53 | **65%** | 56% | 56% | 70% | 87% | 56% |
-| v4 · + step model learned from real manuals, real-manual step structure, paired cam locks · **test, every product** | 123 | **64%** | 52% | 55% | 66% | 88% | 57% |
-| v4 + the seller's fittings list in the notes · **test (unseen)** | 53 | **84%** | 85% | 95% | 86% | 92% | 60% |
-| v4 + the seller's fittings list in the notes · **test, every product** | 107 | **83%** | 85% | 94% | 85% | 91% | 58% |
+| v4 · + step model learned from real manuals, real-manual step structure, paired cam locks · **test (unseen)** | 53 | **65%** | 56% | 56% | 70% | 87% | 55% |
+| v4 · + step model learned from real manuals, real-manual step structure, paired cam locks · **test, every product** | 166 | **63%** | 55% | 48% | 68% | 89% | 56% |
+| v4 + the seller's fittings list in the notes · **test (unseen)** | 53 | **84%** | 85% | 95% | 86% | 92% | 59% |
+| v4 + the seller's fittings list in the notes · **test, every product** | 166 | **83%** | 88% | 95% | 84% | 90% | 59% |
 
 Interactive version with per-product and per-type tables: `/bench` in the running app.

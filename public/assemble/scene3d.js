@@ -5,46 +5,62 @@ import { byId } from './dom.js';
 const CM = 0.01; // three.js units are metres
 const DEFAULT_COLOR = '#e9e4da';
 const ARRIVAL_DISTANCE = 0.45, ARRIVAL_LIFT = 0.25; // of the model size
-let model = null; // { manual, renderer, scene, camera, controls, items, center, size, resize, THREE }
+let model = null; // { manual, host, renderer, scene, camera, controls, items, center, size, resize, THREE }
 
 export const has3dModel = () => model !== null;
-export function reset3dModel() { model = null; }
+export const reset3dModel = () => close3dModel();
 
-export async function load3dModel(manual) {
-  if (model?.manual === manual) return;
-  const parts = await fetchBlockModel(manual);
+// host: the element the 3D view fills (the video's stage by default); onOrbit() when the person starts dragging.
+// general: not furniture, so Gemini shapes the primitives to the object's silhouette.
+export async function load3dModel(manual, { host = byId('stage3'), onOrbit = stopSpinButton, general = false } = {}) {
+  if (model?.manual === manual && model.host === host) return;
+  const parts = await fetchBlockModel(manual, general);
   const THREE = await import('three');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-  if (model) { model.renderer.dispose(); byId('stage3').replaceChildren(); }
-  const renderer = createRenderer(THREE);
+  // Not furniture: curved things read better with softened box edges than with sharp boards.
+  const rounded = general ? (await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry : null;
+  close3dModel();
+  const renderer = createRenderer(THREE, host);
   const scene = createScene(THREE);
-  const items = parts.map((part) => addPart(THREE, scene, part, stepFinder(manual)));
+  // Not furniture: every piece in the guide's own cream and ink, like the furniture 3D view, not the object's paint.
+  const items = parts.map((part) => addPart(THREE, scene, general ? { ...part, color: null } : part, stepFinder(manual), rounded));
   const bounds = new THREE.Box3();
   items.forEach((item) => bounds.expandByObject(item.mesh));
   const center = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3()).length();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   camera.position.set(center.x + size * 1.1, center.y + size * 0.8, center.z + size * 1.5);
-  const controls = createControls(OrbitControls, camera, renderer, center, size);
-  const resize = () => fitRenderer(renderer, camera);
+  const controls = createControls(OrbitControls, camera, renderer, center, size, onOrbit);
+  const resize = () => fitRenderer(renderer, camera, host);
   addEventListener('resize', resize);
-  model = { manual, THREE, renderer, scene, camera, controls, items, center, size, resize };
+  resize();
+  model = { manual, host, THREE, renderer, scene, camera, controls, items, center, size, resize };
 }
 
-async function fetchBlockModel(manual) {
+export function close3dModel() {
+  if (!model) return;
+  removeEventListener('resize', model.resize);
+  model.renderer.dispose();
+  model.host.replaceChildren();
+  model = null;
+}
+
+const stopSpinButton = () => byId('spin')?.setAttribute('aria-pressed', false);
+
+async function fetchBlockModel(manual, general) {
   if (manual.pieces?.length) return manual.pieces; // precise manuals already have their pieces in 3D
   const names = [...new Set(manual.groups.map((g) => g.name))];
-  const reply = await api('/api/manual/model3d', { object: manual.plan.object, parts: names, category: manual.category, image: manual.photo || undefined });
+  const reply = await api('/api/manual/model3d', { object: manual.plan.object, parts: names, category: manual.category, image: manual.photo || undefined, general });
   if (!Array.isArray(reply.parts) || !reply.parts.length) throw new Error('no 3D parts');
   return reply.parts;
 }
 
-function createRenderer(THREE) {
+function createRenderer(THREE, host) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0xffffff);
-  byId('stage3').append(renderer.domElement);
+  host.append(renderer.domElement);
   return renderer;
 }
 
@@ -75,19 +91,22 @@ function stepFinder(manual) {
   };
 }
 
-function partGeometry(THREE, { shape, size }) {
+const ROUNDING = 0.3; // of a rounded box's thinnest side
+
+function partGeometry(THREE, { shape, size }, rounded) {
   const [a, b, c] = (size || []).map(Number);
   const atLeast = (minimum, value, fallback) => Math.max(minimum, value || fallback) * CM;
-  if (shape === 'cylinder') { const radius = atLeast(0.3, a, 1.5); return new THREE.CylinderGeometry(radius, radius, atLeast(0.5, b, 40), 20); }
-  return new THREE.BoxGeometry(atLeast(0.3, a, 10), atLeast(0.3, b, 2), atLeast(0.3, c, 10));
+  if (shape === 'cylinder') { const radius = atLeast(0.3, a, 1.5); return new THREE.CylinderGeometry(radius, radius, atLeast(0.5, b, 40), rounded ? 32 : 20); }
+  const [w, h, d] = [atLeast(0.3, a, 10), atLeast(0.3, b, 2), atLeast(0.3, c, 10)];
+  return rounded ? new rounded(w, h, d, 3, Math.min(w, h, d) * ROUNDING) : new THREE.BoxGeometry(w, h, d);
 }
 
-function addPart(THREE, scene, part, findStep) {
-  const geometry = partGeometry(THREE, part);
+function addPart(THREE, scene, part, findStep, rounded = null) {
+  const geometry = partGeometry(THREE, part, rounded);
   const color = /^#[0-9a-f]{6}$/i.test(part.color || '') ? part.color : DEFAULT_COLOR;
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.75, transparent: true }));
   mesh.castShadow = mesh.receiveShadow = true;
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true }));
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, rounded ? 50 : 25), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true }));
   mesh.add(edges);
   const [rx, ry, rz] = (part.rot || [0, 0, 0]).map((deg) => ((Number(deg) || 0) * Math.PI) / 180);
   mesh.rotation.set(rx, ry, rz);
@@ -97,19 +116,19 @@ function addPart(THREE, scene, part, findStep) {
   return { mesh, edges, final, step: findStep(part.part) };
 }
 
-function createControls(OrbitControls, camera, renderer, center, size) {
+function createControls(OrbitControls, camera, renderer, center, size, onOrbit) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(center);
   Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 1.2, minDistance: size * 0.3, maxDistance: size * 5, zoomSpeed: 1.2 });
-  controls.addEventListener('start', () => { controls.autoRotate = false; byId('spin').setAttribute('aria-pressed', false); });
+  controls.addEventListener('start', () => { controls.autoRotate = false; onOrbit(); });
   // Orbiting must not also pan or zoom the 2D stage underneath.
   for (const type of ['wheel', 'pointerdown', 'pointermove', 'dblclick']) renderer.domElement.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
   controls.update();
   return controls;
 }
 
-function fitRenderer(renderer, camera) {
-  const box = byId('stage3'), width = box.clientWidth || 760, height = box.clientHeight || 420;
+function fitRenderer(renderer, camera, box) {
+  const width = box.clientWidth || 760, height = box.clientHeight || 420;
   renderer.setSize(width, height, false);
   Object.assign(renderer.domElement.style, { width: '100%', height: '100%' });
   camera.aspect = width / height;

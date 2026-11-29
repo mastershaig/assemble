@@ -5,46 +5,118 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assemble Manuals</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="vendor/planner/guide.css" rel="stylesheet">
+<link href="assemble/guide-theme.css" rel="stylesheet">
 <style>
-  :root { --bg:#fafaf9; --paper:#ffffff; --ink:#111111; --muted:#6b6b6b; --line:#e7e5e1; --soft:#f2f1ee; --accent:#111111; --accent-ink:#ffffff; --link:#0058a3; --sun:#ffd400; --ok:#15803d; --bad:#b91c1c; --shadow:0 1px 2px #0000000d; --r:12px; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f0f10; --paper:#18181a; --ink:#f4f4f4; --muted:#a3a3a3; --line:#2a2a2d; --soft:#202023; --accent:#f4f4f4; --accent-ink:#111111; --link:#8ab8ff; --shadow:0 1px 2px #0008; } }
-  :root[data-theme="dark"] { --bg:#0f0f10; --paper:#18181a; --ink:#f4f4f4; --muted:#a3a3a3; --line:#2a2a2d; --soft:#202023; --accent:#f4f4f4; --accent-ink:#111111; --link:#8ab8ff; --shadow:0 1px 2px #0008; }
+  :root { --bg:#f7f6f2; --paper:#ffffff; --ink:#0e2340; --navy:#0e2340; --blue:#12355f; --muted:#3c4b63; --faint:#556378; --line:#d6dae0; --line-2:#b9c0ca; --soft:#eef0f2; --accent:#0e2340; --accent-ink:#ffffff; --link:#1d4f91; --sun:#ffcf1a; --ok:#1f7a4d; --bad:#c23a1e; --shadow:none; --shadow-2:none; --r:3px; --ease:cubic-bezier(.22,1,.36,1); --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace; --display:var(--sans); --grid-paper:linear-gradient(rgba(14,35,64,.07) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(14,35,64,.07) 1px, transparent 1px) 0 0 / 24px 24px; --grid-blue:linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 120px 120px; color-scheme:light; }
+  /* The guide's stylesheet reads these font variables. */
+  .planner { --font-body:'IBM Plex Sans'; --font-display:'IBM Plex Sans'; }
   * { box-sizing:border-box; }
-  html,body { margin:0; background:var(--bg); color:var(--ink); font-family:'Noto Sans',system-ui,sans-serif; font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased; }
   button, input, textarea { font:inherit; color:inherit; }
   .hidden { display:none !important; }
   :focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .note { font-size:13px; color:var(--muted); }
   /* Header */
-  header.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:18px; padding:14px 28px; background:color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
-  .logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:-0.01em; text-decoration:none; color:var(--ink); }
-  .logo span { width:18px; height:18px; border-radius:4px; background:var(--sun); display:inline-block; }
-  nav.links { margin-left:auto; display:flex; gap:22px; font-size:14px; }
-  nav.links a { color:var(--muted); text-decoration:none; } nav.links a:hover { color:var(--ink); }
-  main { max-width:1200px; margin:0 auto; padding:24px 28px 80px; }
-  /* Buttons */
-  .pri { border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:var(--accent-ink); font-weight:600; padding:10px 18px; cursor:pointer; font-size:14px; }
-  .pri:hover { opacity:.88; }
-  .pri:disabled { opacity:.35; cursor:not-allowed; }
-  .btn { border:1px solid var(--line); background:var(--paper); border-radius:8px; padding:9px 14px; cursor:pointer; font-weight:500; font-size:14px; }
-  .btn:hover { border-color:var(--ink); }
-  .icon { width:40px; height:40px; display:inline-grid; place-items:center; padding:0; border-radius:8px; }
+  header.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:28px; height:56px; padding:0 28px; background:var(--bg); border-bottom:1px solid var(--navy); }
+  .logo { display:flex; align-items:center; gap:10px; font-family:var(--mono); font-weight:600; font-size:15px; letter-spacing:.14em; text-transform:uppercase; text-decoration:none; color:var(--ink); }
+  .logo span { width:20px; height:20px; background:linear-gradient(135deg, transparent 46%, var(--navy) 46% 54%, transparent 54%), var(--sun); border:1.5px solid var(--navy); display:inline-block; }
+  nav.links { display:flex; gap:4px; font-family:var(--mono); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; }
+  nav.links a { color:var(--muted); text-decoration:none; font-weight:500; padding:6px 10px; } nav.links a:hover { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+  nav.links a.bench { margin-left:auto; }
+  body > main { max-width:1200px; margin:0 auto; padding:0 28px 80px; }
+  /* Buttons: rectangular, thin navy borders; the yellow primary is the one call to action on a screen */
+  .pri { border:1px solid var(--navy); border-radius:var(--r); background:var(--sun); color:var(--navy); font-weight:600; padding:10px 18px; cursor:pointer; font-size:14px; }
+  .pri:hover { background:#ffd84a; }
+  .pri:disabled { opacity:.4; cursor:not-allowed; }
+  .btn { border:1px solid var(--line-2); background:var(--paper); border-radius:var(--r); padding:9px 14px; cursor:pointer; font-weight:500; font-size:14px; color:var(--ink); }
+  .btn:hover { border-color:var(--navy); }
+  .icon { width:40px; height:40px; display:inline-grid; place-items:center; padding:0; border-radius:var(--r); }
   .icon svg { width:18px; height:18px; }
   .icon.on { background:var(--bad); color:#fff; border-color:var(--bad); }
-  /* Home */
-  .hero { max-width:720px; margin:56px auto 32px; text-align:center; }
-  .hero h1 { text-wrap:balance; font-size:clamp(32px,4.6vw,52px); line-height:1.05; margin:0 0 16px; letter-spacing:-0.035em; font-weight:700; }
-  .hero p { text-wrap:pretty; color:var(--muted); margin:0 auto; max-width:540px; font-size:16px; }
-  .composer { max-width:760px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:8px; }
-  .seg { display:flex; gap:2px; padding:3px; background:var(--soft); border-radius:9px; margin-bottom:6px; }
-  .seg button { flex:1; border:0; background:transparent; padding:8px 12px; border-radius:7px; font-weight:500; font-size:14px; color:var(--muted); cursor:pointer; }
-  .seg button[aria-selected="true"] { background:var(--paper); color:var(--ink); box-shadow:0 1px 2px #00000014; }
-  .pane { padding:8px 10px 10px; }
-  .stepno { display:flex; align-items:baseline; gap:8px; font-weight:600; font-size:13px; margin:10px 0 8px; }
-  .stepno i { display:none; }
-  .stepno small { font-weight:400; color:var(--muted); }
+  .mono { font-family:var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+  /* Home, "blueprint": one navy drawing-board band. Left: the input (drop zone, words, samples). Right: a drawing
+     sheet where finished guides build themselves in 3D, with a title block. Below: the process in one line, one
+     row of manual covers and the benchmark as a single strip. Fits about one screen. */
+  #home { max-width:none; margin:0; }
+  .bp-band { position:relative; width:100vw; margin-left:calc(50% - 50vw); background:var(--grid-blue), var(--blue); color:#fff; padding:32px 28px 30px; border-bottom:1px solid var(--navy); }
+  .bp-hero { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:36px; align-items:stretch; }
+  .bp-left { display:flex; flex-direction:column; justify-content:center; min-width:0; }
+  .bp-band h1 { font-family:var(--sans); font-weight:600; font-size:clamp(32px,3.6vw,48px); line-height:1.04; letter-spacing:-0.03em; margin:0; }
+  .bp-band .lead { margin:10px 0 18px; max-width:32em; color:rgba(255,255,255,.86); font-size:15.5px; line-height:1.5; }
+  .bp-drop { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:160px; padding:20px; border:1.5px dashed rgba(255,255,255,.75); background:rgba(255,255,255,.05); cursor:pointer; transition:background .2s, border-color .2s; text-align:center; }
+  .bp-drop:hover, .bp-drop.over { background:rgba(255,255,255,.11); border-color:var(--sun); }
+  .bp-drop i { position:absolute; width:14px; height:14px; border-color:var(--sun); border-style:solid; border-width:0; }
+  .bp-drop i:nth-child(1) { left:-6px; top:-6px; border-left-width:2px; border-top-width:2px; } .bp-drop i:nth-child(2) { right:-6px; top:-6px; border-right-width:2px; border-top-width:2px; }
+  .bp-drop i:nth-child(3) { left:-6px; bottom:-6px; border-left-width:2px; border-bottom-width:2px; } .bp-drop i:nth-child(4) { right:-6px; bottom:-6px; border-right-width:2px; border-bottom-width:2px; }
+  .bp-drop svg { width:34px; height:34px; color:var(--sun); }
+  .bp-drop b { font-size:18px; font-weight:600; letter-spacing:-0.01em; }
+  .bp-drop span { font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.8); }
+  .search { margin-top:14px; }
+  .search-box { display:flex; align-items:center; gap:0; height:48px; background:#fff; color:var(--ink); border:1px solid var(--navy); border-radius:var(--r); text-align:left; }
+  .search-box:focus-within, .search-box.over { outline:2px solid var(--sun); outline-offset:2px; }
+  .search-ico { flex:0 0 auto; font-family:var(--mono); font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); padding:0 14px; border-right:1px solid var(--line); height:100%; display:flex; align-items:center; }
+  .search-box input { flex:1; min-width:0; width:0; border:0; outline:none; background:transparent; font-size:16px; padding:0 14px; color:var(--ink); }
+  .search-box input::placeholder { color:var(--faint); }
+  .cam-btn { position:relative; width:46px; height:100%; cursor:pointer; display:grid; place-items:center; color:var(--muted); flex:0 0 auto; border-left:1px solid var(--line); }
+  .cam-btn:hover { color:var(--ink); background:var(--soft); }
+  .go-btn { width:50px; height:100%; border:0; border-left:1px solid var(--navy); background:var(--sun); color:var(--navy); cursor:pointer; display:grid; place-items:center; flex:0 0 auto; border-radius:0 var(--r) var(--r) 0; }
+  .go-btn:hover { background:#ffd84a; }
+  .photo-pane { margin-top:12px; background:#fff; color:var(--ink); border:1px solid var(--navy); border-radius:var(--r); padding:14px; text-align:left; }
+  .photo-pane .go { margin-top:10px; }
+  .go-pill { height:42px; padding:0 18px; border-radius:var(--r); border:1px solid var(--navy); background:var(--sun); color:var(--navy); font-weight:600; font-size:15px; cursor:pointer; }
+  .go-pill:disabled { opacity:.4; cursor:not-allowed; }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:14px; }
+  .quick > b { font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.78); font-weight:400; margin-right:4px; }
+  .quick > span { display:contents; }
+  .quick .chip { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px; border:1px solid rgba(255,255,255,.5); border-radius:2px; background:transparent; font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#fff; cursor:pointer; transition:background .2s, border-color .2s; }
+  .quick .chip:hover { background:rgba(255,255,255,.1); border-color:var(--sun); }
+  .quick .chip svg { width:14px; height:14px; color:var(--sun); }
+  .tb-label { display:block; font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:500; }
+  /* The drawing sheet: the live 3D guide, framed like a technical drawing with a title block. */
+  .bp-right { min-width:0; display:flex; }
+  .bp-fig { flex:1; display:flex; flex-direction:column; background:#fff; color:var(--ink); border:1px solid var(--navy); outline:1px solid rgba(255,255,255,.35); outline-offset:5px; }
+  .bp-fig-head { display:flex; justify-content:space-between; gap:12px; padding:8px 12px; border-bottom:1px solid var(--navy); font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .hero-sheet { position:relative; flex:1; min-height:300px; background:var(--grid-paper), #fbfaf6; overflow:hidden; isolation:isolate; }
+  .hero-stage { position:absolute !important; inset:0; }
+  .hero-img { position:absolute; inset:16px; width:calc(100% - 32px); height:calc(100% - 32px); object-fit:contain; mix-blend-mode:multiply; }
+  .bp-titleblock { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border-top:1px solid var(--navy); }
+  .hero-cap-text { min-width:0; }
+  .hero-cap-text b { display:block; font-size:18px; font-weight:600; letter-spacing:.01em; text-transform:uppercase; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero-cap-text > span:not(.tb-label) { display:block; margin-top:2px; font-family:var(--mono); font-size:11.5px; letter-spacing:.04em; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero-go, .planner .hero-go { flex:none; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px; border-radius:var(--r); background:var(--sun); color:var(--navy); border:1px solid var(--navy); font-family:var(--sans); font-weight:600; font-size:14px; cursor:pointer; }
+  .hero-go:hover, .planner .hero-go:hover { background:#ffd84a; color:var(--navy); }
+  .hero-tabs { display:flex; flex-wrap:wrap; border-top:1px solid var(--navy); }
+  .hero-tab, .cat-tab { position:relative; text-align:left; height:32px; padding:0 12px; border:0; border-right:1px solid var(--line); border-radius:0; background:none; font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); cursor:pointer; }
+  .hero-tab:hover, .cat-tab:hover { color:var(--ink); }
+  .hero-tab.on { color:var(--ink); box-shadow:inset 0 -3px 0 var(--sun); }
+  /* The process in one line */
+  .bp-process { list-style:none; margin:18px 0 0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--navy); background:#fff; }
+  .bp-process li { display:flex; align-items:center; gap:10px; padding:10px 14px; font-size:14px; color:var(--muted); min-width:0; }
+  .bp-process li + li { border-left:1px solid var(--line); }
+  .bp-process li b { flex:none; display:inline-grid; place-items:center; width:28px; height:28px; border:1px solid var(--navy); font-family:var(--mono); font-weight:500; font-size:12px; color:var(--ink); }
+  .bp-process li span { font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); font-weight:500; }
+  /* One row of manual covers, scrolling sideways */
+  .bp-row { margin-top:22px; scroll-margin-top:72px; }
+  .bp-row-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--navy); padding-bottom:6px; margin-bottom:12px; }
+  .bp-row-head h2 { margin:0; font-family:var(--mono); font-weight:500; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; }
+  .cat-tabs { display:flex; flex-wrap:wrap; gap:16px; }
+  .cat-tab { height:24px; padding:0; border:0; font-size:11.5px; }
+  .cat-tab.on { color:var(--ink); box-shadow:inset 0 -2px 0 var(--sun); }
+  .cat-n { margin-left:6px; color:var(--faint); }
+  .pgrid { display:grid; grid-auto-flow:column; grid-auto-columns:132px; gap:14px; overflow-x:auto; padding-bottom:8px; scroll-snap-type:x proximity; }
+  .pcard { display:flex; flex-direction:column; gap:6px; background:none; border:0; padding:0; text-align:left; color:var(--ink); cursor:pointer; scroll-snap-align:start; }
+  .pcard-art img { display:block; width:100%; aspect-ratio:210/297; object-fit:cover; object-position:top; background:#fff; border:1px solid var(--line-2); transition:border-color .2s; }
+  .pcard:hover .pcard-art img { border-color:var(--navy); }
+  .pcard-text { display:block; font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); line-height:1.35; }
+  .pcard-text b { color:var(--ink); font-weight:600; }
+  /* The benchmark as one strip */
+  .bp-spec { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; margin:14px 0 0; padding:10px 14px; border:1px solid var(--navy); background:#fff; color:var(--ink); text-decoration:none; font-size:14px; }
+  .bp-spec b { font-family:var(--mono); font-weight:600; font-size:15px; }
+  .bp-spec .bp-spec-go { margin-left:auto; font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+  .bp-spec:hover { outline:2px solid var(--sun); outline-offset:2px; }
   .tray { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px; }
   .shot { position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; background:var(--soft); border:1px solid var(--line); }
   .shot img { width:100%; height:100%; object-fit:cover; display:block; cursor:pointer; }
@@ -61,29 +133,8 @@
   .notes textarea, .words textarea { flex:1; min-height:72px; resize:vertical; border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--bg); outline:none; font-size:14px; }
   .notes textarea:focus, .words textarea:focus { border-color:var(--ink); }
   .go { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; flex-wrap:wrap; }
-  .gallery { max-width:1000px; margin:64px auto 0; }
-  .ghead { display:flex; align-items:baseline; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
-  .ghead h2 { margin:0; font-size:15px; font-weight:600; letter-spacing:-0.01em; }
-  .gcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; }
-  .gcard { background:transparent; border:0; overflow:visible; cursor:pointer; text-align:left; padding:0; }
-  .gcard img { display:block; width:100%; aspect-ratio:210/297; object-fit:cover; background:#fff; border:1px solid var(--line); border-radius:6px; transition:border-color .15s ease; }
-  .gcard:hover img { border-color:var(--ink); }
-  .gcard div { padding:8px 2px 0; }
-  .gcard b { display:block; font-size:13px; font-weight:600; letter-spacing:.02em; }
-  .gcard span { display:block; font-size:12px; color:var(--muted); line-height:1.35; }
-  .examples { max-width:760px; margin:20px auto 0; display:flex; flex-direction:column; gap:8px; }
-  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .examples > .row { display:grid; grid-template-columns:100px 1fr; align-items:start; gap:10px; }
-  .row > b { font-size:12px; color:var(--muted); font-weight:500; padding-top:6px; }
-  .chip { border:1px solid var(--line); background:transparent; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; color:var(--ink); }
-  .chip:hover { border-color:var(--ink); }
-  .proof { max-width:1000px; margin:72px auto 0; display:grid; grid-template-columns:repeat(4,1fr); gap:28px; border-top:1px solid var(--line); padding-top:24px; }
-  .proof div { font-size:13px; color:var(--muted); }
-  .proof b { display:block; color:var(--ink); font-size:14px; font-weight:600; margin-bottom:4px; }
-  .proof a.stat { text-decoration:none; color:inherit; display:block; }
-  .proof .big { display:block; font-size:28px; font-weight:700; color:var(--ink); line-height:1.1; letter-spacing:-0.02em; }
   /* Progress */
-  .steps { max-width:520px; margin:64px auto; background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px; display:flex; flex-direction:column; gap:10px; }
+  .steps { max-width:520px; margin:64px auto; background:var(--paper); border:1px solid var(--navy); border-radius:var(--r); font-family:var(--mono); font-size:13px; letter-spacing:.02em; padding:18px 20px; display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:10px; align-items:center; color:var(--muted); }
   .step i { width:15px; height:15px; flex:0 0 15px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--ink); animation:spin .8s linear infinite; }
   .step.done { color:var(--ink); } .step.done i { animation:none; border:0; background:var(--ok); }
@@ -114,11 +165,6 @@
   .source figure { margin:0; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:8px; flex:0 0 180px; }
   .source img { display:block; width:100%; height:120px; object-fit:contain; background:#fff; border-radius:8px; }
   .source figcaption { font-size:12px; color:var(--muted); margin-top:4px; text-align:center; }
-  .partsbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 6px; }
-  .partsbar b { font-size:12px; font-weight:500; color:var(--muted); margin-right:4px; }
-  .partsbar span { font-size:12.5px; padding:3px 9px; border-radius:6px; border:1px solid var(--line); background:var(--paper); cursor:default; }
-  .partsbar span:hover, .partsbar span.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  .partsbar code { font-size:11px; color:var(--muted); margin-left:4px; }
   .pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
   .page { background:#fff; border-radius:4px; border:1px solid var(--line); overflow:hidden; cursor:zoom-in; transition:transform .15s ease; }
   .page:hover { border-color:var(--ink); }
@@ -156,6 +202,11 @@
   .player .btn[aria-pressed="true"] { background:#0058a3; color:#fff; border-color:#0058a3; }
   .player .note { color:#444 !important; font-variant-numeric:tabular-nums; }
 
+  /* Step-by-step guide (full page over the app) */
+  #guide { position:fixed; inset:0; z-index:12; overflow:auto; --font-body:'IBM Plex Sans'; --font-display:'IBM Plex Sans'; }
+  body.in-guide { overflow:hidden; }
+  #guide .gico { display:inline-grid; place-items:center; line-height:0; }
+  #guide .tb-actions { display:flex; gap:8px; align-items:center; }
   /* Build it yourself (game) */
   .game { position:fixed; inset:0; z-index:15; background:#000c; display:flex; align-items:center; justify-content:center; padding:16px; }
   .game .gbox { position:relative; background:#fff; color:#111; border-radius:12px; width:min(1100px,100%); height:min(760px,100%); display:flex; flex-direction:column; overflow:hidden; }
@@ -180,60 +231,159 @@
   .gend .acts2 { display:flex; gap:8px; }
   .gend .pri { background:#111; color:#fff; border-color:#111; }
   .gend .btn { background:#fff; color:#111; border-color:#ccc; }
+  /* ---------- Inside pages in the guide's blueprint language: navy bars with mono labels, square cards with 1px navy
+     borders, yellow for the one main action, grid paper wherever the content is a drawing. ---------- */
+  .steps { position:relative; margin:56px auto; padding:0; gap:0; border:1px solid var(--navy); border-radius:var(--r); overflow:hidden; }
+  .steps::before { content:"Assemble · building your guide"; display:block; padding:10px 16px; background:var(--navy); color:#fff; font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; }
+  .steps .step { padding:10px 16px; border-top:1px solid var(--line); }
+  .steps .step:first-of-type { border-top:0; }
+  .step i { border-radius:0; }
+  .step.done i { background:var(--ok); } .step.fail i { background:var(--bad); }
+  .rtabs { display:flex; align-items:stretch; width:100vw; margin:0 0 20px calc(50% - 50vw); padding:0 28px; background:var(--navy); border-bottom:1px solid var(--navy); }
+  .rtab { height:44px; padding:0 16px; border:0; border-right:1px solid rgba(255,255,255,.14); background:none; color:rgba(255,255,255,.78); font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; white-space:nowrap; }
+  .rtab:first-child { border-left:1px solid rgba(255,255,255,.14); }
+  .rtab:hover { color:#fff; background:rgba(255,255,255,.06); }
+  .rtab.on { color:#fff; box-shadow:inset 0 -3px 0 var(--sun); }
+  .acts .via-tab { display:none !important; }
+  .assistant { border:1px solid var(--navy); top:66px; }
+  .assistant header { padding:0; }
+  .assistant header h3 { padding:10px 14px; background:var(--navy); color:#fff; font-family:var(--mono); font-weight:500; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; }
+  .assistant header .note { padding:8px 14px 0; }
+  .elog div { border-radius:var(--r); }
+  .elog .me { background:var(--navy); color:#fff; }
+  .elog .ai { background:var(--soft); border:1px solid var(--line); }
+  .suggest button, .eform input { border-radius:var(--r); }
+  .suggest button { font-family:var(--mono); font-size:11.5px; letter-spacing:.03em; }
+  .rhead h2 { font-family:var(--mono); font-weight:600; font-size:26px; letter-spacing:.06em; }
+  .rhead .sub { font-size:13.5px; }
+  .source figure, .source img { border-radius:0; }
+  .source figure { border:1px solid var(--navy); }
+  .source img { background:var(--grid-paper), #fbfaf6; }
+  .source figcaption { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+  .pages { padding:16px; background:var(--grid-paper), #fbfaf6; border:1px solid var(--navy); }
+  .page { border-radius:0; border-color:var(--line-2); }
+  .page:hover { border-color:var(--navy); }
+  /* Video player */
+  .player { background:rgba(14,35,64,.86); }
+  .player .box { border-radius:var(--r); border:1px solid var(--navy); }
+  .stagewrap { background:var(--grid-paper), #fbfaf6; }
+  .caption { font-family:var(--sans); border-top:1px solid var(--navy); color:var(--ink); }
+  .caption b { font-family:var(--mono); font-weight:600; color:var(--ink); }
+  .vparts span { border-radius:2px; font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--muted); border-color:var(--line-2); }
+  .vparts span.built { color:var(--ink); border-color:var(--navy); }
+  .vparts span.now { background:var(--sun); color:var(--navy); border-color:var(--navy); }
+  .timeline input { accent-color:var(--navy); }
+  .marks i { background:var(--navy); }
+  .player .bar { border-top:1px solid var(--navy); background:#fff; }
+  .player .bar .btn { color:var(--ink); border-color:var(--line-2); font-family:var(--mono); font-size:12px; letter-spacing:.06em; }
+  .player .btn[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .player .note { color:var(--muted) !important; font-family:var(--mono); }
+  /* Build it yourself */
+  .game { background:rgba(14,35,64,.86); }
+  .game .gbox { border-radius:var(--r); border:1px solid var(--navy); color:var(--ink); }
+  .gtop { background:var(--navy); color:#fff; border-bottom:1px solid var(--navy); font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  .gtop b { font-size:13px; letter-spacing:.12em; }
+  .gtop .gstat { color:rgba(255,255,255,.82); }
+  .gtop .btn { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; }
+  .gtop .btn:hover { border-color:var(--sun); }
+  .gtop .btn[aria-pressed="true"] { border-color:#fff; }
+  .gstage { background:var(--grid-paper), #fbfaf6; }
+  .gsay { border-top:1px solid var(--navy); font-family:var(--mono); font-size:12.5px; color:var(--ink); }
+  .gend { background:rgba(251,250,246,.96); }
+  .gend h3 { font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em; }
+  .gend .pri { background:var(--sun); color:var(--navy); border-color:var(--navy); }
+  .gend .btn { color:var(--ink); border-color:var(--line-2); }
+  /* Zoom viewer */
+  .zoom { background:var(--grid-blue), rgba(18,53,95,.97); }
+  .zcontent { box-shadow:none; outline:1px solid #fff; }
+  .zbar { background:var(--navy); border-top:1px solid rgba(255,255,255,.14); }
+  .zbar .btn { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); font-family:var(--mono); font-size:12px; letter-spacing:.08em; }
+  .zbar .btn:hover { border-color:var(--sun); }
   @media (prefers-reduced-motion: reduce) { .gpart:not(.dragging) { transition:none; } .ghint { animation:none; } }
-  @media (max-width: 980px) { .result { grid-template-columns:1fr; } .assistant { position:static; max-height:none; order:2; } .proof { grid-template-columns:1fr 1fr; } }
-  @media (max-width: 560px) { main { padding:20px 16px 60px; } .proof { grid-template-columns:1fr; } nav.links { display:none; } .examples > .row { grid-template-columns:1fr; gap:4px; } .row > b { padding-top:0; } }
+  @media (max-width: 980px) { .result { grid-template-columns:1fr; } .assistant { position:static; max-height:none; order:2; } .bp-hero { grid-template-columns:1fr; gap:24px; } .hero-sheet { min-height:280px; } .bp-process { grid-template-columns:repeat(2,minmax(0,1fr)); } .bp-process li:nth-child(3) { border-left:0; } .bp-process li:nth-child(n+3) { border-top:1px solid var(--line); } }
+  @media (max-width: 560px) { body > main { padding:0 16px 60px; } header.top { padding:0 16px; gap:12px; } nav.links a:not(.bench) { display:none; } .bp-band { padding:24px 16px; } .bp-drop { min-height:140px; } .search-ico { display:none; } .search-box input { font-size:16px; } .bp-process { grid-template-columns:1fr; } .bp-process li + li { border-left:0; border-top:1px solid var(--line); } .bp-fig-head span + span { display:none; } .rtabs { overflow-x:auto; } }
   @media print {
     @page { size:A4 portrait; margin:0; }
-    body { background:#fff; } header.top, #home, #steps, .rhead, .source, .player, .game, .assistant, .partsbar, .note { display:none !important; }
-    main { padding:0; max-width:none; } .result { display:block; } .pages { display:block; }
+    body { background:#fff; } header.top, #home, #steps, .rtabs, .rhead, .source, .player, .game, #guide, .assistant, .partsbar, .note { display:none !important; }
+    body > main { padding:0; max-width:none; } .result { display:block; } .pages { display:block; padding:0; border:0; background:none; }
     .page { border:0; box-shadow:none; border-radius:0; page-break-after:always; transform:none; }
     .page svg { width:210mm; height:297mm; }
   }
+  .hero-sheet { cursor:pointer; }
+  .hero-name, .planner .hero-name { position:absolute; left:14px; bottom:12px; z-index:2; border:1px solid var(--navy); background:#fff; color:var(--navy); font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding:6px 10px; border-radius:2px; cursor:pointer; }
+  .hero-name:hover, .planner .hero-name:hover { background:var(--sun); }
+  #showcase { position:relative; }
+  /* 360° view (not furniture): a block model on a white sheet above the guide */
+  .orbit { position:fixed; inset:0; z-index:80; display:flex; flex-direction:column; background:var(--bg); }
+  .orbit-top { display:flex; align-items:center; gap:12px; height:56px; padding:0 20px; background:var(--navy); color:#fff; font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  .orbit-top b { font-weight:600; }
+  .orbit-hint { margin-right:auto; opacity:.7; text-transform:none; letter-spacing:0; }
+  .orbit-btn { height:34px; padding:0 14px; border:1px solid rgba(255,255,255,.6); border-radius:var(--r); background:transparent; color:#fff; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .orbit-btn:hover:not(:disabled) { background:#fff; color:var(--navy); }
+  .orbit-btn:disabled { opacity:.4; cursor:default; }
+  .orbit-stage { flex:1; min-height:0; background:var(--grid-paper), var(--paper); cursor:grab; }
+  .orbit-stage:active { cursor:grabbing; }
+  .orbit-status { position:absolute; inset:56px 0 0; display:grid; place-items:center; margin:0; font-family:var(--mono); font-size:13px; color:var(--muted); pointer-events:none; }
+  @media (max-width: 560px) { .orbit-hint { display:none; } .orbit-top { padding:0 12px; gap:8px; } }
 </style>
 </head>
 <body>
-<header class="top"><a class="logo" href="/"><span aria-hidden="true"></span>Assemble</a><nav class="links"><a href="#how">How it works</a><a href="/bench">Benchmark</a></nav></header>
+<header class="top"><a class="logo" href="/"><span aria-hidden="true"></span>Assemble</a></header>
 <main>
   <section id="home">
-    <div class="hero">
-      <h1>Photos in. Assembly manual out.</h1>
-      <p>Snap your furniture. F13 Espresso redraws every part, Assemble plans the steps a person would follow, and you get a wordless IKEA-style manual with a step-by-step video.</p>
-    </div>
-    <div class="composer">
-      <div class="seg" role="tablist"><button type="button" role="tab" id="tabPhoto" aria-selected="true">From photos</button><button type="button" role="tab" id="tabWords" aria-selected="false">From words</button></div>
-      <div class="pane" id="panePhoto">
-        <div class="stepno"><i>1</i> Photos <small>1–6: the product, other angles, the parts laid out, the box label</small></div>
-        <div class="tray empty" id="tray"><label class="drop" id="drop" for="file"><input type="file" id="file" accept="image/*" multiple hidden><b>Drop photos here</b><span>or click to choose · paste with ⌘V</span></label></div>
-        <div class="dropnote" id="dropNote" role="status"></div>
-        <div class="stepno"><i>2</i> Notes <small>optional: sizes, materials, hardware, how it goes together</small></div>
-        <div class="notes"><label class="sr" for="notes">Notes for the manual</label><textarea id="notes" maxlength="1200" placeholder="e.g. “80 cm wide, comes with 12 cam locks and 16 dowels, the legs screw in by hand, two people needed”"></textarea><button class="btn icon" type="button" id="notesMic" title="Hold to speak (Gradium)" aria-label="Hold to speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
-        <div class="go"><span class="note">The first photo is drawn; all photos and notes inform the plan. Click a photo to make it the main one.</span><button class="pri" id="go" type="button" disabled>Make the manual →</button></div>
+    <div class="bp-band">
+      <div class="bp-hero">
+        <div class="bp-left">
+          <h1>Photo in. Build guide out.</h1>
+          <p class="lead">Any furniture, any brand. F13 Espresso draws every part, step by step in 3D.</p>
+          <label class="bp-drop" id="bigDrop" for="file"><i></i><i></i><i></i><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><b>Drop a photo of any furniture</b><span>or click · paste ⌘V · up to 6 photos</span></label>
+          <div class="photo-pane hidden" id="panePhoto">
+            <div class="tray" id="tray"><label class="drop" id="drop" for="file"><b>+ Add photo</b><span>other angles, the parts, the box label</span></label></div>
+            <div class="dropnote" id="dropNote" role="status"></div>
+            <div class="notes"><label class="sr" for="notes">Notes for the guide</label><textarea id="notes" maxlength="1200" placeholder="Anything you know (optional): “80 cm wide, 3 drawers, comes with 12 cam locks”"></textarea><button class="btn icon" type="button" id="notesMic" title="Hold to speak (Gradium)" aria-label="Hold to speak"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+            <div class="go"><span class="note">The first photo is drawn; all photos and notes inform the plan.</span><button class="go-pill" id="go" type="button" disabled>Make the guide →</button></div>
+          </div>
+          <form class="search" id="ask" autocomplete="off">
+            <div class="search-box" id="searchBox">
+              <span class="search-ico">or words</span>
+              <label class="sr" for="desc">Describe it, or name it</label>
+              <input id="desc" maxlength="600" placeholder="Describe it, or name it">
+              <label class="cam-btn" for="file" title="Use a photo" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></label>
+              <input type="file" id="file" accept="image/*" multiple hidden>
+              <button class="go-btn" type="submit" aria-label="Make the guide"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6"/></svg></button>
+            </div>
+          </form>
+          <div class="quick"><b>Samples</b><span id="samples"></span><span id="chips"></span><span id="absurd"></span></div>
+        </div>
+        <div class="bp-right" id="showcase-sec">
+          <div class="bp-fig planner" id="showcase">
+            <div class="hero-sheet" id="heroSheet" title="Open this guide">
+              <div class="hero-stage stage" id="heroStage"></div>
+              <img class="hero-img hidden" id="heroImg" src="/samples/cube-shelf.jpg" alt="">
+            </div>
+            <button class="hero-name" id="heroName" type="button" title="Open this guide"></button>
+          </div>
+        </div>
       </div>
-      <form class="pane words hidden" id="ask">
-        <div class="stepno"><i>1</i> Description <small>F13 Espresso draws it part by part</small></div>
-        <label class="sr" for="desc">Describe the furniture</label>
-        <textarea id="desc" maxlength="600" placeholder="A bookshelf with two side panels, three shelves, a back panel and a top. 180 cm tall, held together with dowels and cam locks."></textarea>
-        <div class="go"><span class="note">Add sizes, materials and hardware for a more accurate manual.</span><button class="pri">Make the manual →</button></div>
-      </form>
     </div>
-    <div class="gallery hidden" id="gallery"><div class="ghead"><h2>Finished manuals</h2><span class="note">Open instantly. Made from a photo, a sentence or a joke.</span></div><div class="gcards" id="gcards"></div></div>
-    <div class="examples">
-      <div class="row"><b>Try a photo</b><span class="row" id="samples"></span></div>
-      <div class="row"><b>Or words</b><span class="row" id="chips"></span></div>
-      <div class="row"><b>Or nonsense</b><span class="row" id="absurd"></span></div>
-    </div>
-    <div class="proof" id="how">
-      <div><b>Every part, its own vector</b>F13 Espresso redraws your photo, or your words, as separate named vector parts.</div>
-      <div><b>Steps a person would follow</b>A furniture knowledge base, learned from real manuals, plans the order, hardware, tools and safety notes.</div>
-      <div><b>Change anything by chat</b>After the manual is made, ask for changes by typing or speaking: merge steps, rename it, add wall anchoring.</div>
-      <div><a class="stat" href="/bench"><span class="big">99</span><b>Real manuals benchmarked</b>See how close Assemble gets →</a></div>
-    </div>
+    <ol class="bp-process" id="how" aria-label="How it works">
+      <li><b>01</b><span>Photo</span></li>
+      <li><b>02</b><span>Parts</span></li>
+      <li><b>03</b><span>Steps</span></li>
+      <li><b>04</b><span>Build</span></li>
+    </ol>
+    <section class="bp-row hidden" id="gallery" aria-label="Manuals built from photos">
+      <div class="bp-row-head"><h2>Manuals built from photos</h2><div class="cat-tabs" id="gtabs" role="tablist" aria-label="Filter the guides"></div></div>
+      <div class="pgrid" id="gcards"></div>
+    </section>
   </section>
 
   <div class="steps hidden" id="steps" role="status" aria-live="polite"></div>
 
   <section id="result" class="hidden">
+    <nav class="rtabs" id="rtabs" aria-label="This guide">
+      <button type="button" class="rtab hidden" id="tabGuide">01 Guide</button><button type="button" class="rtab on" id="tabPages" aria-current="page">02 Manual pages</button><button type="button" class="rtab" id="tabGame">03 Build it yourself</button><button type="button" class="rtab" id="tabVideo">04 Video</button>
+    </nav>
     <div class="result">
       <aside class="assistant" aria-label="Assistant">
         <header><h3>Adapt this manual</h3><p class="note" style="margin:2px 0 0">Ask for any change: type, or hold the mic and speak.</p></header>
@@ -244,10 +394,9 @@
       <div>
         <div class="rhead">
           <div><h2 id="rtitle"></h2><div class="sub" id="rsub"></div><div class="sub sources hidden" id="rsources"></div></div>
-          <div class="acts"><button class="pri" id="play">Watch the video</button><button class="btn" id="build" type="button" title="Drag the parts into place against the clock">Build it yourself</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
+          <div class="acts"><button class="pri hidden via-tab" id="stepbuild" type="button" title="The step-by-step guide in 3D: tools, parts, every step">Build step by step</button><button class="pri via-tab" id="play">Watch the video</button><button class="btn via-tab" id="build" type="button" title="Drag the parts into place against the clock">Build it yourself</button><button class="btn" id="print">Print / PDF</button><button class="btn hidden" id="f13redraw" type="button" title="F13 Espresso redraws this product as clean named vector parts">Redraw with F13</button><button class="btn" id="regen" type="button" title="Make a different version">Regenerate</button><button class="btn" id="new">New</button></div>
         </div>
         <div class="source hidden" id="source"><figure id="srcPhoto"><figcaption>Your photo</figcaption></figure><figure id="srcArt"><figcaption>Line art → vector parts</figcaption></figure></div>
-        <div class="partsbar" id="partsbar"></div>
         <p class="note" style="margin:0 0 12px">Click any page to zoom · hover a part name to highlight it on every page.</p>
         <div class="pages" id="pages"></div>
       </div>
@@ -273,9 +422,10 @@
     </div>
   </div>
 </div>
+<div class="planner hidden" id="guide" role="dialog" aria-label="Step-by-step guide"></div>
 <div class="game hidden" id="game" role="dialog" aria-label="Build it yourself">
   <div class="gbox">
-    <div class="gtop"><b id="gTitle"></b><span class="gstat" id="gProgress"></span><span class="gstat" id="gTime">0:00</span><span class="gstat" id="gScore"></span><span style="margin-left:auto"></span><button class="btn" id="gHint" type="button" title="Show where the next part goes (−25 points)">Hint</button><button class="btn" id="gVoice" type="button" aria-pressed="true" title="Björn's voice (Gradium)">Voice on</button><button class="btn" id="gClose" type="button">Close</button></div>
+    <div class="gtop"><b id="gTitle"></b><span class="gstat" id="gProgress"></span><span class="gstat" id="gTime">0:00</span><span class="gstat" id="gScore"></span><span style="margin-left:auto"></span><button class="btn" id="gHint" type="button" title="Show where the next part goes (−25 points)">Hint</button><button class="btn" id="gVoice" type="button" aria-pressed="true" title="The coach's voice (Gradium)">Voice on</button><button class="btn" id="gClose" type="button">Close</button></div>
     <div class="gstage" id="gStage" aria-label="Drag every part onto the faint outline"></div>
     <div class="gsay" id="gSay" aria-live="polite"></div>
     <div class="gend hidden" id="gEnd"><h3 id="gRank"></h3><p id="gStats"></p><div class="acts2"><button class="pri" id="gAgain" type="button">Play again</button><button class="btn" id="gBack" type="button">Back to manual</button></div></div>
@@ -287,7 +437,7 @@
 </div>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" },
-  "integrity": { "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js": "sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/SVGLoader.js": "sha384-9bjPxggmiDnjr/OACK/AtBAq85KJBJ8uSxAccTaM1brUeoDRXfcC1wAo3l6hRsfZ", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/MarchingCubes.js": "sha384-j6MQ+4tROPfoG01YLkZzswNB+66fuwtNYSEBRs9nqqggZX6WIHGiq5PllKss2Cnh", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js": "sha384-L+Ns9skCAqjab7aG8LH5VLknBCoENW7p37sOj39jnITwlWZFabWc29JwzgYf6ygy", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js": "sha384-RJJc+pg+Ue2ZwXlf8n78cPHMiHrqfr+AxxabF5vkXMXjNPF6nSUoqb20IQXkMo6c", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js": "sha384-LwKrkOBAkmQ2KT4cv6P6q9Rb9L01GIFU34Zp16tGWZoBnrVuujfjpYZb7OxEMb0J", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js": "sha384-R734/7SvtqjjeteDKG4qcQA0adDCZ1ZcKfYUZsbVr9qqHGlgSXH9eNN4b3NIgwuc", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js": "sha384-oipDsNi7yyq1H7gmTrR5wzMQeLavOwnYqWjajKnOmxVTgtE3xmr06+oQL1OOuXLI", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js": "sha384-kzVlcj2amFaRNIWZ5zE0PmIN+QTNWWvrgKk31S8N/7w0nf7Qq3xqxHRLbD2UPPSl", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js": "sha384-zetU6HhR/vTtgSvnS9DE+GQPZhVT/ZOSLa/1+DSM6rkM9hvBgQWr9bCEosZt93ch", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/MaskPass.js": "sha384-SDM80tiGflO8UDV/QzR/mASjcc/+wF7KfRVFNHJUIPcTctwoPI8GoWVTlccZw7V4", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/Pass.js": "sha384-gSqIFh8vMmp1veyOysIS3KPVUl/A5JPefYvW4b89OeYeW0bwkrjN7qcC1h0XJK/K", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js": "sha384-fT4woAJJtXcAxElHG1cGfIZkiSxaj7u+24LHlfNVDZZ9aSjZvr2emMGPmcD9eF0V", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js": "sha384-621kiA/kIdX8rtH6VU6+SwMVx+B8g7MQ6x0fei5dZVX3CQZSLkpOlglIk9sxE+/g" }
+  "integrity": { "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegments2.js": "sha384-epB9Xs4LhC0LT3tq/nQusGJE1Gxn2aaDSW3t/VKDoeZBvl9/tPqn2Hm0GQgXN0Fw", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegmentsGeometry.js": "sha384-HoyMSjfTC9HwQuRWVnmRh6XaXt8ZedLc03GaOyFmHtZNZd56Npb28nD2Km2fbibP", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineMaterial.js": "sha384-pnL8jGtvPyBMlYz7fiKoo6kShhYl3fVGbcaK9nwF3h1fcLjWMpiPC1/y7jcn2ysZ", "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js": "sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/SVGLoader.js": "sha384-9bjPxggmiDnjr/OACK/AtBAq85KJBJ8uSxAccTaM1brUeoDRXfcC1wAo3l6hRsfZ", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/MarchingCubes.js": "sha384-j6MQ+4tROPfoG01YLkZzswNB+66fuwtNYSEBRs9nqqggZX6WIHGiq5PllKss2Cnh", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js": "sha384-L+Ns9skCAqjab7aG8LH5VLknBCoENW7p37sOj39jnITwlWZFabWc29JwzgYf6ygy", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js": "sha384-RJJc+pg+Ue2ZwXlf8n78cPHMiHrqfr+AxxabF5vkXMXjNPF6nSUoqb20IQXkMo6c", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js": "sha384-LwKrkOBAkmQ2KT4cv6P6q9Rb9L01GIFU34Zp16tGWZoBnrVuujfjpYZb7OxEMb0J", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js": "sha384-R734/7SvtqjjeteDKG4qcQA0adDCZ1ZcKfYUZsbVr9qqHGlgSXH9eNN4b3NIgwuc", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js": "sha384-oipDsNi7yyq1H7gmTrR5wzMQeLavOwnYqWjajKnOmxVTgtE3xmr06+oQL1OOuXLI", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js": "sha384-kzVlcj2amFaRNIWZ5zE0PmIN+QTNWWvrgKk31S8N/7w0nf7Qq3xqxHRLbD2UPPSl", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js": "sha384-zetU6HhR/vTtgSvnS9DE+GQPZhVT/ZOSLa/1+DSM6rkM9hvBgQWr9bCEosZt93ch", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/MaskPass.js": "sha384-SDM80tiGflO8UDV/QzR/mASjcc/+wF7KfRVFNHJUIPcTctwoPI8GoWVTlccZw7V4", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/Pass.js": "sha384-gSqIFh8vMmp1veyOysIS3KPVUl/A5JPefYvW4b89OeYeW0bwkrjN7qcC1h0XJK/K", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js": "sha384-fT4woAJJtXcAxElHG1cGfIZkiSxaj7u+24LHlfNVDZZ9aSjZvr2emMGPmcD9eF0V", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js": "sha384-621kiA/kIdX8rtH6VU6+SwMVx+B8g7MQ6x0fei5dZVX3CQZSLkpOlglIk9sxE+/g" }
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js" integrity="sha384-YcOTH4/N9eULF5JC2kvcrQ7ZDfV1VOCErlPHqmUk77bzeZN9vJbYsi2gM8bJHgWc" crossorigin="anonymous"></script>

@@ -1,0 +1,331 @@
+{
+ "task_description": "You edit a wordless, flat-pack assembly manual from a short request that a person typed or spoke (speech can be transcribed with filler words or small errors, and may be in English or German). The user message contains the manual as JSON (\"Manual: {...}\") followed by the request (\"Request: ...\").\n\nAnswer with one assistant turn: a short friendly sentence in English saying what you changed (or answering the question), plus the tool calls that make the change. Rules:\n- Steps are numbered from 1, as in the manual. Use part names exactly as they appear in the manual's parts list.\n- Make only the changes the request asks for. Several changes in one request become several calls, in the order they are asked.\n- Lists (hardware, step hardware, tools, notes) are replaced as a whole: send the complete new list, keeping the items the request does not change.\n- \"Merge steps 1 and 2\" is merge_step with step 2. Merging everything into one step is merge_step for the last step first, down to step 2.\n- Change what the object looks like or add/remove pieces (glass doors, five shelves, no plinth) only with redraw, with a full new description of the object.\n- A question (\"how many screws do I need?\") gets an answer in the sentence and no tool call. A request that is already true gets a sentence saying so and no tool call.\n- A request that has nothing to do with the manual gets a short polite sentence and no tool call.",
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "set_title",
+    "description": "Rename the manual (a one-word invented name in capitals).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_caption",
+    "description": "Replace the caption of one step.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "step": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      },
+      "value": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "step",
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "move_part",
+    "description": "Move every piece with this part name into the given step.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "part": {
+       "type": "string",
+       "description": "a part name copied exactly from the manual's parts list"
+      },
+      "step": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      }
+     },
+     "required": [
+      "part",
+      "step"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "merge_step",
+    "description": "Merge the given step into the step before it (step must be 2 or more). To merge steps 1 and 2, call merge_step with step 2.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "step": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      }
+     },
+     "required": [
+      "step"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "split_step",
+    "description": "Split one step so each part name in it becomes its own step.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "step": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      }
+     },
+     "required": [
+      "step"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "swap_steps",
+    "description": "Swap the order of two steps.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "a": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      },
+      "b": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      }
+     },
+     "required": [
+      "a",
+      "b"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_part_count",
+    "description": "Set how many pieces of one part come in the box.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "part": {
+       "type": "string",
+       "description": "a part name copied exactly from the manual's parts list"
+      },
+      "value": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "part",
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_hardware",
+    "description": "Replace the whole hardware list of the manual's inventory page (give the complete new list, keeping items the request does not change).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "array",
+       "description": "hardware items",
+       "items": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "description": "one of: screw, dowel, cam lock, cam lock bolt, bolt, nut, washer, nail, plug, shelf pin, clip, foot, glide, caster, hinge, drawer runner, bracket, wall bracket, allen key, wrench, glue"
+         },
+         "count": {
+          "type": "integer"
+         },
+         "size": {
+          "type": "string",
+          "description": "optional, e.g. '4x30 mm'"
+         }
+        },
+        "required": [
+         "type",
+         "count"
+        ]
+       }
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_step_hardware",
+    "description": "Replace the hardware used in one step (complete list for that step).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "step": {
+       "type": "integer",
+       "description": "step number, counted from 1, as in the manual"
+      },
+      "value": {
+       "type": "array",
+       "description": "hardware items",
+       "items": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string",
+          "description": "one of: screw, dowel, cam lock, cam lock bolt, bolt, nut, washer, nail, plug, shelf pin, clip, foot, glide, caster, hinge, drawer runner, bracket, wall bracket, allen key, wrench, glue"
+         },
+         "count": {
+          "type": "integer"
+         },
+         "size": {
+          "type": "string",
+          "description": "optional, e.g. '4x30 mm'"
+         }
+        },
+        "required": [
+         "type",
+         "count"
+        ]
+       }
+      }
+     },
+     "required": [
+      "step",
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_tools",
+    "description": "Replace the list of tools needed (e.g. allen key, screwdriver, hammer, wrench).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_notes",
+    "description": "Replace the safety notes (complete new list, e.g. 'two people', 'anchor to wall', 'soft surface').",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "set_people",
+    "description": "Set how many people the assembly needs (1 to 4).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "redraw",
+    "description": "Only when the request changes what the object looks like or adds/removes pieces: a full new one-sentence description of the object for the illustrator.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "description": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "description"
+     ],
+     "additionalProperties": false
+    }
+   }
+  }
+ ],
+ "llm_as_a_judge_instructions": "Output 'good' if the prediction correctly carries out the request on the manual, otherwise output 'bad'. Check, in order:\n(1) The tool calls make exactly the changes the request asks for: no missing change, no extra change. A question or an already-true request has no tool call.\n(2) Step numbers and part names refer to the manual as given (part names copied exactly; 'merge steps 1 and 2' is merge_step step 2).\n(3) Replaced lists (hardware, step hardware, tools, notes) keep the items the request did not ask to change and contain the requested ones.\n(4) Changes to the object's look or to which pieces exist use redraw with a sensible full description.\n(5) The sentence is short, friendly, in English, and matches what the calls do (or correctly answers a question from the manual).\nIgnore wording differences in the sentence and in captions or descriptions, the order of items inside a list, and optional hardware sizes. Output <score>good</score> or <score>bad</score>.",
+ "synthetic_data_generation_instructions": "Each example is one user message and one assistant turn. The user message is exactly \"Manual: <compact JSON>\\nRequest: <request>\", like the examples. The manual JSON has: title (one invented word in capitals), object, parts [{name, count}], steps [{step, parts[], hardware[{type,count}], tool, say}], hardware [{type,count,size}], tools, notes, people. Invent varied manuals: real flat-pack furniture (bookcases, wardrobes, desks, beds, chairs, TV benches, cube shelves, chests of drawers) with 2-9 steps and 3-10 part names, and sometimes absurd objects (a time machine, a throne for a cat, a puppy, a rocket for hamsters) with the same structure. Part names may be lower or capitalised; copy them exactly in tool calls. Hardware types come only from: screw, dowel, cam lock, cam lock bolt, bolt, nut, washer, nail, plug, shelf pin, clip, foot, glide, caster, hinge, drawer runner, bracket, wall bracket, allen key, wrench, glue. Requests are what a person types or says into a chat box after seeing the manual: short, informal, sometimes with typos or speech filler (\"uh\", \"can you\", \"please\"), sometimes in German or mixed German/English. The assistant sentence is always short English."
+}

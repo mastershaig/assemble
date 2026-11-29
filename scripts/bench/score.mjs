@@ -1,6 +1,6 @@
 // Benchmark step 4: score predictions against the manuals' ground truth.
 // Metrics per product: hardware-type F1, count accuracy on matched types, tools F1, wall-anchor correctness, step-count
-// ratio; the overall score is their mean. Writes docs/bench/<label>.json (metrics only, no IKEA content).
+// ratio; the overall score is their mean. Writes docs/bench/<label>.json (metrics only, no brand content).
 // Run: node scripts/bench/score.mjs <label> [split]
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';

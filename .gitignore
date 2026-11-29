@@ -6,3 +6,5 @@ node_modules/
 
 # local evaluation data (copyrighted: IKEA photos and manuals), never commit
 public/_eval/
+distil/**/*key*.json
+distil/**/*.tar

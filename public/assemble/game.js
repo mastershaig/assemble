@@ -1,5 +1,5 @@
 // "Build it yourself": the finished piece is a faint outline, its F13 parts lie scattered in two trays, and the
-// player drags each part into place against the clock. Björn, a Swedish flat-pack assistant, comments (Gradium voice).
+// player drags each part into place against the clock. a workshop coach comments (Gradium voice).
 import { partSvg } from '../engine.js';
 import { setSvg } from '../svg.js';
 import { byId, setVisible, isHidden } from './dom.js';
@@ -11,17 +11,17 @@ const GHOST_OPACITY = 0.14;
 const HINT_MS = 1600;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LINES = {
-  start: (title) => `Hej! Let's build ${title}. Drag every part into place.`,
-  snap: ['Bra!', 'Perfekt.', 'Ja, exactly there.', 'Very Swedish of you.', 'Snyggt!'],
+  start: (title) => `Hi! Let's build the ${title.toLowerCase()}. Drag every part into place.`,
+  snap: ['Nice!', 'Perfect.', 'Yes, exactly there.', 'Like a pro.', 'Clean fit!'],
   miss: ['Hmm, not quite.', 'Close. Try a little to the side.', 'That part does not go there, my friend.'],
   hint: 'Here. This one comes next.',
 };
 const FINISH_LINES = {
-  'Flat-pack Grandmaster': 'Fantastiskt! You are a flat-pack grandmaster.',
+  'Flat-pack Grandmaster': 'Fantastic! You are a flat-pack grandmaster.',
   'Certified Allen Key Wielder': 'Very good! A true allen key wielder.',
   'Allen key apprentice': 'Not bad. You are an allen key apprentice.',
   'Left with spare screws': 'Done. But I think you have some spare screws left.',
-  'Back to the showroom': 'Hmm. Maybe we go back to the showroom together.',
+  'Back to square one': 'Hmm. Maybe read the manual together next time.',
 };
 
 let game = null;
@@ -215,11 +215,11 @@ function finish() {
   say(FINISH_LINES[rank]);
 }
 
-// ---------- Björn ----------
+// ---------- The coach ----------
 const pick = (lines) => lines[Math.floor(Math.random() * lines.length)];
 
 function say(line) {
-  byId('gSay').textContent = `Björn: ${line}`;
+  byId('gSay').textContent = `Coach: ${line}`;
   if (voiceOn) narrate(line, { rate: 1, isWanted: () => voiceOn && !isHidden('game') });
 }
 

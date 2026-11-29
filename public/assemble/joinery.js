@@ -25,7 +25,8 @@ function contact(a, b) {
     const others = [0, 1, 2].filter((o) => o !== k);
     if (gap <= TOUCH && gap >= -TOUCH && others.every((o) => overlap(a, b, o) >= MIN_OVERLAP)) {
       const centre = [0, 1, 2].map((o) => (o === k ? (a.max[k] < b.max[k] ? a.max[k] : b.max[k]) : (Math.max(a.min[o], b.min[o]) + Math.min(a.max[o], b.max[o])) / 2));
-      return { axis: k, length: Math.max(...others.map((o) => overlap(a, b, o))), centre };
+      const span = others.reduce((best, o) => (overlap(a, b, o) > overlap(a, b, best) ? o : best));
+      return { axis: k, length: overlap(a, b, span), span, centre };
     }
   }
   return null;
@@ -162,12 +163,15 @@ export function geometricSteps(pieces) {
   return ordered.flatMap((step) => rhythm(step));
 }
 
-// IKEA's rhythm for panel joints: push the dowels into what is built, fit the new board, then turn the cam locks.
+// Where a joint's fittings go: across the contact plane (axis = its normal), spread along its longer side (span).
+const jointLine = (joint) => ({ axis: joint.axis ?? 1, length: joint.length || 0, span: joint.span ?? (joint.axis === 0 ? 2 : 0) });
+
+// Standard rhythm for panel joints: push the dowels into what is built, fit the new board, then turn the cam locks.
 function rhythm(step) {
-  const all = step.fittings.flatMap((f) => f.items.map((item) => ({ item, at: f.joint.centre })));
+  const all = step.fittings.flatMap((f) => f.items.map((item) => ({ item, at: f.joint.centre, joint: f.joint })));
   const of = (types) => all.filter(({ item }) => types.includes(item.type));
   const dowels = of(['dowel']), cams = of(['cam lock']), rest = all.filter(({ item }) => !['dowel', 'cam lock'].includes(item.type));
-  const make = (pieces, list, kind) => ({ pieces, kind, hardware: sum(list.map(({ item }) => item)), callouts: list.map(({ item, at }) => ({ at, items: [item] })) });
+  const make = (pieces, list, kind) => ({ pieces, kind, hardware: sum(list.map(({ item }) => item)), callouts: list.map(({ item, at, joint }) => ({ at, items: [item], ...jointLine(joint) })) });
   const dowelCount = dowels.reduce((n, { item }) => n + item.count, 0);
   if (!cams.length && dowelCount <= PREP_DOWELS) return [make(step.pieces, all, null)];
   return [

@@ -1,5 +1,5 @@
 // Benchmark step 5: learn knowledge-base entries from the TRAIN half only (the test half stays unseen).
-// For each IKEA product type: hardware types present in at least half of its manuals (median counts), common tools,
+// For each product type: hardware types present in at least half of its manuals (median counts), common tools,
 // wall-anchor and two-person rates, and the median number of steps. Output: kb-v2.json = v1 + learned entries.
 // Run: node scripts/bench/learn-kb.mjs
 import { readFile, writeFile } from 'node:fs/promises';

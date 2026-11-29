@@ -69,5 +69,5 @@ test('input validators', () => {
 });
 
 test('only the Assemble API is exposed', () => {
-  assert.deepEqual([...ROUTES.keys()].map((k) => k.split(' ')[1].split('/')[2]).filter((v, i, a) => a.indexOf(v) === i).sort(), ['examples', 'f13', 'manual', 'research', 'vision', 'voice']);
+  assert.deepEqual([...ROUTES.keys()].map((k) => k.split(' ')[1].split('/')[2]).filter((v, i, a) => a.indexOf(v) === i).sort(), ['examples', 'f13', 'guide', 'manual', 'manuals', 'research', 'vision', 'voice']);
 });

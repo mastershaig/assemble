@@ -1,13 +1,17 @@
-// Benchmark step 1: collect IKEA products (one per product name) with their product photo and official assembly PDF.
+// Benchmark step 1: collect products (one per product name) with their product photo and official assembly PDF.
 // Data is copyrighted, so it goes to public/_eval/bench/ (git-ignored); only derived metrics are committed.
 // Run: node --env-file=.env --import ./lib/doh.mjs scripts/bench/collect.mjs [maxProducts]
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const DIR = join(import.meta.dirname, '..', '..', 'public', '_eval', 'bench');
-const MAX = +process.argv[2] || 100;
+const MAX = +process.argv[2] || 200;
 const UA = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept-Language': 'en-US,en' };
-const QUERIES = ['side table', 'coffee table', 'dining table', 'desk', 'bookcase', 'shelving unit', 'wall shelf', 'chest of drawers', 'nightstand', 'wardrobe', 'tv bench', 'sideboard', 'stool', 'bar stool', 'step stool', 'dining chair', 'bed frame', 'bunk bed', 'children bed', 'shoe cabinet', 'cabinet with doors', 'storage bench', 'coat rack', 'clothes rack', 'kitchen cart', 'bench', 'plant stand', 'laptop table', 'toy storage', 'bathroom cabinet', 'magazine rack', 'folding table', 'console table', 'drawer unit', 'shelf unit with doors'];
+const QUERIES = ['side table', 'coffee table', 'dining table', 'desk', 'bookcase', 'shelving unit', 'wall shelf', 'chest of drawers', 'nightstand', 'wardrobe', 'tv bench', 'sideboard', 'stool', 'bar stool', 'step stool', 'dining chair', 'bed frame', 'bunk bed', 'children bed', 'shoe cabinet', 'cabinet with doors', 'storage bench', 'coat rack', 'clothes rack', 'kitchen cart', 'bench', 'plant stand', 'laptop table', 'toy storage', 'bathroom cabinet', 'magazine rack', 'folding table', 'console table', 'drawer unit', 'shelf unit with doors',
+  'glass-door cabinet', 'display cabinet', 'high cabinet', 'wall cabinet', 'open wardrobe', 'loft bed', 'daybed', 'trundle bed', 'crib', 'changing table',
+  'gaming desk', 'standing desk', 'computer desk', 'extendable table', 'bar table', 'tray table', 'nesting tables', 'stackable chair', 'chair', 'armchair frame',
+  'bench with storage', 'shoe rack', 'hallway shelf', 'wall-mounted cabinet', 'room divider', 'cube storage', 'storage unit', 'mobile pedestal', 'filing cabinet', 'media storage',
+  'kitchen island', 'pantry cabinet', 'bathroom shelf', 'mirror cabinet', 'headboard', 'dresser', 'bedside table', 'vanity table', 'garden bench', 'outdoor table'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function search(q) {
@@ -24,6 +28,7 @@ async function pdfOf(url) {
 await mkdir(DIR, { recursive: true });
 let out = [];
 try { out = JSON.parse(await readFile(join(DIR, 'products.json'), 'utf8')); } catch {}
+for (const p of out) p.brand ||= 'IKEA';
 const seen = new Set(out.map((p) => p.name));
 for (const q of QUERIES) {
   if (out.length >= MAX) break;
@@ -41,7 +46,7 @@ for (const q of QUERIES) {
       if (!img.ok || !doc.ok) continue;
       await writeFile(join(DIR, `${slug}.jpg`), Buffer.from(await img.arrayBuffer()));
       await writeFile(join(DIR, `${slug}.pdf`), Buffer.from(await doc.arrayBuffer()));
-      out.push({ slug, name: p.name, type: p.type, query: q, url: p.url, pdf });
+      out.push({ slug, brand: 'IKEA', name: p.name, type: p.type, query: q, url: p.url, pdf });
       seen.add(p.name); took++;
       console.log(out.length, q, '→', p.name, '·', p.type);
       await writeFile(join(DIR, 'products.json'), JSON.stringify(out, null, 1));
