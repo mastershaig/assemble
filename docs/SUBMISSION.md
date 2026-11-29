@@ -20,7 +20,7 @@ Upload a photo of any piece of furniture, from any brand or shop. Gemini reads t
 
 You can change any guide by chatting or speaking: "make the legs splayed like in the photo", "four doors, not two", "add more screw details" — attach more photos so it sees what you mean. **Gradium** narrates the steps and takes voice input. **Tavily** looks the product up online as a hint for the planner.
 
-**Benchmarked against 300+ real assembly manuals** from three major brands (IKEA, JYSK, Ameriwood) across 128 product types — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count; add the seller's product notes and accuracy climbs further. Ground truth extracted automatically from each official PDF and cross-checked by hand. Interactive dashboard at `/bench`.
+**Benchmarked against 1,000+ real assembly manuals** from major brands across 200+ product types — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count; add the seller's product notes and accuracy climbs further. Ground truth extracted automatically from each official PDF and cross-checked by hand. Interactive dashboard at `/bench`.
 
 We also trained two of our own models with **distil labs**: a chat-edit model (live in the app — faster than Gemini, just as accurate, Gemini as fallback) and a furniture planner trained on 140+ real manuals that outperforms our rule-based planner on unseen products.
 
@@ -36,7 +36,7 @@ We also trained two of our own models with **distil labs**: a chat-edit model (l
 ## Links
 
 - Repo: https://github.com/mastershaig/assemble
-- Video: _(add Loom/YouTube link)_
+- Video: https://www.loom.com/share/a9dd79cff14d40b0aeae5ae5b2e49410
 - Live: https://assemble.178-104-39-197.sslip.io/
 - Run locally: `cp .env.example .env` (add keys) → `npm start` → http://localhost:5173. The gallery works without any keys.
 
@@ -46,7 +46,7 @@ We also trained two of our own models with **distil labs**: a chat-edit model (l
 2. **Tall bookcase** → watch the shelves drop in with their dowels and cam locks.
 3. **Change it**: type "make the legs splayed" or "add a back panel", or attach a second photo.
 4. Upload your own furniture photo from any shop.
-5. `/bench` for the benchmark dashboard (311 real manuals, 128 product types).
+5. `/bench` for the benchmark dashboard (1,000+ real manuals, 200+ product types).
 
 ## Side challenges
 

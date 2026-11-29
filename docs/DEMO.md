@@ -16,7 +16,7 @@
 4. **The guide (30 s).** Start building: boards fly in, dowels go in, cam locks turn, drawers slide in. Drag to turn it around. The faint photo in the corner shows it is the same piece. Scroll down to the manual sheets: cover, inventory, step sheets. "Manual" opens the page a seller drops into their listing.
 5. **Change it (10 s).** Type "make the legs splayed like in the photo": the guide rebuilds.
 6. **Second product (15 s).** Open the tall bookcase from the gallery: shelves drop in with dowels and cam locks, the wall bracket goes on last. Hit **360°** to orbit the block model.
-7. **Proof and close (10 s).** "Benchmarked against 311 real manuals from three brands. 83% match with the seller's notes. Wordless guides for any product, from one photo."
+7. **Proof and close (10 s).** "Benchmarked against over a thousand real manuals from major brands. Wordless guides for any product, from one photo."
 
 ## 5-minute pitch
 

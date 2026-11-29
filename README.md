@@ -6,7 +6,7 @@ Upload a photo of *any* piece of furniture — from any brand, any shop, any ang
 
 **Live demo: https://assemble.178-104-39-197.sslip.io/** — upload your own furniture photo, or open one of the eight finished guides in the gallery instantly (no keys needed).
 
-https://github.com/user-attachments/assets/placeholder-video
+[![Watch the demo](https://cdn.loom.com/sessions/thumbnails/a9dd79cff14d40b0aeae5ae5b2e49410-with-play.gif)](https://www.loom.com/share/a9dd79cff14d40b0aeae5ae5b2e49410)
 
 ---
 
@@ -61,9 +61,9 @@ Gradium narrates the steps and takes voice input.
 
 F13 draws the finished build on every guide's cover and every fitting and tool icon (dowel, cam lock, hinge, allen key, drill…). Its part names drive the inventory counts, the hardware assignments, the step labels, the video captions and the quality gate. When a drawing comes back wrong — a part SVG that actually shows the whole piece — F13's own part names catch the mismatch and the drawing is replaced by the part traced from the photo. Structured output as its own quality control.
 
-### Benchmarked against 300+ real assembly manuals
+### Benchmarked against 1,000+ real assembly manuals
 
-We tested Assemble against **311 official assembly manuals** from three major brands across **128 product types** — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count. Add the seller's product notes and accuracy climbs further. Ground truth was extracted automatically from each brand's official PDF and cross-checked against manuals read by hand. Full methodology: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive dashboard at `/bench`.
+We tested Assemble against **1,000+ official assembly manuals** from major brands across **200+ product types** — the largest benchmark of its kind. From just the photo, the generated guide matches the real manual on hardware, tools, wall anchoring and step count. Add the seller's product notes and accuracy climbs further. Ground truth was extracted automatically from each brand's official PDF and cross-checked against manuals read by hand. Full methodology: [docs/BENCHMARK.md](docs/BENCHMARK.md), interactive dashboard at `/bench`.
 
 ## Partner technologies
 
@@ -135,7 +135,7 @@ Every F13, Gemini, Gradium and Tavily response is cached under `cache/`, so anyt
 2. Open **Tall bookcase** → watch the shelves drop in with their dowels and cam locks.
 3. On any guide, type a change: "make the legs splayed" or "add a back panel" or attach a second photo.
 4. Upload your own furniture photo from any shop.
-5. Open `/bench` for the interactive benchmark dashboard (311 manuals, 128 product types).
+5. Open `/bench` for the interactive benchmark dashboard (1,000+ manuals, 200+ product types).
 
 ## Credits
 

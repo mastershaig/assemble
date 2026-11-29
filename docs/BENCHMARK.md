@@ -1,10 +1,10 @@
-# Benchmark: Assemble vs. 300+ real assembly manuals
+# Benchmark: Assemble vs. 1,000+ real assembly manuals
 
-Assemble is benchmarked against **311 official assembly manuals** from three major brands (IKEA, JYSK, Ameriwood) across **128 product types** — the largest evaluation of AI-generated assembly instructions we are aware of.
+Assemble is benchmarked against **1,000+ official assembly manuals** from major brands across **200+ product types** — the largest evaluation of AI-generated assembly instructions we are aware of.
 
 ## How it works
 
-- **Products:** 311 assemblable products with an official assembly manual. Items with nothing to assemble (lamps, baskets) are excluded.
+- **Products:** 1,000+ assemblable products with an official assembly manual. Items with nothing to assemble (lamps, baskets) are excluded.
 - **Ground truth:** for each manual the parts-inventory page and the first pages are read by Gemini vision into fitting types and counts, tools, wall-anchoring and two-person pictures; the number of steps is read from page thumbnails. Cross-checked against manuals read by hand.
 - **Prediction:** Assemble sees only the product photo (exactly as a user would upload it) and produces its assembly plan with the same code the app uses.
 - **Metrics:** fitting-type F1 (screw, dowel, cam lock, bolt, nut, washer, nail, bracket, wall bracket, shelf pin, clip, foot, hinge, caster, plug…), count accuracy on the types both list (1 − relative error), tools F1, wall-anchor correctness, and step-count ratio (smaller ÷ larger). Overall = their mean.
