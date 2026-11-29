@@ -53,3 +53,4 @@ clickjacking) were for the domain `testavi.com`, which is not this app. The othe
 that Aikido had already ignored.
 - Missing rate limiting (aggregate provider budget): every Gemini and F13 attempt, retries and fan-out included, now passes one shared per-process budget (lib/provider-budget.mjs: PROVIDER_CALLS per hour, PROVIDER_CALLS_PARALLEL at once); when spent, calls fail fast with 503 and are not retried.
 - Uncontrolled resource consumption (image decoding): an image whose header gives no pixel count is only decoded when it is at most 4 MB.
+- Aggregate provider budget, deployment-wide: the hourly count of Gemini and F13 attempts lives in a shared counter file in the mounted cache folder (lib/provider-budget.mjs), so every process and container of the deployment draws from the same PROVIDER_CALLS budget; concurrency is capped per process.
