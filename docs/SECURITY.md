@@ -28,6 +28,10 @@ its API routes: the game studio and its AI-written game modules, ClickHouse scor
 the physics demos, and the patent-figure tool with its web-page and image proxy (the only code that fetched URLs). The API is now 12 routes under `/api/f13`, `/api/vision`, `/api/manual`, `/api/research`, `/api/voice`
 and `/api/examples`, listed in `lib/routes.mjs`.
 
+## Aikido scan: 0 issues
+
+![Aikido security scan — 0 issues, 34 issues solved](aikido-clean.png)
+
 ## Aikido AI code analysis (2026-11-29)
 
 All 9 open issues, fixed in code:
