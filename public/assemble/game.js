@@ -79,8 +79,8 @@ function drawStage() {
   const loose = parts.map((i) => `<g class="gpart" data-part="${i}" tabindex="0" aria-label="${escapeXml(groups[i].name).replaceAll('"', '&quot;')}">${grabArea(groups[i])}${partSvg(groups[i], scale)}</g>`).join('');
   const markup = `<svg xmlns="${SVG_NS}" viewBox="${[box.x, box.y, box.w, box.h].map((v) => v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet">`
     + `<g opacity="${GHOST_OPACITY}">${ghost}</g><g id="gHintLayer"></g>${fixed}${loose}<g id="gTagLayer"></g></svg>`;
-  setSvg(byId('gStage'), markup);
-  game.svg = byId('gStage').querySelector('svg');
+  setSvg(byId('gameStage'), markup);
+  game.svg = byId('gameStage').querySelector('svg');
   for (const node of game.svg.querySelectorAll('.gpart')) {
     placeLoose(node);
     bindDrag(node);
