@@ -59,12 +59,15 @@ export function mountChat(host, { spec = () => null, photo = () => null, onSpec 
     extras.push(url);
     if (extras.length > MAX_EXTRA_PHOTOS) extras.shift();
     log.append(el('div', { className: 'gchat-msg me' }, el('img', { src: url, alt: 'Attached photo', className: 'gchat-photo' })));
-    log.append(message('ai', 'Got the photo. Now tell me what to change.'));
-    log.scrollTop = log.scrollHeight;
+    // A photo is a request in itself: start right away, with whatever was typed, or "match this photo".
+    const typed = input.value.trim();
+    input.value = '';
+    ask(typed || MATCH_PHOTO);
   };
   form.onsubmit = (e) => { e.preventDefault(); const request = input.value.trim(); input.value = ''; ask(request); };
   bindHoldToTalk(mic, { onText: ask, onDenied: () => log.append(message('ai', 'Allow the microphone to talk to me.')), onMissed: () => log.append(message('ai', 'I did not catch that.')) });
   host.append(opener, panel);
 }
 
+const MATCH_PHOTO = 'Make it match the photo I just attached: change only what differs from it.';
 const message = (role, text) => el('div', { className: `gchat-msg ${role}`, textContent: text });

@@ -211,3 +211,7 @@
 /* Done page: stats values fit their third of the box; the F13 render placeholder stays on one short line. */
 #guide .stats dd { font-size: 18px; overflow: hidden; text-overflow: ellipsis; }
 #guide .f13-figure.render figcaption { text-align: center; }
+
+/* Manual pictures not rendered yet (they render as their sheet nears the screen): a quiet box, not the alt text. */
+.msheet img:not([src]) { background: #f3f4f6; color: transparent; aspect-ratio: 900 / 640; width: 100%; height: auto; }
+.mpart img:not([src]) { aspect-ratio: 240 / 170; }
