@@ -64,6 +64,8 @@ function startGuide(book, { onExit = () => {}, extras = [], photo = null, photos
   renderShell();
   renderManual();
   setVisible('guide', true);
+  // The done page shows F13's render of the finished piece: ask for it now, so it is ready when the last step is done.
+  if (!book.flat) finishedRender(book.plan.spec.name, photo);
   document.body.classList.add('in-guide');
   guide.stage = book.stage(byId('gStage'));
   guide.stage.setPlan(manual || book.plan);

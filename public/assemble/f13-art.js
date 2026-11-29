@@ -53,9 +53,15 @@ export function completePartDrawing(name, kind = '') {
 }
 
 // F13 renders the finished piece as a photo (from the person's photo when there is one).
-export async function finishedRender(name, photo) {
-  const reply = await api('/api/f13/draw', { prompt: name, photo: true, ...(photo ? { image: photo } : {}) }).catch(() => null);
-  return reply?.photo || null;
+// One request per piece: the guide asks early (when it opens) and the done page reuses the same answer, so the
+// render is usually ready by the time the person finishes. Same inputs are drawn once (reuse).
+const renders = new Map();
+export function finishedRender(name, photo) {
+  const key = `${name}|${photo ? photo.length + photo.slice(-64) : ''}`;
+  if (!renders.has(key)) renders.set(key, api('/api/f13/draw', { prompt: name, photo: true, reuse: true, ...(photo ? { image: photo } : {}) }).then((reply) => reply?.photo || null, () => null));
+  const render = renders.get(key);
+  render.then((src) => { if (!src) renders.delete(key); }); // a failed early ask does not stick: the done page asks again
+  return render;
 }
 
 // F13 Espresso illustrates the 3D build itself (a render of the finished model as its reference image), so the drawing
