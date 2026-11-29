@@ -8,6 +8,10 @@ const FITTING = {
   dowel: 'a wooden dowel pin', camScrew: 'a cam lock bolt with a thread', cam: 'a round furniture cam lock', screw: 'a wood screw', nail: 'a small nail',
   pin: 'a shelf support pin', legScrew: 'a double-ended hanger bolt', bolt: 'a hex bolt', plate: 'a mounting plate', bracket: 'an L-shaped metal bracket',
   runner: 'a drawer runner rail', knob: 'a round cabinet knob', handle: 'a bar cabinet handle', hinge: 'a concealed cabinet hinge', allen: 'an allen key', wrench: 'a wrench',
+  angle: 'a small L-shaped metal angle bracket with screw holes', nut: 'a hex nut', washer: 'a flat round metal washer', foot: 'a round plastic furniture foot',
+  glide: 'a round felt furniture glide pad', cap: 'a small round plastic screw cover cap', castor: 'a furniture castor wheel', clip: 'a small plastic panel clip',
+  strap: 'a metal anti-tip wall strap', flatHinge: 'a flat butt hinge', hook: 'a small metal hook', connector: 'a metal furniture connector fitting', stud: 'a threaded metal stud',
+  clamp: 'a small metal clamp fitting', spacer: 'a round plastic spacer', roller: 'a sliding door roller', gasLift: 'a gas lift strut', plug: 'a wall plug anchor',
 };
 const TOOL = { allen: 'an allen key', screwdriver: 'a Phillips screwdriver', flathead: 'a flathead screwdriver', hammer: 'a claw hammer', drill: 'a cordless drill', level: 'a spirit level', tape: 'a tape measure', pencil: 'a pencil', wrench: 'a wrench', knife: 'a box cutter' };
 
@@ -32,7 +36,8 @@ function art(subject, fallback, size) {
   return holder;
 }
 
-export const fittingArt = (kind, fallback, size) => art(FITTING[kind] || `a furniture ${kind}`, fallback, size);
+// A kind without a description keeps its plain glyph: asking F13 for "a furniture angle" once drew a chair.
+export const fittingArt = (kind, fallback, size) => (FITTING[kind] ? art(FITTING[kind], fallback, size) : fallback);
 export const toolArt = (id, fallback, size) => art(TOOL[id] || `a ${id}`, fallback, size);
 
 // A part drawn whole and on its own (the photo may hide half of it), for the parts list and the arriving part in a step.

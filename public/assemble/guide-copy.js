@@ -27,6 +27,7 @@ export const BIG_WARNINGS = {
 export const GLYPH_FOR_KIND = {
   dowel: 'dowel', camScrew: 'bolt', cam: 'cam lock', screw: 'screw', nail: 'nail', pin: 'shelf pin', legScrew: 'screw', bolt: 'bolt',
   plate: 'bracket', bracket: 'bracket', runner: 'bracket', knob: 'cam', handle: 'bracket', hinge: 'hinge', allen: 'allen', wrench: 'allen',
+  angle: 'bracket', nut: 'bolt', washer: 'cam', foot: 'cam', glide: 'cam', cap: 'cam', strap: 'bracket',
 };
 export const GLYPH_FOR_TOOL = { allen: 'allen', screwdriver: 'screwdriver', flathead: 'screwdriver', hammer: 'hammer', drill: 'screwdriver', level: 'bracket', tape: 'bracket', pencil: 'nail', wrench: 'allen', knife: 'nail' };
 
