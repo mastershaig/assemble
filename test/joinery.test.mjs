@@ -61,3 +61,18 @@ test('callouts know the joint line: normal axis, length and the direction to spr
   assert.equal(bottomToSide.span, 2); // the joint runs along the depth (30 cm) rather than the 2 cm thickness
   assert.equal(bottomToSide.length, 30);
 });
+
+test('many identical slats on a frame are laid in one step, like real manuals', async () => {
+  const { geometricSteps } = await import('../public/assemble/joinery.js');
+  const rail = (x) => ({ part: 'side rail', shape: 'box', size: [5, 10, 190], pos: [x, 5, 0] });
+  const slats = Array.from({ length: 6 }, (_, k) => ({ part: 'slat', shape: 'box', size: [140, 1.5, 7], pos: [0, 10.75, -60 + k * 24] }));
+  const end = (z) => ({ part: 'end board', shape: 'box', size: [145, 30, 5], pos: [0, 15, z] });
+  const pieces = [rail(-67.5), rail(67.5), end(-97.5), end(97.5), ...slats];
+  const steps = geometricSteps(pieces).filter((s) => s.pieces.length);
+  const isSlat = (i) => pieces[i].part === 'slat';
+  const slatSteps = steps.filter((s) => s.pieces.some(isSlat));
+  assert.equal(slatSteps.length, 1); // all six slats in one step…
+  assert.equal(slatSteps[0].pieces.length, 6);
+  assert.equal(steps.at(-1), slatSteps[0]); // …laid once the frame stands
+  assert.ok(!isSlat(steps[0].pieces[0])); // the build starts from the frame, not a slat
+});

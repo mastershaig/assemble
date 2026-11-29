@@ -2,6 +2,7 @@
 // would follow (base first, then what attaches to what is already built). Pure functions, tested in Node.
 const TOUCH = 0.6; // cm: faces closer than this are in contact
 const MAX_IDENTICAL_PER_STEP = 2; // real manuals add ~0.8 boards per step (49 manuals): one board, or a pair
+const MANY_IDENTICAL = 5; // this many identical slender pieces (slats, rungs) are laid in one step, as real manuals do
 const LOOSE_TOUCH = 2.5; // cm: the validator accepts pieces this close (sizes from a photo are estimates)
 const PREP_DOWELS = 4; // more dowels than this get their own step, like real manuals
 const MIN_OVERLAP = 1; // cm: contact must overlap at least this much in both other directions
@@ -53,6 +54,8 @@ const MAX_NAILS_PER_EDGE = 8;
 const drawerToCarcass = (piece) => (/side/i.test(piece.part) ? [{ type: 'drawer runner', count: 1, size: '' }, { type: 'screw', count: 4, size: '3.5x15 mm' }] : []);
 const isThin = (box) => thinnest(box) < THIN_BOARD;
 // A leg or rail: long and narrow with a chunky cross-section (a board is long and narrow too, but flat).
+// A slat or rung: much longer than it is wide, whatever its thickness.
+const isLongAndNarrow = (box) => { const s = [...box.size].sort((x, y) => x - y); return s[1] / s[2] < SLENDER; };
 const isSlender = (box) => { const s = [...box.size].sort((x, y) => x - y); return s[1] / s[2] < SLENDER && s[0] / s[1] > 0.2; };
 
 // One joint, the way flat-pack furniture is really joined (counts grow with the length of the joint).
@@ -77,13 +80,14 @@ export function assemblyOrder(pieces, joints) {
   const boxes = pieces.map(extent);
   const neighbours = pieces.map((_, i) => joints.filter((j) => j.a === i || j.b === i).map((j) => (j.a === i ? j.b : j.a)));
   const volume = (i) => boxes[i].size.reduce((p, v) => p * v, 1);
-  const order = [baseOf(boxes)], built = new Set(order);
+  const order = [baseOf(boxes, pieces)], built = new Set(order);
   // Back panels after the carcass, doors and drawers last; otherwise low and well-connected first.
   const lateness = (i) => {
     const { part } = pieces[i];
     if (longest(boxes[i]) < SMALL_PART) return 4e6; // handles and knobs go on last
     if (isDrawer(pieces[i])) return /front/i.test(part) ? 3e6 : 2e6; // drawer box first, then its front
     if (isDoor(pieces[i])) return 2.5e6;
+    if (isOneOfMany(pieces, boxes, i)) return 5e5; // slats and rungs go on once the frame stands
     return isThin(boxes[i]) ? 1e6 : 0; // back panel once the carcass stands
   };
   const score = (i) => lateness(i) + boxes[i].min[1] * 10 - neighbours[i].filter((n) => built.has(n)).length * 50 - volume(i) / 1e3;
@@ -102,8 +106,12 @@ export function assemblyOrder(pieces, joints) {
 
 // The piece everything is built on: the largest flat board (a tabletop or seat is assembled upside down, a cabinet
 // on its bottom); without one, the lowest piece.
-function baseOf(boxes) {
-  const indices = boxes.map((_, i) => i);
+// One of many identical slats or rungs: part of a surface laid onto the frame, never where the build starts.
+const isOneOfMany = (pieces, boxes, i) => pieces.filter((p) => p.part === pieces[i].part).length >= MANY_IDENTICAL && isLongAndNarrow(boxes[i]);
+
+function baseOf(boxes, pieces = []) {
+  const all = boxes.map((_, i) => i);
+  const indices = all.filter((i) => !pieces[i] || !isOneOfMany(pieces, boxes, i)).length ? all.filter((i) => !pieces[i] || !isOneOfMany(pieces, boxes, i)) : all;
   const flat = indices.filter((i) => boxes[i].size[1] < 0.25 * Math.min(boxes[i].size[0], boxes[i].size[2]));
   const footprint = (i) => boxes[i].size[0] * boxes[i].size[2];
   const lowest = (list) => [...list].sort((i, j) => boxes[i].min[1] - boxes[j].min[1])[0];
@@ -155,7 +163,9 @@ export function geometricSteps(pieces) {
     const fittings = mine.map((joint) => ({ joint, items: loose ? [pins] : fittingsFor(joint, boxes, pieces) })).filter((f) => f.items.length);
     if (!fittings.length && built.size) fittings.push({ joint: { centre: pieces[i].pos, length: 0 }, items: defaultFittings(boxes[i], pieces[i]) });
     const previous = steps[steps.length - 1];
-    const sameKind = previous && previous.pieces.length < MAX_IDENTICAL_PER_STEP && pieces[previous.pieces[0]].part === pieces[i].part && !mine.some((j) => previous.pieces.includes(j.a === i ? j.b : j.a));
+    const copies = pieces.filter((p) => p.part === pieces[i].part).length;
+    const perStep = isOneOfMany(pieces, boxes, i) ? copies : MAX_IDENTICAL_PER_STEP;
+    const sameKind = previous && previous.pieces.length < perStep && pieces[previous.pieces[0]].part === pieces[i].part && !mine.some((j) => previous.pieces.includes(j.a === i ? j.b : j.a));
     if (sameKind) { previous.pieces.push(i); previous.fittings.push(...fittings); } else steps.push({ pieces: [i], fittings });
     built.add(i);
   }

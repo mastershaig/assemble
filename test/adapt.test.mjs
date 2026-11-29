@@ -25,3 +25,10 @@ test('a custom spec built from pieces passes; one without parts does not', () =>
   assert.ok(checkSpec(custom).spec);
   assert.ok(checkSpec({ ...custom, custom: { parts: [], steps: [] } }).problem);
 });
+
+test('a chat answer that changes nothing in the build is recognised', async () => {
+  const { sameBuild } = await import('../lib/adapt.mjs');
+  const spec = { archetype: 'custom', size: { w: 140, h: 100, d: 190 }, custom: { parts: [{ id: 'P1', name: 'base', size: [1300, 60, 1750], pos: [0, 30, 0] }], steps: [] } };
+  assert.equal(sameBuild(spec, { ...spec, minutes: 50 }), true);
+  assert.equal(sameBuild(spec, { ...spec, custom: { ...spec.custom, parts: [...spec.custom.parts, { id: 'P2', name: 'slat', size: [1300, 15, 70], pos: [0, 70, 0] }] } }), false);
+});
