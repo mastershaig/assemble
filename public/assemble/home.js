@@ -69,18 +69,25 @@ async function startShowcase(examples) {
 }
 
 // Guides with a product spec are built live by the 3D engine; the rest show their cover.
+// The showcase plays its own short builds, whatever the gallery shows: compact pieces whose whole build reads at a
+// glance (a 37-step bunk bed or a sofa's first cushions do not).
+const SHOWCASE_SLUGS = ['cube-shelf-2x4', 'chest-of-drawers', 'tall-bookcase', 'square-side-table', 'black-bookcase', 'wooden-chair'];
+
 async function loadShowcaseItems(examples) {
   // Bounded fan-out: at most a few dozen well-formed entries are fetched, however long the catalog is.
-  const candidates = examples.filter((x) => /^[a-z0-9-]{2,40}$/.test(x?.slug || '') && !isForFun(x)).slice(0, SHOWCASE_CANDIDATES);
+  const titles = new Map(examples.map((x) => [x?.slug, x]));
+  const candidates = SHOWCASE_SLUGS.map((slug) => titles.get(slug) || { slug, title: '', label: '' }).slice(0, SHOWCASE_CANDIDATES);
   const vendor = await loadEngine();
   const loaded = await Promise.all(candidates.map(async (example) => {
     const saved = await fetch(`/examples/${example.slug}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const plan = vendor && saved?.spec ? safely(() => vendor.buildPlan(saved.spec)) : null;
     const sub = plan ? `${saved.spec.variant || example.label}, ${plan.steps.length} steps` : example.label;
-    return { slug: example.slug, title: example.title, sub, plan, thumb: example.thumb };
+    return { slug: example.slug, title: example.title || plainTitle(saved), sub, plan, thumb: example.thumb };
   }));
   return [...loaded.filter((item) => item.plan), ...loaded.filter((item) => !item.plan)];
 }
+
+const plainTitle = (saved) => { const t = String(saved?.spec?.name || saved?.title || '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 let engine;
 function loadEngine() {
