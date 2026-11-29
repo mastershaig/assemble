@@ -47,11 +47,30 @@ export function close3dModel() {
 const stopSpinButton = () => byId('spin')?.setAttribute('aria-pressed', false);
 
 async function fetchBlockModel(manual, general) {
-  if (manual.pieces?.length) return manual.pieces; // precise manuals already have their pieces in 3D
+  if (manual.pieces?.length) return validParts(manual.pieces); // precise manuals already have their pieces in 3D
   const names = [...new Set(manual.groups.map((g) => g.name))];
   const reply = await api('/api/manual/model3d', { object: manual.plan.object, parts: names, category: manual.category, image: manual.photo || undefined, general });
-  if (!Array.isArray(reply.parts) || !reply.parts.length) throw new Error('no 3D parts');
-  return reply.parts;
+  const parts = validParts(reply.parts);
+  if (!parts.length) throw new Error('no 3D parts');
+  return parts;
+}
+
+// Pieces come from a model or a saved guide: only a bounded number of well-formed ones are built, with finite sizes
+// and positions in a sane range (cm), a known shape and a #rrggbb colour.
+const MAX_PARTS = 80, MAX_CM = 1000;
+const finiteList = (v, n) => Array.isArray(v) && v.length >= n && v.length <= 3 && v.every((x) => Number.isFinite(Number(x)));
+const clampList = (v, lo, hi) => v.map((x) => Math.min(hi, Math.max(lo, Number(x))));
+function validParts(parts) {
+  if (!Array.isArray(parts)) return [];
+  return parts.slice(0, MAX_PARTS).filter((p) => p && typeof p === 'object').map((p) => ({
+    ...p,
+    part: typeof p.part === 'string' ? p.part.slice(0, 200) : '',
+    shape: p.shape === 'cylinder' ? 'cylinder' : 'box',
+    size: finiteList(p.size, 1) ? clampList(p.size, 0, MAX_CM) : [],
+    pos: finiteList(p.pos, 3) ? clampList(p.pos, -MAX_CM, MAX_CM) : [0, 0, 0],
+    rot: finiteList(p.rot, 3) ? clampList(p.rot, -360, 360) : [0, 0, 0],
+    color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : null,
+  }));
 }
 
 function createRenderer(THREE, host) {
